@@ -191,7 +191,7 @@ $req = '<span class="text-[#B3261E]">*</span>';
         <select class="<?= INPUT_CLS ?>" id="program_id" name="program_id">
           <option value="">— เลือก —</option>
           <?php foreach ($programs as $p): ?>
-            <option value="<?= (int)$p['id'] ?>" <?= $f['program_id'] === (string)$p['id'] ? 'selected' : '' ?>><?= e($p['name'] . ' (' . $p['faculty'] . ')') ?></option>
+            <option value="<?= (int)$p['id'] ?>" <?= $f['program_id'] === (string)$p['id'] ? 'selected' : '' ?>><?= e($p['level'] . ' · ' . $p['name'] . ' (' . $p['faculty'] . ')') ?></option>
           <?php endforeach; ?>
         </select><?= $err('program_id') ?></div>
     </section>

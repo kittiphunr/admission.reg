@@ -143,7 +143,7 @@ final class T
         $p->exec('SET FOREIGN_KEY_CHECKS=0');
         foreach (['status_history', 'payments', 'reportins', 'applications', 'users', 'exam_sessions', 'email_log', 'audit_log'] as $t) $p->exec("TRUNCATE $t");
         $p->exec('SET FOREIGN_KEY_CHECKS=1');
-        $p->exec('UPDATE programs SET results_published_at=NULL, report_open=NULL, report_close=NULL, report_note=NULL, seats=NULL, active=1');
+        $p->exec("UPDATE programs SET results_published_at=NULL, report_open=NULL, report_close=NULL, report_note=NULL, seats=NULL, active=1, name=IF(id=1,'สาขาวิชาพระพุทธศาสนา',name)");
         $p->exec('UPDATE admin_users SET failed_logins=0, locked_until=NULL');
         $this->env->resetConfig();
         $this->rmtree($this->env->storage('uploads')); @mkdir($this->env->storage('uploads'), 0750, true);

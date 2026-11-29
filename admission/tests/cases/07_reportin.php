@@ -92,8 +92,9 @@ return function (Suite $s) {
         $r = $a->submit('/admin/programs.php', $f(['report_open' => '2027-03-20', 'report_close' => '2027-03-01']), [], '/admin/programs.php'); $t->has('วันปิดก่อนวันเปิด', $t->followFlash($a, $r), 'วันปิดรายงานตัวต้องไม่ก่อนวันเปิด');
         $r = $a->submit('/admin/programs.php', $f(['name' => '']), [], '/admin/programs.php'); $t->has('ต้องมีชื่อสาขา', $t->followFlash($a, $r), 'กรุณากรอกชื่อสาขา');
         $a->submit('/admin/programs.php', $f(), [], '/admin/programs.php'); $t->eq('บันทึก', ['30', '2027-03-01', '2027-03-15'], array_map('strval', array_values($t->one('SELECT seats, report_open, report_close FROM programs WHERE id=1'))));
-        $a->submit('/admin/programs.php', $f(['id' => '0', 'name' => 'สาขาใหม่ทดสอบ', 'faculty' => 'คณะทดสอบ', 'seats' => '', 'report_open' => '', 'report_close' => '']), [], '/admin/programs.php'); $t->eq('เพิ่มสาขาใหม่', 5, (int)$t->val('SELECT COUNT(*) FROM programs'));
-        $a->submit('/admin/programs.php', $f(['id' => '1', 'active' => null]), [], '/admin/programs.php'); $t->eq('ปิดรับสาขา', 0, (int)$t->val('SELECT active FROM programs WHERE id=1'));
-        $t->lacks('หน้าแรกไม่แสดงสาขาที่ปิด', $t->client()->get('/index.php')->text(), 'สาขาวิชาพระพุทธศาสนา'); $t->has('แสดงสาขาใหม่', $t->client()->get('/index.php')->text(), 'สาขาใหม่ทดสอบ');
+        $a->submit('/admin/programs.php', $f(['id' => '0', 'name' => 'สาขาใหม่ทดสอบ', 'faculty' => 'คณะทดสอบ', 'seats' => '', 'report_open' => '', 'report_close' => '']), [], '/admin/programs.php'); $t->eq('เพิ่มสาขาใหม่', 9, (int)$t->val('SELECT COUNT(*) FROM programs'));
+        $a->submit('/admin/programs.php', $f(['name' => 'สาขาวิชาทดสอบปิดรับ']), [], '/admin/programs.php'); $t->has('หน้าแรกแสดงสาขาที่เปิด', $t->client()->get('/index.php')->text(), 'สาขาวิชาทดสอบปิดรับ');
+        $a->submit('/admin/programs.php', $f(['id' => '1', 'name' => 'สาขาวิชาทดสอบปิดรับ', 'active' => null]), [], '/admin/programs.php'); $t->eq('ปิดรับสาขา', 0, (int)$t->val('SELECT active FROM programs WHERE id=1'));
+        $t->lacks('หน้าแรกไม่แสดงสาขาที่ปิด', $t->client()->get('/index.php')->text(), 'สาขาวิชาทดสอบปิดรับ'); $t->has('แสดงสาขาใหม่', $t->client()->get('/index.php')->text(), 'สาขาใหม่ทดสอบ');
     });
 };
