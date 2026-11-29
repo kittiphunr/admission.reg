@@ -155,7 +155,7 @@ function audit(string $action, string $detail = ''): void
 
 const INPUT_CLS = 'w-full rounded-lg border-[1.5px] border-[#D3BCC9] bg-white px-3 py-2.5 min-h-[44px]';
 const BTN_CLS = 'inline-block rounded-lg bg-maroon px-6 py-3 font-bold text-white hover:bg-maroon-dk cursor-pointer';
-const BTN2_CLS = 'inline-block rounded-lg bg-saffron px-6 py-3 font-bold text-maroon-dk hover:brightness-95 cursor-pointer';
+const BTN2_CLS = 'inline-block rounded-lg bg-saffron px-6 py-3 font-bold text-[#4A002B] hover:brightness-95 cursor-pointer';
 const CARD_CLS = 'bg-white border border-line rounded-2xl p-6 shadow-sm';
 
 function field_err(array $errors, string $k): string
@@ -371,7 +371,8 @@ function doc_tone(int $i): array
 {
     $t = [['#8B0057', '#FDF6FA', '#EBD3E0'], ['#3D5FA8', '#F5F8FE', '#D6DFF3'], ['#A67F1F', '#FFFCF0', '#EDE3B8'], ['#4C8C5A', '#F5FAF6', '#D3E6D8']];
     $c = $t[$i % 4];
-    return ['badge' => $c[0], 'bg' => $c[1], 'bd' => $c[2], 'title' => $c[0]];
+    $title = [2 => '#7A5A0C', 3 => '#2F6B3F'][$i % 4] ?? $c[0];   // สีป้ายเลขและหัวการ์ดทอง/เขียวเข้มขึ้นให้ผ่านคอนทราสต์ AA (ตัวอักษรขาวบนป้าย / บนพื้นการ์ดอ่อน)
+    return ['badge' => $title, 'bg' => $c[1], 'bd' => $c[2], 'title' => $title];
 }
 /** ลิงก์ดูไฟล์ของเอกสารใบสมัครที่แนบแล้ว: [ [label, type(ใน file.php)] ] */
 function app_doc_links(array $app): array

@@ -48,9 +48,9 @@ tailwind.config = { theme: { extend: {
         </select></label>
       <span class="opacity-40">|</span>
       <span class="flex items-center gap-1" role="group" aria-label="<?= e(t('ภาษา', 'Language')) ?>">
-        <a href="<?= e(lang_url('th')) ?>" lang="th" hreflang="th" class="px-1.5 rounded hover:bg-white/20 <?= lang() === 'th' ? 'font-bold underline' : '' ?>"<?= lang() === 'th' ? ' aria-current="true"' : '' ?>>ไทย</a>
+        <a href="<?= e(lang_url('th')) ?>" lang="th" hreflang="th" class="inline-block px-1.5 py-1 rounded hover:bg-white/20 <?= lang() === 'th' ? 'font-bold underline' : '' ?>"<?= lang() === 'th' ? ' aria-current="true"' : '' ?>>ไทย</a>
         <span class="opacity-40" aria-hidden="true">|</span>
-        <a href="<?= e(lang_url('en')) ?>" lang="en" hreflang="en" class="px-1.5 rounded hover:bg-white/20 <?= lang() === 'en' ? 'font-bold underline' : '' ?>"<?= lang() === 'en' ? ' aria-current="true"' : '' ?>>English</a>
+        <a href="<?= e(lang_url('en')) ?>" lang="en" hreflang="en" class="inline-block px-1.5 py-1 rounded hover:bg-white/20 <?= lang() === 'en' ? 'font-bold underline' : '' ?>"<?= lang() === 'en' ? ' aria-current="true"' : '' ?>>English</a>
       </span><?php endif; ?>
     <span class="opacity-40">|</span>
     <?php if ($isAdminArea && current_admin()): ?>
