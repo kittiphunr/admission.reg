@@ -21,6 +21,25 @@ $feeNow = fee_data();
 if (is_post()) {
     csrf_check();
     $act = post('act', 'save');
+    if ($act === 'pay_save' || $act === 'pay_reset') {
+        if ($act === 'pay_reset') { q('DELETE FROM settings WHERE k=?', ['payment']); audit('payment_reset'); flash('success', 'ใช้ค่าการชำระเงินจากไฟล์ config.php แล้ว'); redirect('admin/fees.php#payment'); }
+        $v = []; $errs = [];
+        foreach (['application_fee' => 'ค่าสมัครสอบ', 'enrollment_fee' => 'ค่าธรรมเนียมแรกเข้า'] as $k => $lb) {
+            $x = str_replace([',', ' '], '', post($k));
+            if ($x === '') $x = '0';
+            if (!preg_match('/^\d{1,7}(\.\d{1,2})?$/', $x)) $errs[] = "$lb ต้องเป็นตัวเลขบาท (ทศนิยมไม่เกิน 2 ตำแหน่ง, 0 = ไม่เก็บ)"; else $v[$k] = (float)$x;
+        }
+        foreach (['bank_name' => 190, 'account_name' => 190, 'account_no' => 40, 'note' => 500, 'note_en' => 500] as $k => $max) $v[$k] = mb_substr(post($k), 0, $max);
+        $pp = preg_replace('/\D/', '', post('promptpay_id'));
+        if ($pp !== '' && !in_array(strlen($pp), [10, 13], true)) $errs[] = 'พร้อมเพย์ต้องเป็นเบอร์โทร 10 หลัก หรือเลข 13 หลัก (เว้นว่าง = ไม่แสดง QR)'; else $v['promptpay_id'] = $pp;
+        if (($v['application_fee'] ?? 0) > 0 || ($v['enrollment_fee'] ?? 0) > 0) { if ($v['account_no'] === '' && $v['promptpay_id'] === '') $errs[] = 'เมื่อเก็บค่าใช้จ่าย ต้องมีเลขที่บัญชีหรือพร้อมเพย์อย่างน้อยหนึ่งอย่าง'; }
+        if ($errs) flash('error', implode("\n", $errs));
+        else {
+            q('REPLACE INTO settings (k, v, admin_id, updated_at) VALUES (?,?,?,NOW())', ['payment', json_encode($v, JSON_UNESCAPED_UNICODE), current_admin()['id'] ?? null]);
+            audit('payment_save', 'app=' . $v['application_fee'] . ' enroll=' . $v['enrollment_fee']); flash('success', 'บันทึกค่าสมัครสอบและบัญชีรับชำระแล้ว · มีผลทันที');
+        }
+        redirect('admin/fees.php#payment');
+    }
     if ($act === 'reset') {
         $id = fees_store(fee_defaults(), 'คืนค่าเริ่มต้น');
         audit('fees_reset', "rev #$id"); flash('success', 'คืนค่าธรรมเนียมเป็นค่าเริ่มต้นแล้ว');
@@ -75,7 +94,7 @@ if (is_post()) {
 }
 
 $revs = rows('SELECT r.id, r.note, r.created_at, a.name AS admin_name FROM fee_revisions r LEFT JOIN admin_users a ON a.id=r.admin_id ORDER BY r.id DESC LIMIT 15');
-$now = fee_current_revision();
+$now = fee_current_revision(); $payOverride = cfg_payment_override() !== [];
 $pageTitle = 'แก้ไขค่าธรรมเนียม';
 require dirname(__DIR__) . '/partials/header.php';
 
@@ -126,6 +145,25 @@ $rowHtml = function (string $k, array $g, array $r, $i) use ($in, $numIn): strin
       <button class="<?= BTN_CLS ?>">บันทึกค่าธรรมเนียม</button>
     </div>
   </form>
+
+  <form method="post" id="payment" class="<?= CARD_CLS ?> space-y-4 scroll-mt-4" data-lock>
+    <?= csrf_field() ?><input type="hidden" name="act" value="pay_save">
+    <h3 class="font-bold text-maroon">ค่าสมัครสอบ ค่าแรกเข้า และบัญชีรับชำระ</h3>
+    <p class="text-sm text-muted">ใส่ 0 = ไม่เก็บค่านั้น (ถ้าเก็บค่าสมัครสอบ ผู้สมัครต้องชำระก่อนจึงจะถูกจัดรอบสอบ) · มีผลทันทีกับหน้าชำระเงิน อีเมล และใบสมัครที่พิมพ์ · ค่าที่แก้ที่นี่ใช้แทนค่าใน <code>config/config.php</code><?= $payOverride ? '' : ' (ขณะนี้ยังใช้ค่าจากไฟล์นั้น)' ?></p>
+    <div class="grid sm:grid-cols-2 gap-3">
+      <div><label class="text-sm font-semibold" for="p-app">ค่าสมัครสอบ (บาท)</label><input id="p-app" class="<?= INPUT_CLS ?> text-right tabular-nums" name="application_fee" inputmode="decimal" autocomplete="off" value="<?= e((string)(float)cfg('payment.application_fee', 0)) ?>"></div>
+      <div><label class="text-sm font-semibold" for="p-enr">ค่าธรรมเนียมแรกเข้า/ลงทะเบียน ตอนรายงานตัว (บาท)</label><input id="p-enr" class="<?= INPUT_CLS ?> text-right tabular-nums" name="enrollment_fee" inputmode="decimal" autocomplete="off" value="<?= e((string)(float)cfg('payment.enrollment_fee', 0)) ?>"></div>
+      <div><label class="text-sm font-semibold" for="p-bank">ธนาคาร</label><input id="p-bank" class="<?= INPUT_CLS ?>" name="bank_name" maxlength="190" value="<?= e((string)cfg('payment.bank_name', '')) ?>"></div>
+      <div><label class="text-sm font-semibold" for="p-acn">เลขที่บัญชี</label><input id="p-acn" class="<?= INPUT_CLS ?>" name="account_no" maxlength="40" inputmode="numeric" autocomplete="off" value="<?= e((string)cfg('payment.account_no', '')) ?>"></div>
+      <div class="sm:col-span-2"><label class="text-sm font-semibold" for="p-acname">ชื่อบัญชี</label><input id="p-acname" class="<?= INPUT_CLS ?>" name="account_name" maxlength="190" value="<?= e((string)cfg('payment.account_name', '')) ?>"></div>
+      <div class="sm:col-span-2"><label class="text-sm font-semibold" for="p-pp">พร้อมเพย์ (เบอร์โทร 10 หลัก / เลข 13 หลัก · เว้นว่าง = ไม่แสดง QR)</label><input id="p-pp" class="<?= INPUT_CLS ?>" name="promptpay_id" maxlength="20" inputmode="numeric" autocomplete="off" value="<?= e((string)cfg('payment.promptpay_id', '')) ?>"></div>
+      <div><label class="text-sm font-semibold" for="p-note">ข้อความเพิ่มเติมในหน้าชำระเงิน</label><textarea id="p-note" class="<?= INPUT_CLS ?>" rows="2" name="note" maxlength="500"><?= e((string)cfg('payment.note', '')) ?></textarea></div>
+      <div><label class="text-sm font-semibold" for="p-note-en">ข้อความเดียวกันเป็นภาษาอังกฤษ (ไม่บังคับ)</label><textarea id="p-note-en" class="<?= INPUT_CLS ?>" rows="2" name="note_en" maxlength="500"><?= e((string)cfg('payment.note_en', '')) ?></textarea></div>
+    </div>
+    <div class="flex flex-wrap gap-3 items-center"><button class="<?= BTN_CLS ?>">บันทึกการชำระเงิน</button>
+      <?php if ($payOverride): ?><button form="payReset" class="text-sm font-semibold text-red-700 hover:underline px-2 py-2" data-confirm="ยกเลิกค่าที่แก้ในหลังบ้าน แล้วกลับไปใช้ค่าใน config.php?">กลับไปใช้ค่าใน config.php</button><?php endif; ?></div>
+  </form>
+  <form method="post" id="payReset" data-lock><?= csrf_field() ?><input type="hidden" name="act" value="pay_reset"></form>
 
   <div class="<?= CARD_CLS ?> space-y-3">
     <h3 class="font-bold text-maroon">ประวัติการแก้ไข</h3>

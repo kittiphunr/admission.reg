@@ -16,8 +16,19 @@ error_reporting(E_ALL);
 ini_set('display_errors', cfg('debug', false) ? '1' : '0');
 ini_set('log_errors', '1');
 
+/** ค่าการชำระเงินที่ผู้ดูแลแก้ในหลังบ้าน (ตาราง settings, คีย์ payment) — ทับค่าใน config.php; ไม่มี/ตารางยังไม่สร้าง = ใช้ค่าใน config */
+function cfg_payment_override(): array
+{
+    static $o = null;
+    if ($o === null) {
+        $o = [];
+        try { $r = row('SELECT v FROM settings WHERE k=?', ['payment']); $d = $r ? json_decode((string)$r['v'], true) : null; if (is_array($d)) $o = $d; } catch (Throwable $e) { }
+    }
+    return $o;
+}
 function cfg(string $path, $default = null)
 {
+    if (str_starts_with($path, 'payment.') && function_exists('row')) { $o = cfg_payment_override(); $k = substr($path, 8); if (array_key_exists($k, $o)) return $o[$k]; }
     $v = $GLOBALS['CFG'];
     foreach (explode('.', $path) as $k) {
         if (!is_array($v) || !array_key_exists($k, $v)) return $default;

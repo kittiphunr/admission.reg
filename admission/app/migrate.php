@@ -95,6 +95,7 @@ function schema_pending(): array
     if (!$tbl('payments')) $todo[] = 'table:payments';
     if (!$tbl('reportins')) $todo[] = 'table:reportins';
     if (!$tbl('fee_revisions')) $todo[] = 'table:fee_revisions';
+    if (!$tbl('settings')) $todo[] = 'table:settings';
     foreach (['seats', 'report_open', 'report_close', 'report_note'] as $c) if (!$has('programs', $c)) $todo[] = "programs.$c";
     if (!$has('programs', 'results_published_at')) $todo[] = 'programs.results_published_at';
     foreach (['doc_housereg', 'doc_qualification', 'doc_monk', 'doc_namechange', 'name_changed'] as $c) if (!$has('applications', $c)) $todo[] = "applications.$c";
@@ -151,6 +152,11 @@ function schema_migrate(): array
             case 'table:fee_revisions':
                 $pdo->exec("CREATE TABLE IF NOT EXISTS fee_revisions (
                   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, data MEDIUMTEXT NOT NULL, note VARCHAR(190) NULL, admin_id INT UNSIGNED NULL, created_at DATETIME NOT NULL
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+                break;
+            case 'table:settings':
+                $pdo->exec("CREATE TABLE IF NOT EXISTS settings (
+                  k VARCHAR(60) NOT NULL PRIMARY KEY, v MEDIUMTEXT NOT NULL, admin_id INT UNSIGNED NULL, updated_at DATETIME NOT NULL
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
                 break;
             case 'programs.seats': $pdo->exec('ALTER TABLE programs ADD COLUMN seats INT UNSIGNED NULL'); break;

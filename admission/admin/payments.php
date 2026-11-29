@@ -68,7 +68,7 @@ require dirname(__DIR__) . '/partials/header.php';
 <div class="max-w-6xl mx-auto px-4 py-8 space-y-5">
   <h2 class="text-2xl font-bold text-maroon">ตรวจสอบการชำระเงิน</h2>
   <?php if (!fee_enabled('application') && !fee_enabled('enrollment')): ?>
-    <div class="rounded-xl border-l-8 border-saffron bg-[#FFF5DB] p-4">ขณะนี้ยังไม่ได้เปิดเก็บค่าใช้จ่าย (ตั้ง <code>payment.application_fee</code> หรือ <code>payment.enrollment_fee</code> ใน <code>config/config.php</code> ให้มากกว่า 0)</div>
+    <div class="rounded-xl border-l-8 border-saffron bg-[#FFF5DB] p-4">ขณะนี้ยังไม่ได้เปิดเก็บค่าใช้จ่าย (ตั้งค่าสมัครสอบหรือค่าแรกเข้าได้ที่เมนู <a class="underline font-semibold" href="<?= e(href('admin/fees.php')) ?>#payment">ค่าธรรมเนียม</a> ให้มากกว่า 0)</div>
   <?php endif; ?>
   <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
     <?php foreach (['pending', 'verified', 'rejected'] as $s): ?><a href="<?= e(href('admin/payments.php?status=' . $s)) ?>" class="<?= CARD_CLS ?> !p-4 block hover:shadow"><b class="text-3xl text-maroon"><?= (int)($cnt[$s] ?? 0) ?></b><div class="text-sm text-muted"><?= e(PAY_LABELS[$s]) ?></div></a><?php endforeach; ?>
