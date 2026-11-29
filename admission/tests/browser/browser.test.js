@@ -56,7 +56,7 @@ const A4_PX = 1122.5;
 
   // ---- C. ผู้สมัครครบทุกขั้นตอน: แดชบอร์ด + เอกสารพิมพ์ ----
   const f = await newCtx(); await login(f, cfg.full.email, cfg.full.pass); await f.goto(cfg.base + '/dashboard.php', { waitUntil: 'networkidle' }); await killSwal(f);
-  rec('แดชบอร์ด: ขั้นตอนเสร็จครบ (✔ ≥ 6)', (await f.locator('ol li:has-text("✔")').count()) >= 6);
+  rec('แดชบอร์ด: ขั้นตอนเสร็จครบ (✔ ≥ 6)', (await f.locator('ol li:has(svg)').count()) >= 6);
   rec('แดชบอร์ดแสดงรหัสนิสิต', (await f.textContent('body')).includes(cfg.studentNo));
   const prints = [['/print.php', 'ใบสมัคร'], ['/print_card.php', 'บัตรประจำตัวผู้เข้าสอบ'], ['/print_receipt.php?id=' + cfg.receiptId, 'หลักฐานการรับชำระเงิน'], ['/print_reportin.php', 'แบบรายงานตัว']];
   for (const [path, name] of prints) {

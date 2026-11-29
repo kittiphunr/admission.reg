@@ -80,7 +80,7 @@ require dirname(__DIR__) . '/partials/header.php';
     <select name="kind" class="<?= INPUT_CLS ?> !w-auto"><option value="">ทุกรายการ</option><?php foreach (PAY_KINDS as $k => $l): ?><option value="<?= $k ?>" <?= $fKind === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select>
     <input name="q" value="<?= e($fQ) ?>" class="<?= INPUT_CLS ?> !w-64" placeholder="ค้นหาเลขที่ใบสมัคร/ชื่อ/เลขหลักฐาน">
     <button class="<?= BTN_CLS ?> !py-2.5">ค้นหา</button>
-    <a class="<?= BTN2_CLS ?> !py-2.5 ml-auto" href="<?= e(href('admin/payments.php') . $qs(['export' => 'csv'])) ?>">⬇ ส่งออก CSV</a>
+    <a class="<?= BTN2_CLS ?> !py-2.5 ml-auto" href="<?= e(href('admin/payments.php') . $qs(['export' => 'csv'])) ?>"><?= icon('download') ?> ส่งออก CSV</a>
   </form>
 
   <div class="overflow-x-auto bg-white border border-line rounded-2xl">
@@ -102,8 +102,8 @@ require dirname(__DIR__) . '/partials/header.php';
               <form method="post" class="space-y-1.5"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $r['id'] ?>">
                 <input name="reason" class="<?= INPUT_CLS ?> !py-1.5 text-sm" placeholder="เหตุผล (กรอกเมื่อปฏิเสธ)" maxlength="250" <?= $r['status'] === 'rejected' ? 'disabled' : '' ?>>
                 <div class="flex gap-1.5">
-                  <button name="act" value="verify" class="<?= BTN_CLS ?> !py-1.5 !px-3 text-sm" data-confirm="ยืนยันการชำระเงิน <?= e(money($r['amount'])) ?> บาท?" data-confirm-text="ระบบจะออกเลขที่หลักฐานและส่งอีเมลแจ้ง <?= e($r['app_no']) ?>" data-confirm-yes="ยืนยัน">✔ ยืนยัน</button>
-                  <?php if ($r['status'] === 'pending'): ?><button name="act" value="reject" class="rounded-lg border border-red-300 text-red-700 px-3 py-1.5 text-sm font-bold hover:bg-red-50" data-confirm="ปฏิเสธหลักฐานนี้?" data-confirm-text="ต้องกรอกเหตุผลในช่องก่อน — ผู้สมัครจะได้รับอีเมลให้ส่งหลักฐานใหม่" data-confirm-icon="warning" data-confirm-yes="ปฏิเสธ">✖ ปฏิเสธ</button><?php endif; ?></div></form>
+                  <button name="act" value="verify" class="<?= BTN_CLS ?> !py-1.5 !px-3 text-sm" data-confirm="ยืนยันการชำระเงิน <?= e(money($r['amount'])) ?> บาท?" data-confirm-text="ระบบจะออกเลขที่หลักฐานและส่งอีเมลแจ้ง <?= e($r['app_no']) ?>" data-confirm-yes="ยืนยัน"><?= icon('check') ?> ยืนยัน</button>
+                  <?php if ($r['status'] === 'pending'): ?><button name="act" value="reject" class="rounded-lg border border-red-300 text-red-700 px-3 py-1.5 text-sm font-bold hover:bg-red-50" data-confirm="ปฏิเสธหลักฐานนี้?" data-confirm-text="ต้องกรอกเหตุผลในช่องก่อน — ผู้สมัครจะได้รับอีเมลให้ส่งหลักฐานใหม่" data-confirm-icon="warning" data-confirm-yes="ปฏิเสธ"><?= icon('x') ?> ปฏิเสธ</button><?php endif; ?></div></form>
             <?php else: ?><span class="text-sm text-muted">ยืนยันเมื่อ <?= e(thai_date($r['verified_at'])) ?></span><?php endif; ?>
           </td>
         </tr>

@@ -29,7 +29,7 @@ $msg = [
 ?>
 <div class="max-w-xl mx-auto px-4 py-12 text-center">
   <div class="<?= CARD_CLS ?>">
-    <div class="text-6xl mb-2"><?= $state === 'already' ? '✅' : '⚠️' ?></div>
+    <div class="text-6xl mb-2"><?= $state === 'already' ? icon('check-circle') : icon('alert-triangle') ?></div>
     <h2 class="text-2xl font-bold text-maroon"><?= e($msg[0]) ?></h2>
     <p class="mt-3 text-muted"><?= e($msg[1]) ?></p>
     <div class="mt-6">

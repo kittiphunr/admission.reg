@@ -27,7 +27,7 @@ require __DIR__ . '/partials/header.php';
       <select id="program" name="program" class="<?= INPUT_CLS ?> !w-auto" onchange="this.form.submit()">
         <?php foreach ($published as $p): ?><option value="<?= $p['id'] ?>" <?= $prog && (int)$p['id'] === (int)$prog['id'] ? 'selected' : '' ?>><?= e($p['level'] . ' · ' . $p['name']) ?></option><?php endforeach; ?>
       </select>
-      <input id="q" class="<?= INPUT_CLS ?> !w-64" type="search" placeholder="🔎 ค้นหาเลขที่ใบสมัคร/ชื่อ" style="margin-left:auto">
+      <input id="q" class="<?= INPUT_CLS ?> !w-64" type="search" placeholder="ค้นหาเลขที่ใบสมัคร/ชื่อ" style="margin-left:auto">
     </form>
     <?php if ($prog): ?>
       <p class="text-sm text-muted mb-2">ประกาศเมื่อ <?= e(thai_date($prog['results_published_at'], true)) ?> · <?= e($prog['level'] . ' · ' . $prog['name']) ?></p>

@@ -21,7 +21,7 @@ require __DIR__ . '/partials/header.php';
   <div class="space-y-6">
     <?php foreach ($byDate as $d => $list): $past = $d < $today; ?>
       <section class="<?= $past ? 'opacity-70' : '' ?>">
-        <h3 class="font-bold text-lg text-maroon-dk flex items-center gap-2">📅 <?= e(thai_date_long($d)) ?>
+        <h3 class="font-bold text-lg text-maroon-dk flex items-center gap-2"><?= icon('calendar') ?> <?= e(thai_date_long($d)) ?>
           <?php if ($d === $today): ?><span class="rounded-full bg-saffron text-maroon-dk text-xs font-bold px-3 py-0.5">วันนี้</span><?php elseif ($past): ?><span class="text-xs text-muted">(ผ่านไปแล้ว)</span><?php endif; ?></h3>
         <div class="mt-2 grid gap-3">
           <?php foreach ($list as $s): ?>
@@ -29,7 +29,7 @@ require __DIR__ . '/partials/header.php';
               <div class="min-w-[120px]"><div class="text-2xl font-extrabold text-maroon"><?= e(hm($s['start_time'])) ?></div><div class="text-sm text-muted"><?= $s['end_time'] ? 'ถึง ' . e(hm($s['end_time'])) . ' น.' : 'น.' ?></div></div>
               <div class="flex-1 min-w-[220px]">
                 <div class="font-bold"><?= e($s['title']) ?> <span class="ml-1 rounded-full bg-[#E1EDF8] text-[#1F5E8C] text-xs font-bold px-2.5 py-0.5"><?= e(EXAM_KINDS[$s['kind']]) ?></span></div>
-                <div class="text-sm">📍 <?= e($s['venue'] . ($s['room'] !== '' ? ' · ' . $s['room'] : '')) ?></div>
+                <div class="text-sm"><?= icon('map-pin') ?> <?= e($s['venue'] . ($s['room'] !== '' ? ' · ' . $s['room'] : '')) ?></div>
                 <div class="text-sm text-muted">สาขา: <?= e($s['program_name'] ?? 'ทุกสาขา') ?></div>
                 <?php if ($s['note']): ?><div class="text-sm mt-1 text-[#9A6200]">หมายเหตุ: <?= e($s['note']) ?></div><?php endif; ?>
               </div>

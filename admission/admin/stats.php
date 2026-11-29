@@ -167,8 +167,8 @@ $kpi = fn($label, $val, $sub = '', $color = 'text-maroon') => '<div class="' . C
     </form>
   </div>
   <div class="flex gap-2 no-print">
-    <button type="button" class="<?= BTN2_CLS ?> !py-2" onclick="window.print()">🖨 พิมพ์ / บันทึกเป็น PDF</button>
-    <a class="rounded-lg border-2 border-line px-4 py-2 font-bold" href="<?= e(href('admin/stats.php') . $qs(['export' => 'csv'])) ?>">⬇ ส่งออก CSV</a>
+    <button type="button" class="<?= BTN2_CLS ?> !py-2" onclick="window.print()"><?= icon('printer') ?> พิมพ์ / บันทึกเป็น PDF</button>
+    <a class="rounded-lg border-2 border-line px-4 py-2 font-bold" href="<?= e(href('admin/stats.php') . $qs(['export' => 'csv'])) ?>"><?= icon('download') ?> ส่งออก CSV</a>
   </div>
 
   <div class="hidden print:block text-center"><b class="text-xl">รายงานสถิติการรับสมัครนิสิต มจร.วิทยาเขตแพร่ ปีการศึกษา <?= e((string)cfg('cycle.year_be', 2570)) ?></b><br><?= e($scope) ?> · ข้อมูล ณ <?= e(thai_date(now(), true)) ?></div>

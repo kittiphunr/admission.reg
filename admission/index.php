@@ -44,7 +44,7 @@ $head = fn($icon, $color, $title, $sub) => '<div class="flex items-center gap-3 
     </ol>
   </div>
   <div class="<?= CARD_CLS ?>" id="docs">
-    <?= $head('▤', '#8B0057', 'เอกสารพื้นฐานที่ควรเตรียม', 'จัดเตรียมเอกสารให้ครบถ้วน อ่านได้ชัดเจน และมีข้อมูลตรงกันทุกฉบับ') ?>
+    <?= $head(icon('file-text'), '#8B0057', 'เอกสารพื้นฐานที่ควรเตรียม', 'จัดเตรียมเอกสารให้ครบถ้วน อ่านได้ชัดเจน และมีข้อมูลตรงกันทุกฉบับ') ?>
     <div class="grid md:grid-cols-2 gap-3">
       <?php foreach (application_docs() as $i => $d): $tone = doc_tone($i); ?>
         <div class="flex gap-3 rounded-2xl border p-4" style="background:<?= $tone['bg'] ?>;border-color:<?= $tone['bd'] ?>">
@@ -55,10 +55,10 @@ $head = fn($icon, $color, $title, $sub) => '<div class="flex items-center gap-3 
     </div>
   </div>
   <div class="<?= CARD_CLS ?>">
-    <?= $head('✓', '#A67F1F', 'ตรวจสอบก่อนยื่นสมัคร', 'ตรวจรายการสำคัญอีกครั้งก่อนส่งใบสมัครให้เจ้าหน้าที่') ?>
+    <?= $head(icon('check'), '#A67F1F', 'ตรวจสอบก่อนยื่นสมัคร', 'ตรวจรายการสำคัญอีกครั้งก่อนส่งใบสมัครให้เจ้าหน้าที่') ?>
     <div class="grid md:grid-cols-2 gap-3">
       <?php foreach ($checks4 as $i => $t): $tone = doc_tone($i); ?>
-        <div class="flex gap-3 items-start rounded-xl border p-3" style="background:<?= $tone['bg'] ?>;border-color:<?= $tone['bd'] ?>"><span class="font-extrabold text-lg" style="color:<?= $tone['badge'] ?>">✔</span><span class="font-semibold text-[#3a3036]"><?= e($t) ?></span></div>
+        <div class="flex gap-3 items-start rounded-xl border p-3" style="background:<?= $tone['bg'] ?>;border-color:<?= $tone['bd'] ?>"><span class="font-extrabold text-lg" style="color:<?= $tone['badge'] ?>"><?= icon('check') ?></span><span class="font-semibold text-[#3a3036]"><?= e($t) ?></span></div>
       <?php endforeach; ?>
     </div>
   </div>
@@ -82,13 +82,13 @@ $head = fn($icon, $color, $title, $sub) => '<div class="flex items-center gap-3 
       $anyResults = (int)row('SELECT COUNT(*) c FROM programs WHERE results_published_at IS NOT NULL AND results_published_at <= NOW()')['c']; ?>
 <section class="max-w-6xl mx-auto px-4 pb-10">
   <div class="grid md:grid-cols-2 gap-4">
-    <div class="<?= CARD_CLS ?>"><h3 class="font-bold text-maroon text-lg">📅 กำหนดการสอบ/สัมภาษณ์</h3>
+    <div class="<?= CARD_CLS ?>"><h3 class="font-bold text-maroon text-lg"><?= icon('calendar') ?> กำหนดการสอบ/สัมภาษณ์</h3>
       <?php foreach ($upcoming as $s): ?><p class="mt-2 text-sm"><b><?= e(thai_date($s['exam_date'])) ?> <?= e(exam_time_range($s)) ?></b><br><?= e($s['title']) ?> · <?= e($s['pname'] ?? 'ทุกสาขา') ?></p><?php endforeach; ?>
       <?php if (!$upcoming): ?><p class="mt-2 text-sm text-muted">ยังไม่มีการประกาศกำหนดการ</p><?php endif; ?>
-      <a class="inline-block mt-3 underline text-maroon font-semibold" href="<?= e(href('schedule.php')) ?>">ดูกำหนดการทั้งหมด →</a></div>
-    <div class="<?= CARD_CLS ?>"><h3 class="font-bold text-maroon text-lg">📢 ประกาศผลการคัดเลือก</h3>
+      <a class="inline-block mt-3 underline text-maroon font-semibold" href="<?= e(href('schedule.php')) ?>">ดูกำหนดการทั้งหมด <?= icon('arrow-right') ?></a></div>
+    <div class="<?= CARD_CLS ?>"><h3 class="font-bold text-maroon text-lg"><?= icon('volume-2') ?> ประกาศผลการคัดเลือก</h3>
       <p class="mt-2 text-sm <?= $anyResults ? '' : 'text-muted' ?>"><?= $anyResults ? 'ประกาศผลแล้วบางสาขา ผู้สมัครเข้าสู่ระบบเพื่อดูผลของตนเองได้ทันที' : 'ยังไม่มีการประกาศผล ระบบจะแจ้งทางอีเมลเมื่อประกาศ' ?></p>
-      <a class="inline-block mt-3 underline text-maroon font-semibold" href="<?= e(href('results.php')) ?>">ดูประกาศผล →</a></div>
+      <a class="inline-block mt-3 underline text-maroon font-semibold" href="<?= e(href('results.php')) ?>">ดูประกาศผล <?= icon('arrow-right') ?></a></div>
   </div>
 </section>
 

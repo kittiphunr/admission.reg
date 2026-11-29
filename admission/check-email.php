@@ -17,7 +17,7 @@ require __DIR__ . '/partials/header.php';
 ?>
 <div class="max-w-xl mx-auto px-4 py-12 text-center">
   <div class="<?= CARD_CLS ?>">
-    <div class="text-6xl mb-2">📧</div>
+    <div class="text-6xl mb-2"><?= icon('mail') ?></div>
     <h2 class="text-2xl font-bold text-maroon">กรุณาตรวจสอบอีเมลของท่าน</h2>
     <p class="mt-3">เราได้ส่งลิงก์ยืนยันไปที่<br><b class="text-maroon"><?= e($email) ?></b></p>
     <p class="text-muted mt-3 text-sm">กดลิงก์ในอีเมลภายใน 24 ชั่วโมงเพื่อเปิดใช้งานบัญชี หากไม่พบอีเมล ให้ตรวจสอบโฟลเดอร์อีเมลขยะ (Spam)</p>

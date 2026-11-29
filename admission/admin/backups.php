@@ -61,11 +61,11 @@ require dirname(__DIR__) . '/partials/header.php';
     <h2 class="text-2xl font-bold text-maroon">สำรองข้อมูล (ฐานข้อมูล + ไฟล์แนบ)</h2>
     <div class="ml-auto flex flex-wrap gap-2">
       <form method="post"><?= csrf_field() ?><input type="hidden" name="act" value="run">
-        <button class="<?= BTN_CLS ?> !py-2.5" data-confirm="สำรองข้อมูลตอนนี้?" data-confirm-text="จะสำรองฐานข้อมูลและไฟล์แนบทั้งหมด อาจใช้เวลาสักครู่ โปรดอย่าปิดหน้านี้" data-confirm-yes="สำรองเลย">💾 สำรองข้อมูลตอนนี้</button></form>
+        <button class="<?= BTN_CLS ?> !py-2.5" data-confirm="สำรองข้อมูลตอนนี้?" data-confirm-text="จะสำรองฐานข้อมูลและไฟล์แนบทั้งหมด อาจใช้เวลาสักครู่ โปรดอย่าปิดหน้านี้" data-confirm-yes="สำรองเลย"><?= icon('save') ?> สำรองข้อมูลตอนนี้</button></form>
       <form method="post"><?= csrf_field() ?><input type="hidden" name="act" value="verify"><input type="hidden" name="id" value="all">
-        <button class="<?= BTN2_CLS ?> !py-2.5" <?= $list ? '' : 'disabled style="opacity:.5"' ?>>🔍 ตรวจสอบทุกชุด</button></form>
+        <button class="<?= BTN2_CLS ?> !py-2.5" <?= $list ? '' : 'disabled style="opacity:.5"' ?>><?= icon('search') ?> ตรวจสอบทุกชุด</button></form>
       <form method="post"><?= csrf_field() ?><input type="hidden" name="act" value="prune">
-        <button class="rounded-lg border-2 border-line px-4 py-2.5 font-bold" data-confirm="ลบชุดเก่าตามนโยบาย?" data-confirm-text="เก็บล่าสุด <?= (int)bk_cfg('keep_last', 7) ?> ชุด + รายสัปดาห์ <?= (int)bk_cfg('keep_weekly', 4) ?> + รายเดือน <?= (int)bk_cfg('keep_monthly', 6) ?>" data-confirm-icon="warning" data-confirm-yes="ลบชุดเก่า">🧹 ล้างชุดเก่า</button></form>
+        <button class="rounded-lg border-2 border-line px-4 py-2.5 font-bold" data-confirm="ลบชุดเก่าตามนโยบาย?" data-confirm-text="เก็บล่าสุด <?= (int)bk_cfg('keep_last', 7) ?> ชุด + รายสัปดาห์ <?= (int)bk_cfg('keep_weekly', 4) ?> + รายเดือน <?= (int)bk_cfg('keep_monthly', 6) ?>" data-confirm-icon="warning" data-confirm-yes="ลบชุดเก่า"><?= icon('trash-2') ?> ล้างชุดเก่า</button></form>
     </div>
   </div>
 
@@ -83,10 +83,10 @@ require dirname(__DIR__) . '/partials/header.php';
     <section class="<?= CARD_CLS ?>">
       <div class="text-sm text-muted">การสำรองครั้งล่าสุด (รวมที่ล้มเหลว)</div>
       <?php if (!empty($st['last_attempt']['at'])): ?>
-        <div class="text-lg font-bold <?= $st['last_attempt']['ok'] ? 'text-[#1E7A46]' : 'text-[#B3261E]' ?>"><?= $st['last_attempt']['ok'] ? '✔ สำเร็จ' : '✖ ล้มเหลว' ?> · <?= e(thai_date($st['last_attempt']['at'], true)) ?></div>
+        <div class="text-lg font-bold <?= $st['last_attempt']['ok'] ? 'text-[#1E7A46]' : 'text-[#B3261E]' ?>"><?= $st['last_attempt']['ok'] ? icon('check') . ' สำเร็จ' : icon('x') . ' ล้มเหลว' ?> · <?= e(thai_date($st['last_attempt']['at'], true)) ?></div>
         <?php if (!$st['last_attempt']['ok']): ?><div class="text-sm text-[#B3261E] break-words"><?= e($st['last_attempt']['error']) ?></div><?php endif; ?>
       <?php else: ?><div class="text-muted">—</div><?php endif; ?>
-      <?php if (!empty($st['last_warning'])): ?><div class="text-sm text-[#9A6200] mt-1">⚠ คำเตือนล่าสุด: <?= e($st['last_warning']['msg']) ?></div><?php endif; ?>
+      <?php if (!empty($st['last_warning'])): ?><div class="text-sm text-[#9A6200] mt-1"><?= icon('alert-triangle') ?> คำเตือนล่าสุด: <?= e($st['last_warning']['msg']) ?></div><?php endif; ?>
     </section>
     <section class="<?= CARD_CLS ?>">
       <div class="text-sm text-muted">ชุดที่เก็บไว้ / พื้นที่ว่าง</div>
@@ -98,7 +98,7 @@ require dirname(__DIR__) . '/partials/header.php';
   <section class="<?= CARD_CLS ?>">
     <h3 class="font-bold text-maroon mb-3">ตรวจความพร้อม</h3>
     <ul class="grid md:grid-cols-2 gap-x-6 gap-y-2"><?php foreach ($checks as [$l, $okc, $d]): ?>
-      <li class="flex gap-2"><span class="<?= $okc ? 'text-[#1E7A46]' : 'text-[#9A6200]' ?>"><?= $okc ? '✔' : '⚠' ?></span><span><b><?= e($l) ?></b><br><span class="text-sm text-muted"><?= e($d) ?></span></span></li><?php endforeach; ?></ul>
+      <li class="flex gap-2"><span class="<?= $okc ? 'text-[#1E7A46]' : 'text-[#9A6200]' ?>"><?= $okc ? icon('check') : icon('alert-triangle') ?></span><span><b><?= e($l) ?></b><br><span class="text-sm text-muted"><?= e($d) ?></span></span></li><?php endforeach; ?></ul>
     <p class="mt-4 rounded-lg border-l-8 border-saffron bg-[#FFF5DB] p-3 text-sm"><b>สำคัญ:</b> ชุดสำรองนี้<u>ไม่รวม</u>ไฟล์ <code>config/config.php</code> (มีรหัสผ่านฐานข้อมูล/อีเมล) — ต้องเก็บสำเนาไฟล์นี้ไว้ที่ปลอดภัยแยกต่างหากด้วย โดยเฉพาะค่า <code>app_key</code> ซึ่งใช้ถอดรหัสเลขบัตรประชาชน <b>ถ้าไม่มีคีย์นี้ ข้อมูลเลขบัตรในชุดสำรองจะอ่านไม่ได้</b> (รวมถึงรหัสผ่านเข้ารหัสไฟล์สำรอง <code>backup.passphrase</code>)</p>
   </section>
 
@@ -110,11 +110,11 @@ require dirname(__DIR__) . '/partials/header.php';
         <tr class="border-t border-line align-top">
           <td class="p-3 whitespace-nowrap"><b><?= e(thai_date($b['created_at'], true)) ?></b><div class="text-xs text-muted font-mono"><?= e($b['id']) ?></div></td>
           <td class="p-3 text-sm"><?= count($b['tables']) ?> ตาราง · <?= number_format(array_sum($b['tables'])) ?> แถว<br><?= $b['files']['included'] ? number_format($b['files']['count']) . ' ไฟล์แนบ' : '<span class="text-muted">ไม่รวมไฟล์แนบ</span>' ?>
-            <?= !empty($b['encrypted']) ? '<span class="ml-1 rounded-full bg-[#E1EDF8] text-[#1F5E8C] text-xs font-bold px-2 py-0.5">🔒 เข้ารหัส</span>' : '' ?></td>
+            <?= !empty($b['encrypted']) ? '<span class="ml-1 rounded-full bg-[#E1EDF8] text-[#1F5E8C] text-xs font-bold px-2 py-0.5">' . icon('lock') . ' เข้ารหัส</span>' : '' ?></td>
           <td class="p-3 text-sm whitespace-nowrap"><?= e(bk_fmt_size($b['total_size'])) ?><div class="text-xs text-muted"><?= e((string)$b['duration_sec']) ?> วินาที</div></td>
           <td class="p-3 text-sm"><?= e($b['source']) ?></td>
           <td class="p-3 text-sm space-y-1"><?php foreach (array_keys($b['artifacts']) as $n): ?>
-            <div><a class="underline text-maroon" href="<?= e(href('admin/backup_download.php?b=' . $b['id'] . '&f=' . rawurlencode($n))) ?>">⬇ <?= e($n) ?></a> <span class="text-xs text-muted"><?= e(bk_fmt_size($b['artifacts'][$n]['size'])) ?></span></div><?php endforeach; ?>
+            <div><a class="underline text-maroon" href="<?= e(href('admin/backup_download.php?b=' . $b['id'] . '&f=' . rawurlencode($n))) ?>"><?= icon('download') ?> <?= e($n) ?></a> <span class="text-xs text-muted"><?= e(bk_fmt_size($b['artifacts'][$n]['size'])) ?></span></div><?php endforeach; ?>
             <div><a class="underline text-muted" href="<?= e(href('admin/backup_download.php?b=' . $b['id'] . '&f=manifest.json')) ?>">manifest.json</a></div></td>
           <td class="p-3 whitespace-nowrap space-y-1">
             <form method="post"><?= csrf_field() ?><input type="hidden" name="act" value="verify"><input type="hidden" name="id" value="<?= e($b['id']) ?>"><button class="<?= BTN2_CLS ?> !py-1 !px-3 text-sm">ตรวจสอบ</button></form>
@@ -129,7 +129,7 @@ require dirname(__DIR__) . '/partials/header.php';
 
   <section class="<?= CARD_CLS ?> space-y-3">
     <h3 class="font-bold text-maroon">ตั้งเวลาสำรองอัตโนมัติ (ทำครั้งเดียว)</h3>
-    <p class="text-sm text-muted">เลือกวิธีใดวิธีหนึ่ง แนะนำวันละครั้งช่วงที่คนใช้น้อย เช่น ตี 2 — ใน cPanel: <b>Cron Jobs</b> → Add New Cron Job</p>
+    <p class="text-sm text-muted">เลือกวิธีใดวิธีหนึ่ง แนะนำวันละครั้งช่วงที่คนใช้น้อย เช่น ตี 2 — ใน cPanel: <b>Cron Jobs</b> › Add New Cron Job</p>
     <div><b>วิธีที่ 1 — คำสั่ง PHP (แนะนำ)</b><pre class="mt-1 rounded-lg bg-[#2A2024] text-[#F5DDB0] p-3 text-sm overflow-x-auto select-all">0 2 * * *  <?= e($cliCmd) ?></pre>
       <p class="text-xs text-muted">ปรับ <code>/usr/bin/php</code> ให้ตรงกับโฮสต์ (cPanel มักเป็น <code>/usr/local/bin/php</code> หรือ <code>/opt/cpanel/ea-php82/root/usr/bin/php</code>)</p></div>
     <div><b>วิธีที่ 2 — เรียก URL</b> (โฮสต์ที่ตั้ง cron ได้แต่ wget/curl)

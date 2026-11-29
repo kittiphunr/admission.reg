@@ -50,7 +50,7 @@ require dirname(__DIR__) . '/partials/header.php';
 $row = fn($k, $v) => '<dt class="text-muted">' . e($k) . '</dt><dd class="font-semibold">' . $v . '</dd>';
 ?>
 <div class="max-w-4xl mx-auto px-4 py-8 space-y-5">
-  <a class="text-maroon underline" href="<?= e(href($back)) ?>">← กลับรายการรายงานตัว</a>
+  <a class="text-maroon underline" href="<?= e(href($back)) ?>"><?= icon('arrow-left') ?> กลับรายการรายงานตัว</a>
   <div class="flex flex-wrap items-center gap-3"><h2 class="text-2xl font-bold text-maroon"><?= e($app['app_no']) ?></h2>
     <?= $ri['decision'] === 'waive' ? report_badge('waived', 'สละสิทธิ์') : report_badge($ri['status'], REPORT_LABELS[$ri['status']]) ?></div>
   <div class="grid md:grid-cols-2 gap-5">
@@ -67,7 +67,7 @@ $row = fn($k, $v) => '<dt class="text-muted">' . e($k) . '</dt><dd class="font-s
       </dl>
       <?php if ($ri['decision'] === 'confirm'): ?><div class="flex flex-wrap gap-2 mt-4">
         <?php foreach (['house_reg' => ['สำเนาทะเบียนบ้าน', 'doc_house_reg'], 'grad_proof' => ['หลักฐานการศึกษา', 'doc_grad_proof']] as $t => [$l, $c]): if ($ri[$c]): ?>
-          <a target="_blank" class="<?= BTN2_CLS ?> !py-2 !px-4 text-sm" href="<?= e(href('file.php?a=' . $id . '&t=' . $t)) ?>">📄 <?= e($l) ?></a><?php endif; endforeach; ?></div><?php endif; ?>
+          <a target="_blank" class="<?= BTN2_CLS ?> !py-2 !px-4 text-sm" href="<?= e(href('file.php?a=' . $id . '&t=' . $t)) ?>"><?= icon('file-text') ?> <?= e($l) ?></a><?php endif; endforeach; ?></div><?php endif; ?>
     </section>
     <section class="<?= CARD_CLS ?>">
       <?php if ($ri['decision'] === 'confirm'): ?>
@@ -77,8 +77,8 @@ $row = fn($k, $v) => '<dt class="text-muted">' . e($k) . '</dt><dd class="font-s
           <div><label class="text-sm font-semibold">ข้อความถึงนิสิต (บังคับเมื่อส่งกลับแก้ไข)</label><textarea class="<?= INPUT_CLS ?>" rows="3" name="note" maxlength="250"><?= e($ri['admin_note']) ?></textarea></div>
           <label class="flex gap-2 items-center"><input type="checkbox" name="notify" value="1" checked class="h-5 w-5 accent-[#B0006A]"> ส่งอีเมลแจ้งนิสิต (เมื่อรับรอง)</label>
           <div class="flex flex-wrap gap-2">
-            <button name="act" value="verify" class="<?= BTN_CLS ?> !py-2.5" data-confirm="รับรองการรายงานตัว?" data-confirm-text="ตรวจเอกสารครบถ้วนแล้ว และ<?= fee_enabled('enrollment') ? 'ยืนยันค่าแรกเข้าแล้ว' : 'ไม่มีค่าแรกเข้า' ?>" data-confirm-yes="รับรอง">✔ รับรองการรายงานตัว</button>
-            <button name="act" value="revision" class="<?= BTN2_CLS ?> !py-2.5" data-confirm="ส่งกลับให้แก้ไข?" data-confirm-text="นิสิตจะได้รับอีเมลพร้อมข้อความที่ระบุ" data-confirm-yes="ส่งกลับ">↩ ส่งกลับให้แก้ไข</button></div></form>
+            <button name="act" value="verify" class="<?= BTN_CLS ?> !py-2.5" data-confirm="รับรองการรายงานตัว?" data-confirm-text="ตรวจเอกสารครบถ้วนแล้ว และ<?= fee_enabled('enrollment') ? 'ยืนยันค่าแรกเข้าแล้ว' : 'ไม่มีค่าแรกเข้า' ?>" data-confirm-yes="รับรอง"><?= icon('check') ?> รับรองการรายงานตัว</button>
+            <button name="act" value="revision" class="<?= BTN2_CLS ?> !py-2.5" data-confirm="ส่งกลับให้แก้ไข?" data-confirm-text="นิสิตจะได้รับอีเมลพร้อมข้อความที่ระบุ" data-confirm-yes="ส่งกลับ"><?= icon('corner-up-left') ?> ส่งกลับให้แก้ไข</button></div></form>
       <?php else: ?><p class="text-muted">ผู้สมัครสละสิทธิ์เมื่อ <?= e(thai_date($ri['submitted_at'], true)) ?> — พิจารณาเรียกผู้สำรองที่เมนู “ผลการคัดเลือก”</p><?php endif; ?>
       <form method="post" class="mt-5 border-t border-line pt-4"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="act" value="reset">
         <button class="text-red-700 underline text-sm" data-confirm="รีเซ็ตการรายงานตัวของ <?= e($app['app_no']) ?>?" data-confirm-text="ลบข้อมูลและไฟล์รายงานตัว แล้วให้ผู้สมัครรายงานตัวใหม่ (ใช้เมื่อสละสิทธิ์ผิดพลาด)" data-confirm-icon="warning" data-confirm-yes="รีเซ็ต">รีเซ็ตการรายงานตัว</button></form>

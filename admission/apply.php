@@ -198,7 +198,7 @@ $req = '<span class="text-[#B3261E]">*</span>';
 
     <section class="<?= CARD_CLS ?>">
       <div class="flex items-center gap-3 mb-1">
-        <div class="grid place-items-center w-11 h-11 rounded-xl text-white text-xl" style="background:#8B0057" aria-hidden="true">▤</div>
+        <div class="grid place-items-center w-11 h-11 rounded-xl text-white text-xl" style="background:#8B0057" aria-hidden="true"><?= icon('file-text') ?></div>
         <div><h3 class="text-xl font-extrabold" style="color:#8B0057">3. เอกสารพื้นฐานที่ควรเตรียม</h3>
           <p class="text-sm text-muted">จัดเตรียมเอกสารให้ครบถ้วน อ่านได้ชัดเจน และมีข้อมูลตรงกันทุกฉบับ · ไฟล์ละไม่เกิน <?= (int)cfg('upload.max_mb', 5) ?> MB · หากเคยแนบแล้ว ไม่ต้องแนบซ้ำ เว้นแต่ต้องการเปลี่ยนไฟล์</p></div>
       </div>
@@ -215,7 +215,7 @@ $req = '<span class="text-[#B3261E]">*</span>';
             </div>
             <div class="mt-3 pl-14">
               <?php if ($d['req'] === 'auto'): ?>
-                <p class="text-sm font-semibold" style="color:<?= $tone['title'] ?>">✔ ระบบสร้างให้อัตโนมัติเมื่อส่งใบสมัคร — พิมพ์/บันทึก PDF ได้ที่หน้า “สถานะการสมัครของฉัน”</p>
+                <p class="text-sm font-semibold" style="color:<?= $tone['title'] ?>"><?= icon('check') ?> ระบบสร้างให้อัตโนมัติเมื่อส่งใบสมัคร — พิมพ์/บันทึก PDF ได้ที่หน้า “สถานะการสมัครของฉัน”</p>
               <?php else: ?>
                 <div class="text-xs font-bold mb-1">
                   <?php if ($d['req'] === 'always'): ?><span class="text-[#B3261E]">จำเป็น</span>
@@ -226,7 +226,7 @@ $req = '<span class="text-[#B3261E]">*</span>';
                   <label class="flex items-center gap-2 text-sm mb-2"><input type="checkbox" id="name_changed" name="name_changed" value="1" class="h-5 w-5" style="accent-color:<?= $tone['badge'] ?>" <?= $nameChanged ? 'checked' : '' ?>> ข้าพเจ้าเคยเปลี่ยนชื่อหรือนามสกุล</label>
                 <?php endif; ?>
                 <input class="<?= INPUT_CLS ?> bg-white" type="file" id="<?= e($key) ?>" name="<?= e($key) ?>" accept="<?= e(implode(',', array_keys($d['mimes']))) ?>" aria-label="<?= e($d['label']) ?>">
-                <?php if ($has): ?><p class="text-sm text-[#1E7A46] mt-1">✔ แนบแล้ว — <a class="underline" target="_blank" href="<?= e(href('file.php?a=' . $app['id'] . '&t=' . $key)) ?>">ดูไฟล์</a></p><?php endif; ?>
+                <?php if ($has): ?><p class="text-sm text-[#1E7A46] mt-1"><?= icon('check') ?> แนบแล้ว — <a class="underline" target="_blank" href="<?= e(href('file.php?a=' . $app['id'] . '&t=' . $key)) ?>">ดูไฟล์</a></p><?php endif; ?>
                 <?= $err($key) ?>
               <?php endif; ?>
             </div>
@@ -237,7 +237,7 @@ $req = '<span class="text-[#B3261E]">*</span>';
 
     <section class="<?= CARD_CLS ?>">
       <div class="flex items-center gap-3 mb-1">
-        <div class="grid place-items-center w-11 h-11 rounded-xl text-white text-xl" style="background:#A67F1F" aria-hidden="true">✓</div>
+        <div class="grid place-items-center w-11 h-11 rounded-xl text-white text-xl" style="background:#A67F1F" aria-hidden="true"><?= icon('check') ?></div>
         <div><h3 class="text-xl font-extrabold" style="color:#A67F1F">ตรวจสอบก่อนยื่นสมัคร</h3><p class="text-sm text-muted">ตรวจรายการสำคัญอีกครั้งก่อนส่งใบสมัครให้เจ้าหน้าที่ (ติ๊กให้ครบทุกข้อเมื่อกด “ส่งใบสมัคร”)</p></div>
       </div>
       <div class="grid md:grid-cols-2 gap-3 mt-4">
@@ -259,9 +259,9 @@ $req = '<span class="text-[#B3261E]">*</span>';
       </label>
       <?= $err('consent') ?>
       <div class="mt-5 flex flex-wrap gap-3">
-        <button type="submit" name="action" value="save" class="<?= BTN2_CLS ?>">💾 บันทึกร่าง</button>
+        <button type="submit" name="action" value="save" class="<?= BTN2_CLS ?>"><?= icon('save') ?> บันทึกร่าง</button>
         <button type="submit" name="action" value="submit" class="<?= BTN_CLS ?>"
-                data-confirm="ยืนยันการส่งใบสมัคร?" data-confirm-text="โปรดตรวจสอบข้อมูลให้ถูกต้อง หลังส่งแล้วจะแก้ไขเองไม่ได้ (เว้นแต่เจ้าหน้าที่แจ้งให้แก้ไข)" data-confirm-yes="ส่งใบสมัคร">📨 ส่งใบสมัคร</button>
+                data-confirm="ยืนยันการส่งใบสมัคร?" data-confirm-text="โปรดตรวจสอบข้อมูลให้ถูกต้อง หลังส่งแล้วจะแก้ไขเองไม่ได้ (เว้นแต่เจ้าหน้าที่แจ้งให้แก้ไข)" data-confirm-yes="ส่งใบสมัคร"><?= icon('send') ?> ส่งใบสมัคร</button>
       </div>
     </section>
   </form>

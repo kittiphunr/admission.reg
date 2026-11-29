@@ -38,12 +38,12 @@ if ($status !== 'rejected') foreach ($steps as [$k]) if (empty($doneMap[$k])) { 
 <div class="max-w-4xl mx-auto px-4 py-8 space-y-6">
   <div>
     <h2 class="text-2xl font-bold text-maroon">สถานะการสมัครของฉัน</h2>
-    <p class="text-muted">สวัสดี คุณ<?= e($user['full_name']) ?> · <?= e($user['email']) ?> <span class="text-[#1E7A46]">✔ ยืนยันอีเมลแล้ว</span></p>
+    <p class="text-muted">สวัสดี คุณ<?= e($user['full_name']) ?> · <?= e($user['email']) ?> <span class="text-[#1E7A46]"><?= icon('check') ?> ยืนยันอีเมลแล้ว</span></p>
   </div>
 
   <?php if (!$app || $status === 'draft'): ?>
     <section class="<?= CARD_CLS ?> text-center">
-      <div class="text-5xl mb-2">📝</div>
+      <div class="text-5xl mb-2"><?= icon('edit-3') ?></div>
       <h3 class="text-xl font-bold text-maroon"><?= $started ? 'ใบสมัครของท่านยังกรอกไม่เสร็จ' : 'ท่านยังไม่ได้เริ่มกรอกใบสมัคร' ?></h3>
       <p class="text-muted mt-1"><?= e(STATUS_HELP['draft']) ?></p>
       <a href="<?= e(href('apply.php')) ?>" class="<?= BTN_CLS ?> mt-5"><?= $started ? 'กรอกใบสมัครต่อ' : 'เริ่มกรอกใบสมัคร' ?></a>
@@ -66,7 +66,7 @@ if ($status !== 'rejected') foreach ($steps as [$k]) if (empty($doneMap[$k])) { 
             $done = !empty($doneMap[$k]); $cur = $k === $curKey;
             $bad = $status === 'rejected' && $k === 'pending'; $fix = $status === 'revision' && $k === 'draft'; ?>
           <li class="rounded-xl py-3 px-2 font-semibold <?= $bad ? 'bg-[#F9DEDC] text-[#B3261E]' : ($fix ? 'bg-[#E1EDF8] text-[#1F5E8C]' : ($done ? 'bg-[#DDF0E4] text-[#1E7A46]' : ($cur ? 'bg-maroon text-white' : 'bg-[#F1E4EB] text-muted'))) ?>">
-            <?= $done ? '✔ ' : ($bad ? '✖ ' : ($i + 1) . '. ') ?><?= e($bad ? 'ไม่ผ่านคุณสมบัติ' : ($fix ? 'ต้องแก้ไขเอกสาร' : $label)) ?>
+            <?= $done ? icon('check') . ' ' : ($bad ? icon('x') . ' ' : ($i + 1) . '. ') ?><?= e($bad ? 'ไม่ผ่านคุณสมบัติ' : ($fix ? 'ต้องแก้ไขเอกสาร' : $label)) ?>
           </li>
         <?php endforeach; ?>
       </ol>
@@ -79,7 +79,7 @@ if ($status !== 'rejected') foreach ($steps as [$k]) if (empty($doneMap[$k])) { 
             elseif ($exam) $help = 'ท่านได้รับการจัดรอบสอบแล้ว กรุณาดูกำหนดการด้านล่างและพิมพ์บัตรประจำตัวผู้เข้าสอบ';
             elseif ($feeOn && !$paid) $help = 'เอกสารของท่านผ่านการตรวจแล้ว กรุณาชำระค่าสมัครสอบและแจ้งหลักฐานการชำระเงิน เพื่อรับการจัดรอบสอบ';
         } ?><?= e($help) ?></p>
-      <div class="mt-4"><a href="<?= e(href('print.php')) ?>" target="_blank" class="<?= BTN2_CLS ?>">🖨 พิมพ์ใบสมัคร / บันทึก PDF / PNG</a>
+      <div class="mt-4"><a href="<?= e(href('print.php')) ?>" target="_blank" class="<?= BTN2_CLS ?>"><?= icon('printer') ?> พิมพ์ใบสมัคร / บันทึก PDF / PNG</a>
         <span class="block text-sm text-muted mt-1">ใบสมัครแทรกรูปถ่ายของท่านให้อัตโนมัติ พร้อมช่องลงนาม</span></div>
       <?php if ($status === 'revision'): ?>
         <?php $n = array_values(array_filter($history, fn($h) => $h['status'] === 'revision'))[0]['note'] ?? ''; ?>
@@ -96,8 +96,8 @@ if ($status !== 'rejected') foreach ($steps as [$k]) if (empty($doneMap[$k])) { 
           <p class="text-sm text-muted"><?= $paid ? 'ชำระเรียบร้อยแล้ว' : 'ต้องชำระและได้รับการยืนยัน จึงจะถูกจัดรอบสอบ/สัมภาษณ์' ?></p></div>
         <div class="ml-auto flex flex-wrap items-center gap-2">
           <?= $payRow ? pay_badge($payRow['status']) : '<span class="text-sm font-bold text-[#B3261E]">ยังไม่ได้ชำระ</span>' ?>
-          <?php if ($paid && $payRow): ?><a class="<?= BTN2_CLS ?> !py-2" target="_blank" href="<?= e(href('print_receipt.php?id=' . $payRow['id'])) ?>">🧾 หลักฐานการชำระเงิน</a>
-          <?php elseif (!$payRow || $payRow['status'] === 'rejected'): ?><a class="<?= BTN_CLS ?> !py-2" href="<?= e(href('pay.php')) ?>">💳 ชำระเงินและแจ้งหลักฐาน</a>
+          <?php if ($paid && $payRow): ?><a class="<?= BTN2_CLS ?> !py-2" target="_blank" href="<?= e(href('print_receipt.php?id=' . $payRow['id'])) ?>"><?= icon('file-text') ?> หลักฐานการชำระเงิน</a>
+          <?php elseif (!$payRow || $payRow['status'] === 'rejected'): ?><a class="<?= BTN_CLS ?> !py-2" href="<?= e(href('pay.php')) ?>"><?= icon('credit-card') ?> ชำระเงินและแจ้งหลักฐาน</a>
           <?php else: ?><a class="underline text-maroon" href="<?= e(href('pay.php')) ?>">ดูรายละเอียด</a><?php endif; ?>
         </div>
         <?php if ($payRow && $payRow['status'] === 'rejected'): ?><p class="w-full rounded-lg bg-[#FDECEA] p-3 text-sm"><b>เหตุผล:</b> <?= e($payRow['reject_reason']) ?></p><?php endif; ?>
@@ -106,7 +106,7 @@ if ($status !== 'rejected') foreach ($steps as [$k]) if (empty($doneMap[$k])) { 
 
     <?php if ($showResult): $r = $app['result']; [$rbg, $rfg] = RESULT_COLORS[$r]; ?>
       <section class="rounded-2xl border-2 p-6 text-center" style="background:<?= $rbg ?>;border-color:<?= $rfg ?>">
-        <div class="text-5xl"><?= ['passed' => '🎉', 'reserve' => '⏳', 'failed' => '💐'][$r] ?></div>
+        <div class="text-5xl"><?= ['passed' => icon('award'), 'reserve' => icon('clock'), 'failed' => icon('heart')][$r] ?></div>
         <h3 class="text-xl font-extrabold mt-1" style="color:<?= $rfg ?>">ผลการคัดเลือก: <?= e(RESULT_LABELS[$r] . ($r === 'reserve' && $app['result_rank'] ? ' ลำดับที่ ' . $app['result_rank'] : '')) ?></h3>
         <p class="text-ink mt-2">สาขา<?= e($app['program_name']) ?> · ประกาศเมื่อ <?= e(thai_date($prog['results_published_at'], true)) ?></p>
         <p class="mt-2"><?= e(['passed' => 'ขอแสดงความยินดี กรุณาติดตามประกาศขั้นตอนการรายงานตัวและลงทะเบียนเรียนจากมหาวิทยาลัย',
@@ -128,13 +128,13 @@ if ($status !== 'rejected') foreach ($steps as [$k]) if (empty($doneMap[$k])) { 
             <?php elseif ($reportRow): ?><?= report_badge($reportRow['status'], REPORT_LABELS[$reportRow['status']]) ?>
               <?php if ($reportRow['student_no']): ?><span class="font-bold text-maroon">รหัสนิสิต <?= e($reportRow['student_no']) ?></span><?php endif; ?>
             <?php else: ?><?= report_badge('none', $inWin ? 'ยังไม่ได้รายงานตัว' : 'อยู่นอกช่วงรายงานตัว') ?><?php endif; ?>
-            <?php if ((!$reportRow && $inWin) || ($reportRow && $reportRow['status'] === 'revision')): ?><a class="<?= BTN_CLS ?> !py-2" href="<?= e(href('reportin.php')) ?>">🎓 <?= $reportRow ? 'แก้ไขข้อมูลรายงานตัว' : 'รายงานตัวออนไลน์' ?></a>
+            <?php if ((!$reportRow && $inWin) || ($reportRow && $reportRow['status'] === 'revision')): ?><a class="<?= BTN_CLS ?> !py-2" href="<?= e(href('reportin.php')) ?>"><?= icon('award') ?> <?= $reportRow ? 'แก้ไขข้อมูลรายงานตัว' : 'รายงานตัวออนไลน์' ?></a>
             <?php elseif ($reportRow): ?><a class="underline text-maroon" href="<?= e(href('reportin.php')) ?>">ดูรายละเอียด</a><?php endif; ?>
-            <?php if ($reportRow && $reportRow['decision'] === 'confirm'): ?><a class="<?= BTN2_CLS ?> !py-2" target="_blank" href="<?= e(href('print_reportin.php')) ?>">🖨 แบบรายงานตัว</a><?php endif; ?>
+            <?php if ($reportRow && $reportRow['decision'] === 'confirm'): ?><a class="<?= BTN2_CLS ?> !py-2" target="_blank" href="<?= e(href('print_reportin.php')) ?>"><?= icon('printer') ?> แบบรายงานตัว</a><?php endif; ?>
           </div>
         </div>
         <?php if ($enrollOn): ?><p class="mt-3 text-sm">ค่าธรรมเนียมแรกเข้า <?= e(money(fee_amount('enrollment'))) ?> บาท: <?= $enrollRow ? pay_badge($enrollRow['status']) : '<b class="text-[#B3261E]">ยังไม่ได้ชำระ</b>' ?>
-          <?php if (!$enrollRow || $enrollRow['status'] === 'rejected'): ?><a class="underline text-maroon ml-2 font-bold" href="<?= e(href('pay.php?kind=enrollment')) ?>">ชำระเงิน →</a><?php endif; ?></p><?php endif; ?>
+          <?php if (!$enrollRow || $enrollRow['status'] === 'rejected'): ?><a class="underline text-maroon ml-2 font-bold" href="<?= e(href('pay.php?kind=enrollment')) ?>">ชำระเงิน <?= icon('arrow-right') ?></a><?php endif; ?></p><?php endif; ?>
         <?php if ($reportRow && $reportRow['status'] === 'revision'): ?><p class="mt-3 rounded-lg bg-[#E8F1F8] p-3 text-sm"><b>เจ้าหน้าที่ให้แก้ไข:</b> <?= e($reportRow['admin_note']) ?></p><?php endif; ?>
       </section>
     <?php endif; ?>
@@ -152,7 +152,7 @@ if ($status !== 'rejected') foreach ($steps as [$k]) if (empty($doneMap[$k])) { 
               <?php if ($app['exam_seat']): ?><dt class="text-muted">เลขที่นั่ง</dt><dd class="font-extrabold text-maroon text-xl"><?= (int)$app['exam_seat'] ?></dd><?php endif; ?>
               <?php if ($exam['note']): ?><dt class="text-muted">หมายเหตุ</dt><dd class="text-[#9A6200]"><?= e($exam['note']) ?></dd><?php endif; ?>
             </dl>
-            <a href="<?= e(href('print_card.php')) ?>" target="_blank" class="<?= BTN2_CLS ?> text-center">🪪 พิมพ์บัตรประจำตัว<br>ผู้เข้าสอบ</a>
+            <a href="<?= e(href('print_card.php')) ?>" target="_blank" class="<?= BTN2_CLS ?> text-center"><?= icon('user') ?> พิมพ์บัตรประจำตัว<br>ผู้เข้าสอบ</a>
           </div>
         <?php else: ?>
           <p class="text-muted">ท่านผ่านการตรวจเอกสารแล้ว ระบบกำลังจัดรอบสอบ จะแจ้งทางอีเมลเมื่อจัดเสร็จ — ดูภาพรวมได้ที่ <a class="underline text-maroon" href="<?= e(href('schedule.php')) ?>">หน้ากำหนดการสอบ</a></p>

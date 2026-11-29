@@ -81,14 +81,14 @@ $req = '<span class="text-[#B3261E]">*</span>';
 
   <?php if ($ri && !$editable): ?>
     <?php if ($ri['decision'] === 'waive'): ?>
-      <section class="<?= CARD_CLS ?> text-center"><div class="text-5xl">🙏</div><h3 class="text-xl font-bold mt-1">ท่านสละสิทธิ์เข้าศึกษาแล้ว</h3><p class="text-muted">เมื่อ <?= e(thai_date($ri['submitted_at'], true)) ?> — หากเป็นความผิดพลาด โปรดติดต่อเจ้าหน้าที่โดยด่วน</p></section>
+      <section class="<?= CARD_CLS ?> text-center"><div class="text-5xl"><?= icon('heart') ?></div><h3 class="text-xl font-bold mt-1">ท่านสละสิทธิ์เข้าศึกษาแล้ว</h3><p class="text-muted">เมื่อ <?= e(thai_date($ri['submitted_at'], true)) ?> — หากเป็นความผิดพลาด โปรดติดต่อเจ้าหน้าที่โดยด่วน</p></section>
     <?php else: ?>
       <section class="rounded-2xl border-2 p-6 text-center <?= $ri['status'] === 'verified' ? 'border-[#1E7A46] bg-[#DDF0E4]' : 'border-[#C99D21] bg-[#FFF5DB]' ?>">
-        <div class="text-5xl"><?= $ri['status'] === 'verified' ? '🎓' : '⏳' ?></div>
+        <div class="text-5xl"><?= $ri['status'] === 'verified' ? icon('award') : icon('clock') ?></div>
         <h3 class="text-xl font-extrabold mt-1"><?= e(REPORT_LABELS[$ri['status']]) ?></h3>
         <?php if ($ri['student_no']): ?><p class="mt-1">รหัสนิสิต <b class="text-maroon text-xl"><?= e($ri['student_no']) ?></b></p><?php endif; ?>
         <p class="text-sm text-muted mt-1">ส่งเมื่อ <?= e(thai_date($ri['submitted_at'], true)) ?></p>
-        <a class="<?= BTN2_CLS ?> mt-4" target="_blank" href="<?= e(href('print_reportin.php')) ?>">🖨 พิมพ์แบบรายงานตัว / PDF / PNG</a>
+        <a class="<?= BTN2_CLS ?> mt-4" target="_blank" href="<?= e(href('print_reportin.php')) ?>"><?= icon('printer') ?> พิมพ์แบบรายงานตัว / PDF / PNG</a>
       </section>
     <?php endif; ?>
   <?php elseif (!$inWindow): ?>
@@ -116,13 +116,13 @@ $req = '<span class="text-[#B3261E]">*</span>';
           <?php foreach (['house_reg' => 'สำเนาทะเบียนบ้าน', 'grad_proof' => 'หลักฐานการสำเร็จการศึกษา (ปพ.1 / ใบรับรอง / ใบแสดงผลการเรียนฉบับสำเร็จการศึกษา)'] as $k => $label): ?>
             <div class="mb-4"><label class="font-semibold"><?= e($label) ?> <?= (!empty($ri['doc_' . $k]) || !empty($app[$k === 'house_reg' ? 'doc_housereg' : 'doc_qualification'])) ? '' : $req ?></label>
               <input class="<?= INPUT_CLS ?>" type="file" name="<?= $k ?>" accept="application/pdf,image/jpeg,image/png">
-              <?php if (empty($ri['doc_' . $k]) && !empty($app[$k === 'house_reg' ? 'doc_housereg' : 'doc_qualification'])): ?><p class="text-sm text-[#1E7A46] mt-1">✔ ใช้เอกสารที่แนบตอนสมัคร — <a class="underline" target="_blank" href="<?= e(href('file.php?a=' . $app['id'] . '&t=' . ($k === 'house_reg' ? 'housereg' : 'qualification'))) ?>">ดูไฟล์</a></p><?php endif; ?>
-              <?php if (!empty($ri['doc_' . $k])): ?><p class="text-sm text-[#1E7A46] mt-1">✔ แนบแล้ว — <a class="underline" target="_blank" href="<?= e(href('file.php?a=' . $app['id'] . '&t=' . $k)) ?>">ดูไฟล์</a></p><?php endif; ?><?= $err($k) ?></div>
+              <?php if (empty($ri['doc_' . $k]) && !empty($app[$k === 'house_reg' ? 'doc_housereg' : 'doc_qualification'])): ?><p class="text-sm text-[#1E7A46] mt-1"><?= icon('check') ?> ใช้เอกสารที่แนบตอนสมัคร — <a class="underline" target="_blank" href="<?= e(href('file.php?a=' . $app['id'] . '&t=' . ($k === 'house_reg' ? 'housereg' : 'qualification'))) ?>">ดูไฟล์</a></p><?php endif; ?>
+              <?php if (!empty($ri['doc_' . $k])): ?><p class="text-sm text-[#1E7A46] mt-1"><?= icon('check') ?> แนบแล้ว — <a class="underline" target="_blank" href="<?= e(href('file.php?a=' . $app['id'] . '&t=' . $k)) ?>">ดูไฟล์</a></p><?php endif; ?><?= $err($k) ?></div>
           <?php endforeach; ?>
           <label class="flex gap-3 items-start mt-2"><input type="checkbox" name="truth" value="1" class="mt-1.5 h-5 w-5 accent-[#B0006A]"><span>ข้าพเจ้ารับรองว่าข้อมูลและเอกสารข้างต้นเป็นความจริงทุกประการ <?= $req ?></span></label><?= $err('truth') ?>
         </section>
       </div>
-      <div><button class="<?= BTN_CLS ?>" id="sendBtn" data-confirm="ส่งข้อมูลรายงานตัว?" data-confirm-text="โปรดตรวจสอบข้อมูลและเอกสารให้ถูกต้อง" data-confirm-yes="ส่งข้อมูล">📨 ส่งข้อมูลรายงานตัว</button></div>
+      <div><button class="<?= BTN_CLS ?>" id="sendBtn" data-confirm="ส่งข้อมูลรายงานตัว?" data-confirm-text="โปรดตรวจสอบข้อมูลและเอกสารให้ถูกต้อง" data-confirm-yes="ส่งข้อมูล"><?= icon('send') ?> ส่งข้อมูลรายงานตัว</button></div>
     </form>
     <script>
     (function(){
@@ -131,11 +131,11 @@ $req = '<span class="text-[#B3261E]">*</span>';
         btn.dataset.confirm=w?'ยืนยันการสละสิทธิ์?':'ส่งข้อมูลรายงานตัว?';
         btn.dataset.confirmText=w?'เมื่อสละสิทธิ์แล้ว ท่านจะไม่สามารถกลับมารายงานตัวได้เอง และที่นั่งจะเปิดให้ผู้สำรอง':'โปรดตรวจสอบข้อมูลและเอกสารให้ถูกต้อง';
         btn.dataset.confirmIcon=w?'warning':'question';btn.dataset.confirmYes=w?'สละสิทธิ์':'ส่งข้อมูล';
-        btn.textContent=w?'🙏 ยืนยันการสละสิทธิ์':'📨 ส่งข้อมูลรายงานตัว'}
+        btn.innerHTML=w?<?= json_encode(icon('heart') . ' ยืนยันการสละสิทธิ์', JSON_UNESCAPED_UNICODE) ?>:<?= json_encode(icon('send') . ' ส่งข้อมูลรายงานตัว', JSON_UNESCAPED_UNICODE) ?>}
       f.addEventListener('change',sync);sync();
     })();
     </script>
   <?php endif; ?>
-  <p><a class="text-maroon underline" href="<?= e(href('dashboard.php')) ?>">← กลับหน้าสถานะ</a></p>
+  <p><a class="text-maroon underline" href="<?= e(href('dashboard.php')) ?>"><?= icon('arrow-left') ?> กลับหน้าสถานะ</a></p>
 </div>
 <?php require __DIR__ . '/partials/footer.php'; ?>

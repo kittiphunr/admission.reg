@@ -64,7 +64,7 @@ require dirname(__DIR__) . '/partials/header.php';
     <select class="<?= INPUT_CLS ?> !w-auto" name="program"><option value="">ทุกสาขา</option>
       <?php foreach ($programs as $p): ?><option value="<?= $p['id'] ?>" <?= $fProg === (int)$p['id'] ? 'selected' : '' ?>><?= e($p['name']) ?></option><?php endforeach; ?></select>
     <button class="<?= BTN_CLS ?> !py-2.5">ค้นหา</button>
-    <a class="<?= BTN2_CLS ?> !py-2.5 ml-auto" href="<?= e(href('admin/index.php') . $qs(['export' => 'csv'])) ?>">⬇ ส่งออก CSV</a>
+    <a class="<?= BTN2_CLS ?> !py-2.5 ml-auto" href="<?= e(href('admin/index.php') . $qs(['export' => 'csv'])) ?>"><?= icon('download') ?> ส่งออก CSV</a>
   </form>
 
   <div class="overflow-x-auto bg-white border border-line rounded-2xl">

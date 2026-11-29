@@ -55,14 +55,14 @@ $err = fn($k) => field_err($errors, $k);
 
   <?php if ($verified): ?>
     <section class="rounded-2xl border-2 border-[#1E7A46] bg-[#DDF0E4] p-6 text-center">
-      <div class="text-5xl">✅</div>
+      <div class="text-5xl"><?= icon('check-circle') ?></div>
       <h3 class="text-xl font-extrabold text-[#1E7A46] mt-1">ชำระเงินเรียบร้อยแล้ว</h3>
       <p class="mt-1">จำนวน <b><?= e(money($verified['amount'])) ?></b> บาท · เลขที่หลักฐาน <b><?= e($verified['receipt_no']) ?></b></p>
-      <a class="<?= BTN2_CLS ?> mt-4" target="_blank" href="<?= e(href('print_receipt.php?id=' . $verified['id'])) ?>">🧾 พิมพ์หลักฐานการชำระเงิน</a>
+      <a class="<?= BTN2_CLS ?> mt-4" target="_blank" href="<?= e(href('print_receipt.php?id=' . $verified['id'])) ?>"><?= icon('file-text') ?> พิมพ์หลักฐานการชำระเงิน</a>
     </section>
   <?php elseif ($pending): ?>
     <section class="rounded-2xl border-2 border-[#C99D21] bg-[#FFF5DB] p-6 text-center">
-      <div class="text-5xl">⏳</div>
+      <div class="text-5xl"><?= icon('clock') ?></div>
       <h3 class="text-xl font-extrabold text-[#9A6200] mt-1">อยู่ระหว่างตรวจสอบหลักฐาน</h3>
       <p class="mt-1">ส่งเมื่อ <?= e(thai_date($pending['created_at'], true)) ?> · <?= e(money($pending['amount'])) ?> บาท — เจ้าหน้าที่จะแจ้งผลทางอีเมล</p>
       <a class="underline text-maroon" target="_blank" href="<?= e(href('file.php?a=' . $app['id'] . '&t=slip&p=' . $pending['id'])) ?>">ดูสลิปที่ส่ง</a>
@@ -102,7 +102,7 @@ $err = fn($k) => field_err($errors, $k);
       </div>
       <div><label class="font-semibold">สลิปการโอนเงิน *</label><input class="<?= INPUT_CLS ?>" type="file" name="slip" accept="image/jpeg,image/png,application/pdf"><p class="text-sm text-muted mt-1">JPG/PNG/PDF ไม่เกิน <?= (int)cfg('upload.max_mb', 5) ?> MB · ต้องเห็นจำนวนเงิน วันที่ และเลขอ้างอิงชัดเจน</p><?= $err('slip') ?></div>
       <div><label class="font-semibold">หมายเหตุ</label><input class="<?= INPUT_CLS ?>" name="note" maxlength="250" value="<?= e($f['note']) ?>"></div>
-      <button type="submit" class="<?= BTN_CLS ?>" data-confirm="ส่งหลักฐานการชำระเงิน?" data-confirm-text="ตรวจสอบจำนวนเงินและสลิปให้ถูกต้องก่อนส่ง" data-confirm-yes="ส่งหลักฐาน">📨 ส่งหลักฐานการชำระเงิน</button>
+      <button type="submit" class="<?= BTN_CLS ?>" data-confirm="ส่งหลักฐานการชำระเงิน?" data-confirm-text="ตรวจสอบจำนวนเงินและสลิปให้ถูกต้องก่อนส่ง" data-confirm-yes="ส่งหลักฐาน"><?= icon('send') ?> ส่งหลักฐานการชำระเงิน</button>
     </form>
   <?php endif; ?>
 
@@ -110,7 +110,7 @@ $err = fn($k) => field_err($errors, $k);
     <section class="<?= CARD_CLS ?>"><h3 class="font-bold text-maroon mb-2">ประวัติการส่งหลักฐาน</h3>
       <ul class="space-y-2 text-sm"><?php foreach ($history as $h): ?><li><?= pay_badge($h['status']) ?> <?= e(money($h['amount'])) ?> บาท · <?= e(thai_date($h['created_at'], true)) ?><?= $h['reject_reason'] ? ' — ' . e($h['reject_reason']) : '' ?></li><?php endforeach; ?></ul></section>
   <?php endif; ?>
-  <p><a class="text-maroon underline" href="<?= e(href('dashboard.php')) ?>">← กลับหน้าสถานะ</a></p>
+  <p><a class="text-maroon underline" href="<?= e(href('dashboard.php')) ?>"><?= icon('arrow-left') ?> กลับหน้าสถานะ</a></p>
 </div>
 <?php if (!empty($pp)): ?>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>

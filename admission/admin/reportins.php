@@ -58,8 +58,8 @@ require dirname(__DIR__) . '/partials/header.php';
     <div class="text-sm">ผ่านการคัดเลือก <b><?= count($list) ?></b><?= $prog['seats'] ? ' / รับ ' . (int)$prog['seats'] : '' ?> · ยืนยันสิทธิ์ <b><?= $confirmed ?></b> · เรียบร้อย <b><?= $c['verified'] ?></b> · สละสิทธิ์ <b><?= $c['waived'] ?></b> · ยังไม่รายงานตัว <b class="text-[#B3261E]"><?= $c['none'] ?></b></div>
     <div class="ml-auto flex gap-2">
       <form method="post"><?= csrf_field() ?><input type="hidden" name="program" value="<?= $pid ?>"><input type="hidden" name="act" value="remind">
-        <button class="<?= BTN2_CLS ?> !py-2.5" <?= $c['none'] ? '' : 'disabled style="opacity:.5"' ?> data-confirm="ส่งอีเมลเตือน?" data-confirm-text="ส่งถึงผู้ผ่านการคัดเลือกที่ยังไม่รายงานตัว <?= $c['none'] ?> คน (สูงสุด 100 ฉบับต่อครั้ง)" data-confirm-yes="ส่งอีเมลเตือน">✉ เตือนผู้ยังไม่รายงานตัว (<?= $c['none'] ?>)</button></form>
-      <a class="rounded-lg border-2 border-line px-4 py-2.5 font-bold" href="<?= e(href($self . '&export=csv')) ?>">⬇ CSV</a>
+        <button class="<?= BTN2_CLS ?> !py-2.5" <?= $c['none'] ? '' : 'disabled style="opacity:.5"' ?> data-confirm="ส่งอีเมลเตือน?" data-confirm-text="ส่งถึงผู้ผ่านการคัดเลือกที่ยังไม่รายงานตัว <?= $c['none'] ?> คน (สูงสุด 100 ฉบับต่อครั้ง)" data-confirm-yes="ส่งอีเมลเตือน"><?= icon('mail') ?> เตือนผู้ยังไม่รายงานตัว (<?= $c['none'] ?>)</button></form>
+      <a class="rounded-lg border-2 border-line px-4 py-2.5 font-bold" href="<?= e(href($self . '&export=csv')) ?>"><?= icon('download') ?> CSV</a>
     </div>
   </section>
   <div class="overflow-x-auto bg-white border border-line rounded-2xl">

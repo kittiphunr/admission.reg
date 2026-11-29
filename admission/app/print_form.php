@@ -77,10 +77,10 @@ function doc_shell(string $title, string $fileBase, string $sheetInner, string $
 <body>
 <div class="toolbar">
   <b><?= e($title) ?></b>
-  <button type="button" id="bPrint">🖨 พิมพ์</button>
-  <button type="button" id="bPdf">📄 บันทึกเป็น PDF</button>
-  <button type="button" id="bPng">🖼 บันทึกเป็นภาพ PNG</button>
-  <a class="back" href="<?= e($back) ?>">← กลับ</a>
+  <button type="button" id="bPrint"><?= icon('printer') ?> พิมพ์</button>
+  <button type="button" id="bPdf"><?= icon('file-text') ?> บันทึกเป็น PDF</button>
+  <button type="button" id="bPng"><?= icon('image') ?> บันทึกเป็นภาพ PNG</button>
+  <a class="back" href="<?= e($back) ?>"><?= icon('arrow-left') ?> กลับ</a>
 </div>
 
 <div id="stage">
@@ -255,7 +255,7 @@ function render_admit_card(array $app, array $session, string $back): void
     <li>ปฏิบัติตามคำสั่งของกรรมการคุมสอบอย่างเคร่งครัด การทุจริตจะถูกตัดสิทธิ์ทันที</li>
   </ol>
 
-  <div class="cut">✂ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - ตัดตามเส้นประ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -</div>
+  <div class="cut"><?= icon('scissors') ?> - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - ตัดตามเส้นประ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -</div>
   <div class="staff">
     <div class="ttl">สำหรับกรรมการคุมสอบ (เก็บไว้เป็นหลักฐาน)</div>
     <div class="row" style="margin-top:2mm"><div class="w"><span class="lbl">เลขที่ใบสมัคร</span><?= $v($app['app_no']) ?> &nbsp;<span class="lbl">ที่นั่ง</span><?= $v($app['exam_seat'] ?: '-') ?> &nbsp;<span class="lbl">ชื่อ</span><?= $v($name) ?></div></div>
