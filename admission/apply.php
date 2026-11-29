@@ -377,8 +377,8 @@ $isMonkNow = is_monk_prefix($f['prefix']);
       <div class="grid sm:grid-cols-2 gap-4">
         <div><label class="font-semibold" for="phone-num"><?= e(t('โทรศัพท์มือถือ', 'Mobile phone')) ?> <?= $req ?></label>
           <?= widget_phone('phone', $f['phone']) ?><?= $err('phone') ?></div>
-        <div><label class="font-semibold"><?= e(t('อีเมล', 'E-mail')) ?></label>
-          <input class="<?= INPUT_CLS ?> bg-[#F6E9EF] font-bold text-maroon" value="<?= e($user['email']) ?>" readonly>
+        <div><label class="font-semibold" for="acct-email"><?= e(t('อีเมล', 'E-mail')) ?></label>
+          <input id="acct-email" class="<?= INPUT_CLS ?> bg-[#F6E9EF] font-bold text-maroon" value="<?= e($user['email']) ?>" readonly>
           <p class="text-sm text-muted mt-1"><?= e(t('อีเมลที่ยืนยันแล้วของบัญชี ใช้รับการแจ้งผล', 'The verified e-mail of your account; results are sent here')) ?></p></div>
         <div><label class="font-semibold" for="line_id"><?= e(t('LINE ID', 'LINE / WhatsApp ID')) ?> <span class="font-normal text-muted"><?= e(t('(ถ้ามี)', '(optional)')) ?></span></label>
           <input class="<?= INPUT_CLS ?>" id="line_id" name="line_id" autocomplete="off" autocapitalize="off" spellcheck="false" value="<?= e($f['line_id']) ?>"><?= $err('line_id') ?></div>
