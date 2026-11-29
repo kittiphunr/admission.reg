@@ -1,0 +1,169 @@
+<?php
+declare(strict_types=1);
+
+const STATUS_LABELS = [
+    'draft'    => 'กำลังกรอกใบสมัคร',
+    'pending'  => 'รอตรวจสอบ',
+    'approved' => 'ผ่านการตรวจเอกสาร',
+    'revision' => 'ต้องแก้ไขเอกสาร',
+    'rejected' => 'ไม่ผ่านคุณสมบัติ',
+];
+const STATUS_HELP = [
+    'draft'    => 'ท่านยังไม่ได้ส่งใบสมัคร กรุณากรอกข้อมูลและแนบเอกสารให้ครบถ้วน แล้วกดส่งใบสมัคร',
+    'pending'  => 'เจ้าหน้าที่ได้รับใบสมัครแล้ว และอยู่ระหว่างการตรวจสอบเอกสาร ท่านยังไม่ต้องดำเนินการใด',
+    'approved' => 'เอกสารของท่านผ่านการตรวจสอบแล้ว กรุณาติดตามประกาศกำหนดการสอบ/สัมภาษณ์ต่อไป',
+    'revision' => 'พบรายการที่ต้องแก้ไข กรุณาอ่านข้อความจากเจ้าหน้าที่ แก้ไขข้อมูล/เอกสาร แล้วส่งใบสมัครอีกครั้ง',
+    'rejected' => 'ขออภัย ใบสมัครของท่านไม่ผ่านเกณฑ์คุณสมบัติตามประกาศ',
+];
+const STATUS_COLORS = [   // [bg, text]
+    'draft' => ['#EEE8DA', '#6B5F63'], 'pending' => ['#FFF1CC', '#9A6200'], 'approved' => ['#DDF0E4', '#1E7A46'],
+    'revision' => ['#E1EDF8', '#1F5E8C'], 'rejected' => ['#F9DEDC', '#B3261E'],
+];
+
+function e($s): string
+{
+    return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function url(string $path = ''): string
+{
+    return rtrim((string)cfg('base_url'), '/') . '/' . ltrim($path, '/');
+}
+// ลิงก์ภายในเว็บ (path สัมพัทธ์จากโฟลเดอร์ระบบ) — ใช้ path เสมอเพื่อไม่ผูกกับโดเมน
+function href(string $path = ''): string
+{
+    $p = parse_url((string)cfg('base_url'), PHP_URL_PATH) ?: '';
+    return rtrim($p, '/') . '/' . ltrim($path, '/');
+}
+function redirect(string $path): never
+{
+    header('Location: ' . href($path));
+    exit;
+}
+
+function flash(string $type, string $msg, string $title = ''): void
+{
+    $_SESSION['flash'][] = ['type' => $type, 'msg' => $msg, 'title' => $title];
+}
+function pull_flash(): array
+{
+    $f = $_SESSION['flash'] ?? [];
+    unset($_SESSION['flash']);
+    return $f;
+}
+
+function csrf_token(): string
+{
+    if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    return $_SESSION['csrf'];
+}
+function csrf_field(): string
+{
+    return '<input type="hidden" name="_csrf" value="' . e(csrf_token()) . '">';
+}
+function csrf_check(): void
+{
+    $ok = isset($_POST['_csrf'], $_SESSION['csrf']) && hash_equals($_SESSION['csrf'], (string)$_POST['_csrf']);
+    if (!$ok) {
+        http_response_code(419);
+        exit('หน้าเว็บหมดอายุ กรุณากลับไปโหลดหน้าใหม่แล้วลองอีกครั้ง');
+    }
+}
+
+function post(string $k, string $default = ''): string
+{
+    return trim((string)($_POST[$k] ?? $default));
+}
+function is_post(): bool
+{
+    return $_SERVER['REQUEST_METHOD'] === 'POST';
+}
+function client_ip(): string
+{
+    return substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
+}
+
+// ---------- วันที่ไทย ----------
+function thai_date(?string $dt, bool $time = false): string
+{
+    if (!$dt) return '-';
+    $t = strtotime($dt);
+    if (!$t) return '-';
+    $m = ['', 'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    $s = (int)date('j', $t) . ' ' . $m[(int)date('n', $t)] . ' ' . ((int)date('Y', $t) + 543);
+    return $time ? $s . ' เวลา ' . date('H:i', $t) . ' น.' : $s;
+}
+
+// ---------- เข้ารหัสเลขบัตรประชาชน (AES-256-GCM) ----------
+function app_key(): string
+{
+    $k = (string)cfg('app_key');
+    if (!preg_match('/^[0-9a-f]{64}$/i', $k)) {
+        throw new RuntimeException('app_key ต้องเป็นเลขฐาน 16 ยาว 64 ตัวอักษร');
+    }
+    return hex2bin($k);
+}
+function enc_value(string $plain): string
+{
+    $iv = random_bytes(12);
+    $ct = openssl_encrypt($plain, 'aes-256-gcm', app_key(), OPENSSL_RAW_DATA, $iv, $tag);
+    return base64_encode($iv . $tag . $ct);
+}
+function dec_value(?string $b64): string
+{
+    if (!$b64) return '';
+    $raw = base64_decode($b64, true);
+    if ($raw === false || strlen($raw) < 29) return '';
+    $pt = openssl_decrypt(substr($raw, 28), 'aes-256-gcm', app_key(), OPENSSL_RAW_DATA, substr($raw, 0, 12), substr($raw, 12, 16));
+    return $pt === false ? '' : $pt;
+}
+function hash_value(string $plain): string
+{
+    return hash_hmac('sha256', $plain, app_key());
+}
+function mask_nid(string $nid): string
+{
+    return strlen($nid) === 13 ? substr($nid, 0, 1) . '-xxxx-xxxxx-' . substr($nid, 10, 2) . '-' . substr($nid, 12) : '-';
+}
+// ตรวจเลขบัตรประชาชนไทย (checksum)
+function valid_thai_nid(string $n): bool
+{
+    if (!preg_match('/^\d{13}$/', $n)) return false;
+    $s = 0;
+    for ($i = 0; $i < 12; $i++) $s += (int)$n[$i] * (13 - $i);
+    return ((11 - $s % 11) % 10) === (int)$n[12];
+}
+
+function cycle_open(): bool
+{
+    $n = time();
+    return $n >= strtotime((string)cfg('cycle.open')) && $n <= strtotime((string)cfg('cycle.close'));
+}
+
+function status_badge(string $s): string
+{
+    [$bg, $fg] = STATUS_COLORS[$s] ?? ['#eee', '#333'];
+    return '<span class="inline-block rounded-full px-3 py-0.5 text-sm font-bold" style="background:' . $bg . ';color:' . $fg . '">' . e(STATUS_LABELS[$s] ?? $s) . '</span>';
+}
+
+function audit(string $action, string $detail = ''): void
+{
+    q('INSERT INTO audit_log (admin_id, action, detail, ip, created_at) VALUES (?,?,?,?,?)',
+        [$_SESSION['admin_id'] ?? null, $action, mb_substr($detail, 0, 255), client_ip(), now()]);
+}
+
+const INPUT_CLS = 'w-full rounded-lg border-[1.5px] border-[#CDBFA9] bg-white px-3 py-2.5';
+const BTN_CLS = 'inline-block rounded-lg bg-maroon px-6 py-3 font-bold text-white hover:bg-maroon-dk cursor-pointer';
+const BTN2_CLS = 'inline-block rounded-lg bg-saffron px-6 py-3 font-bold text-maroon-dk hover:brightness-95 cursor-pointer';
+const CARD_CLS = 'bg-white border border-line rounded-2xl p-6 shadow-sm';
+
+function field_err(array $errors, string $k): string
+{
+    return isset($errors[$k]) ? '<p class="text-sm text-[#B3261E] mt-1">' . e($errors[$k]) . '</p>' : '';
+}
+function password_ok(string $p): ?string
+{
+    if (mb_strlen($p) < 8) return 'รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร';
+    if (!preg_match('/[A-Za-z]/', $p) || !preg_match('/\d/', $p)) return 'รหัสผ่านต้องมีทั้งตัวอักษรและตัวเลข';
+    return null;
+}

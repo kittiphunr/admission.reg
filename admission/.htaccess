@@ -1,0 +1,9 @@
+# ปิดการเข้าถึงโฟลเดอร์ภายในโดยตรง
+Options -Indexes
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^(app|config|database|bin|storage|partials)(/|$) - [F,L]
+</IfModule>
+<FilesMatch "\.(sql|log|md|sample\.php)$">
+  Require all denied
+</FilesMatch>

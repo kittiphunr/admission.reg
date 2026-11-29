@@ -1,0 +1,98 @@
+<?php
+require dirname(__DIR__) . '/app/bootstrap.php';
+$admin = require_admin();
+$adminArea = true;
+
+$id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
+$app = row('SELECT a.*, u.email, u.full_name AS acct_name, p.name AS program_name, p.faculty
+            FROM applications a JOIN users u ON u.id=a.user_id LEFT JOIN programs p ON p.id=a.program_id WHERE a.id=? AND a.status<>"draft"', [$id]);
+if (!$app) { flash('error', 'ไม่พบใบสมัคร'); redirect('admin/index.php'); }
+
+if (is_post()) {
+    csrf_check();
+    $new = post('status');
+    $note = mb_substr(post('note'), 0, 2000);
+    if (!in_array($new, ['pending', 'approved', 'revision', 'rejected'], true)) {
+        flash('error', 'สถานะไม่ถูกต้อง');
+    } elseif (in_array($new, ['revision', 'rejected'], true) && $note === '') {
+        flash('warning', 'กรุณาระบุข้อความถึงผู้สมัคร (เหตุผล/สิ่งที่ต้องแก้ไข) สำหรับสถานะนี้');
+    } elseif ($new === $app['status'] && $note === '') {
+        flash('info', 'สถานะไม่เปลี่ยนแปลง');
+    } else {
+        q('UPDATE applications SET status=?, updated_at=? WHERE id=?', [$new, now(), $app['id']]);
+        q('INSERT INTO status_history (application_id, status, note, admin_id, created_at) VALUES (?,?,?,?,?)', [$app['id'], $new, $note ?: null, $admin['id'], now()]);
+        audit('set_status', "app {$app['id']} {$app['status']}→$new");
+        $fresh = row('SELECT * FROM applications WHERE id=?', [$app['id']]);
+        [$s, $h, $t] = mail_status($fresh, $new, $note);
+        $sent = !empty($_POST['notify']) ? send_mail($app['email'], $app['acct_name'], $s, $h, $t) : null;
+        flash($sent === false ? 'warning' : 'success',
+            'บันทึกสถานะ “' . STATUS_LABELS[$new] . '” แล้ว' . ($sent === null ? ' (ไม่ได้ส่งอีเมลแจ้งผู้สมัคร)' : ($sent ? ' และส่งอีเมลแจ้งผู้สมัครแล้ว' : ' แต่ส่งอีเมลไม่สำเร็จ โปรดตรวจสอบการตั้งค่าอีเมล')));
+    }
+    redirect('admin/view.php?id=' . $app['id']);
+}
+
+audit('view_app', 'app ' . $app['id']);
+$nid = dec_value($app['national_id_enc']);
+$history = rows('SELECT h.*, a.name AS admin_name FROM status_history h LEFT JOIN admin_users a ON a.id=h.admin_id WHERE h.application_id=? ORDER BY h.id DESC', [$app['id']]);
+
+$pageTitle = 'ตรวจใบสมัคร ' . $app['app_no'];
+require dirname(__DIR__) . '/partials/header.php';
+$row = fn($k, $v) => '<dt class="text-muted">' . e($k) . '</dt><dd class="font-semibold">' . $v . '</dd>';
+?>
+<div class="max-w-5xl mx-auto px-4 py-8 space-y-5">
+  <a href="<?= e(href('admin/index.php')) ?>" class="text-maroon underline">← กลับรายการ</a>
+  <div class="flex flex-wrap items-center gap-3">
+    <h2 class="text-2xl font-bold text-maroon"><?= e($app['app_no']) ?></h2><?= status_badge($app['status']) ?>
+  </div>
+
+  <div class="grid md:grid-cols-2 gap-5">
+    <section class="<?= CARD_CLS ?>">
+      <h3 class="font-bold text-maroon mb-3">ข้อมูลผู้สมัคร</h3>
+      <dl class="grid grid-cols-[auto,1fr] gap-x-4 gap-y-2">
+        <?= $row('ชื่อ-นามสกุล', e($app['prefix'] . $app['first_name'] . ' ' . $app['last_name'])) ?>
+        <?= $row('เลขบัตร ปชช.', e($nid)) ?>
+        <?= $row('วันเกิด', e(thai_date($app['birth_date']))) ?>
+        <?= $row('โทรศัพท์', e($app['phone'])) ?>
+        <?= $row('อีเมล', e($app['email'])) ?>
+        <?= $row('ที่อยู่', nl2br(e($app['address']))) ?>
+        <?= $row('สถานศึกษา', e($app['school'])) ?>
+        <?= $row('GPA', e(number_format((float)$app['gpa'], 2))) ?>
+        <?= $row('สาขา', e($app['program_name'] . ' (' . $app['faculty'] . ')')) ?>
+        <?= $row('ส่งเมื่อ', e(thai_date($app['submitted_at'], true))) ?>
+        <?= $row('ยอมรับ PDPA', e(thai_date($app['consent_at'], true))) ?>
+      </dl>
+    </section>
+
+    <section class="<?= CARD_CLS ?>">
+      <h3 class="font-bold text-maroon mb-3">เอกสารแนบ</h3>
+      <div class="flex flex-wrap gap-2 mb-5">
+        <?php foreach (['photo' => ['รูปถ่าย', 'doc_photo'], 'idcard' => ['สำเนาบัตร ปชช.', 'doc_idcard'], 'transcript' => ['ใบแสดงผลการเรียน', 'doc_transcript']] as $t => [$l, $c]): ?>
+          <?php if ($app[$c]): ?><a target="_blank" class="<?= BTN2_CLS ?> !py-2 !px-4 text-sm" href="<?= e(href('file.php?a=' . $app['id'] . '&t=' . $t)) ?>">📄 <?= e($l) ?></a><?php endif; ?>
+        <?php endforeach; ?>
+      </div>
+
+      <h3 class="font-bold text-maroon mb-2">เปลี่ยนสถานะ / แจ้งผู้สมัคร</h3>
+      <form method="post" class="space-y-3" data-lock>
+        <?= csrf_field() ?><input type="hidden" name="id" value="<?= $app['id'] ?>">
+        <select name="status" class="<?= INPUT_CLS ?>">
+          <?php foreach (['pending', 'approved', 'revision', 'rejected'] as $s): ?>
+            <option value="<?= $s ?>" <?= $app['status'] === $s ? 'selected' : '' ?>><?= e(STATUS_LABELS[$s]) ?></option><?php endforeach; ?>
+        </select>
+        <textarea name="note" rows="4" class="<?= INPUT_CLS ?>" placeholder="ข้อความถึงผู้สมัคร (บังคับเมื่อเลือก ‘ต้องแก้ไขเอกสาร’ หรือ ‘ไม่ผ่านคุณสมบัติ’)"></textarea>
+        <label class="flex gap-2 items-center"><input type="checkbox" name="notify" value="1" checked class="h-5 w-5 accent-[#7A1F2B]"> ส่งอีเมลแจ้งผู้สมัคร</label>
+        <button type="submit" class="<?= BTN_CLS ?>" data-confirm="บันทึกสถานะและแจ้งผู้สมัคร?" data-confirm-text="หากติ๊ก ‘ส่งอีเมล’ ผู้สมัครจะได้รับอีเมลทันที" data-confirm-yes="บันทึก">บันทึก</button>
+      </form>
+    </section>
+  </div>
+
+  <section class="<?= CARD_CLS ?>">
+    <h3 class="font-bold text-maroon mb-3">ประวัติ</h3>
+    <ul class="space-y-3">
+      <?php foreach ($history as $h): ?>
+        <li><?= status_badge($h['status']) ?> <span class="text-sm text-muted"><?= e(thai_date($h['created_at'], true)) ?> · <?= e($h['admin_name'] ?? 'ผู้สมัคร') ?></span>
+          <?php if ($h['note']): ?><p class="text-sm whitespace-pre-line mt-1"><?= e($h['note']) ?></p><?php endif; ?></li>
+      <?php endforeach; ?>
+    </ul>
+  </section>
+</div>
+<?php require dirname(__DIR__) . '/partials/footer.php'; ?>

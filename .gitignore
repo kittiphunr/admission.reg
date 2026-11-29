@@ -1,0 +1,4 @@
+admission/config/config.php
+admission/storage/uploads/*
+admission/storage/*.log
+!admission/storage/uploads/.gitkeep
