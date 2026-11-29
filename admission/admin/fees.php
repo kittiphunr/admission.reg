@@ -121,7 +121,7 @@ $rowHtml = function (string $k, array $g, array $r, $i) use ($in, $numIn): strin
             . ($g['kind'] === 'doctor' ? '<div><label>วิทยานิพนธ์ (บาท)</label>' . $numIn("{$p}[thesis]", $r['thesis'] ?? null, 'วิทยานิพนธ์') . '</div>' : '')
             . '<div><label>รวมตลอดหลักสูตร (บาท)</label>' . $numIn("{$p}[total]", $r['total'] ?? null, 'รวมตลอดหลักสูตร') . '</div></div>';
     }
-    return $h . '<div class="text-right"><button type="button" class="fee-del text-sm font-semibold text-red-700 hover:underline px-2 py-2">' . icon('trash-2') . ' ลบแถวนี้</button></div></div>';
+    return $h . '<div class="text-right"><button type="button" class="fee-del text-sm font-semibold text-red-700 hover:underline px-3 min-h-[44px]">' . icon('trash-2') . ' ลบแถวนี้</button></div></div>';
 };
 ?>
 <div class="max-w-5xl mx-auto px-4 py-8 space-y-5">
@@ -161,7 +161,7 @@ $rowHtml = function (string $k, array $g, array $r, $i) use ($in, $numIn): strin
       <div><label class="text-sm font-semibold" for="p-note-en">ข้อความเดียวกันเป็นภาษาอังกฤษ (ไม่บังคับ)</label><textarea id="p-note-en" class="<?= INPUT_CLS ?>" rows="2" name="note_en" maxlength="500"><?= e((string)cfg('payment.note_en', '')) ?></textarea></div>
     </div>
     <div class="flex flex-wrap gap-3 items-center"><button class="<?= BTN_CLS ?>">บันทึกการชำระเงิน</button>
-      <?php if ($payOverride): ?><button form="payReset" class="text-sm font-semibold text-red-700 hover:underline px-2 py-2" data-confirm="ยกเลิกค่าที่แก้ในหลังบ้าน แล้วกลับไปใช้ค่าใน config.php?">กลับไปใช้ค่าใน config.php</button><?php endif; ?></div>
+      <?php if ($payOverride): ?><button form="payReset" class="text-sm font-semibold text-red-700 hover:underline px-3 min-h-[44px]" data-confirm="ยกเลิกค่าที่แก้ในหลังบ้าน แล้วกลับไปใช้ค่าใน config.php?">กลับไปใช้ค่าใน config.php</button><?php endif; ?></div>
   </form>
   <form method="post" id="payReset" data-lock><?= csrf_field() ?><input type="hidden" name="act" value="pay_reset"></form>
 
@@ -173,11 +173,11 @@ $rowHtml = function (string $k, array $g, array $r, $i) use ($in, $numIn): strin
         <?= csrf_field() ?><input type="hidden" name="act" value="restore"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
         <span class="font-semibold">#<?= (int)$r['id'] ?><?= $now && (int)$now['id'] === (int)$r['id'] ? ' <span class="text-xs rounded bg-[#F6E9EF] text-maroon px-2 py-0.5">ใช้อยู่</span>' : '' ?></span>
         <span class="text-sm text-muted"><?= e($r['created_at']) ?> · <?= e($r['admin_name'] ?? '-') ?><?= $r['note'] ? ' · ' . e($r['note']) : '' ?></span>
-        <?php if (!$now || (int)$now['id'] !== (int)$r['id']): ?><button class="ml-auto text-sm font-semibold text-maroon hover:underline px-2 py-2" data-confirm="คืนค่าจากฉบับ #<?= (int)$r['id'] ?> (จะบันทึกเป็นฉบับใหม่)?">คืนค่าจากฉบับนี้</button><?php endif; ?>
+        <?php if (!$now || (int)$now['id'] !== (int)$r['id']): ?><button class="ml-auto text-sm font-semibold text-maroon hover:underline px-3 min-h-[44px]" data-confirm="คืนค่าจากฉบับ #<?= (int)$r['id'] ?> (จะบันทึกเป็นฉบับใหม่)?">คืนค่าจากฉบับนี้</button><?php endif; ?>
       </form>
     <?php endforeach; ?>
     <form method="post" data-lock><?= csrf_field() ?><input type="hidden" name="act" value="reset">
-      <button class="text-sm font-semibold text-red-700 hover:underline px-2 py-2" data-confirm="คืนค่าธรรมเนียมทั้งหมดเป็นค่าเริ่มต้นตามประกาศ? (ฉบับปัจจุบันยังเก็บในประวัติ)">คืนเป็นค่าเริ่มต้นตามประกาศ</button></form>
+      <button class="text-sm font-semibold text-red-700 hover:underline px-3 min-h-[44px]" data-confirm="คืนค่าธรรมเนียมทั้งหมดเป็นค่าเริ่มต้นตามประกาศ? (ฉบับปัจจุบันยังเก็บในประวัติ)">คืนเป็นค่าเริ่มต้นตามประกาศ</button></form>
   </div>
 </div>
 <script>
