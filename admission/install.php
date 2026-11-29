@@ -104,7 +104,7 @@ function requirements(): array
     foreach (['storage' => 'storage/ (เก็บไฟล์แนบ/บันทึก)', 'storage/uploads' => 'storage/uploads/ (ไฟล์เอกสารผู้สมัคร)'] as $d => $name) {
         $p = APP_ROOT . '/' . $d;
         if (!is_dir($p)) @mkdir($p, 0750, true);
-        $add("เขียนไฟล์ได้: $name", is_dir($p) && is_writable($p), is_writable($p) ? 'เขียนได้' : "สั่ง chmod 750 (หรือ 775) ให้โฟลเดอร์ $d แล้วโหลดหน้านี้ใหม่");
+        $add("เขียนไฟล์ได้: $name", is_dir($p) && is_writable($p), is_writable($p) ? 'เขียนได้' : "ตั้งสิทธิ์โฟลเดอร์ $d (750/775 — ถ้าโฮสต์ให้ตั้งได้แค่ 755 ก็ใช้ได้เมื่อ PHP รันเป็นเจ้าของโฟลเดอร์) แล้วโหลดหน้านี้ใหม่ · ตั้งไม่ได้ดูวิธีติดตั้งแบบ manual ใน README");
     }
     $add('เขียนไฟล์ได้: config/ (สร้าง config.php อัตโนมัติ)', is_writable(APP_ROOT . '/config'), is_writable(APP_ROOT . '/config') ? 'เขียนได้' : 'เขียนไม่ได้ — ตัวติดตั้งจะแสดงเนื้อหาให้คัดลอกไปวางเอง', false);
     $add('พบไฟล์ database/schema.sql', is_file(APP_ROOT . '/database/schema.sql'), 'ใช้สร้างตาราง');
