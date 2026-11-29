@@ -141,7 +141,7 @@ final class T
     {
         $p = $this->env->pdo;
         $p->exec('SET FOREIGN_KEY_CHECKS=0');
-        foreach (['status_history', 'payments', 'reportins', 'applications', 'users', 'exam_sessions', 'email_log', 'audit_log'] as $t) $p->exec("TRUNCATE $t");
+        foreach (['status_history', 'payments', 'reportins', 'applications', 'users', 'exam_sessions', 'email_log', 'audit_log', 'fee_revisions'] as $t) $p->exec("TRUNCATE $t");
         $p->exec('SET FOREIGN_KEY_CHECKS=1');
         // คืนค่าสาขาเริ่มต้น (ชื่อ/ระดับ/คณะ/ชื่ออังกฤษ) และลบสาขาที่เทสต์เพิ่มไว้ — เทสต์บางกลุ่มแก้ไข/เพิ่มสาขา
         $p->exec('DELETE FROM programs WHERE id>8');

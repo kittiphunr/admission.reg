@@ -80,6 +80,7 @@ tailwind.config = { theme: { extend: {
       <?= $navItem('admin/payments.php', 'การชำระเงิน') ?>
       <?= $navItem('admin/reportins.php', 'รายงานตัว', ['reportin_view.php']) ?>
       <?= $navItem('admin/programs.php', 'สาขา') ?>
+      <?= $navItem('admin/fees.php', 'ค่าธรรมเนียม') ?>
       <?= $navItem('admin/backups.php', 'สำรองข้อมูล') ?>
       <?php endif; ?>
       <?php if (current_admin()): ?>
