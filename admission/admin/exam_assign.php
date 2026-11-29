@@ -69,7 +69,7 @@ require dirname(__DIR__) . '/partials/header.php';
 ?>
 <style>@media print{.util,header,nav,footer,.no-print{display:none!important}body{background:#fff}.print-only{display:block!important}}.print-only{display:none}</style>
 <div class="max-w-5xl mx-auto px-4 py-8 space-y-5">
-  <a class="text-maroon underline no-print" href="<?= e(href('admin/exams.php')) ?>">← กลับรายการรอบสอบ</a>
+  <a class="text-maroon underline no-print" href="<?= e(href('admin/exams.php')) ?>"><?= icon('arrow-left') ?> กลับรายการรอบสอบ</a>
   <section class="<?= CARD_CLS ?>">
     <h2 class="text-xl font-bold text-maroon"><?= e($s['title']) ?> <span class="text-sm font-normal text-muted">(<?= e(EXAM_KINDS[$s['kind']]) ?>)</span></h2>
     <p><?= e(thai_date_long($s['exam_date'])) ?> · <?= e(exam_time_range($s)) ?> · <?= e($s['venue'] . ($s['room'] !== '' ? ' ' . $s['room'] : '')) ?></p>
@@ -81,7 +81,7 @@ require dirname(__DIR__) . '/partials/header.php';
     <p class="text-sm text-muted">รายชื่อที่จัดได้: ผู้สมัครสถานะ “ผ่านการตรวจเอกสาร” ที่ยังไม่มีรอบสอบ<?= $s['program_id'] ? ' และสมัครสาขา ' . e($s['pname']) : '' ?> — รออยู่ <b><?= $waiting ?></b> คน<?= fee_enabled('application') ? ' (เฉพาะที่ชำระค่าสมัครแล้ว' . ($unpaid ? ' · ยังไม่ชำระ/รอตรวจสลิป ' . $unpaid . ' คน' : '') . ')' : '' ?></p>
     <div class="flex flex-wrap gap-3 items-end">
       <form method="post" class="flex items-center gap-3"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="act" value="auto">
-        <button class="<?= BTN_CLS ?>" <?= $waiting ? '' : 'disabled style="opacity:.5"' ?> data-confirm="จัดผู้สมัครอัตโนมัติ?" data-confirm-text="จะเรียงตามเลขที่ใบสมัครและกำหนดเลขที่นั่งต่อเนื่อง" data-confirm-yes="จัดเลย">⚙ จัดอัตโนมัติ (<?= $waiting ?> คน)</button>
+        <button class="<?= BTN_CLS ?>" <?= $waiting ? '' : 'disabled style="opacity:.5"' ?> data-confirm="จัดผู้สมัครอัตโนมัติ?" data-confirm-text="จะเรียงตามเลขที่ใบสมัครและกำหนดเลขที่นั่งต่อเนื่อง" data-confirm-yes="จัดเลย"><?= icon('settings') ?> จัดอัตโนมัติ (<?= $waiting ?> คน)</button>
         <label class="flex items-center gap-2"><input type="checkbox" name="notify" value="1" checked class="h-5 w-5 accent-[#B0006A]">ส่งอีเมลแจ้งทันที</label></form>
       <form method="post" class="flex items-end gap-2"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="act" value="add_one">
         <div><label class="text-sm font-semibold">เพิ่มรายคน (เลขที่ใบสมัคร)</label><input class="<?= INPUT_CLS ?>" name="app_no" placeholder="MCUPR70-00001" required></div>
@@ -89,10 +89,10 @@ require dirname(__DIR__) . '/partials/header.php';
     </div>
     <div class="flex flex-wrap gap-3 border-t border-line pt-3">
       <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="act" value="notify">
-        <button class="<?= BTN2_CLS ?> !py-2" <?= $unnotified ? '' : 'disabled style="opacity:.5"' ?>>✉ ส่งอีเมลที่ค้าง (<?= $unnotified ?> คน)</button></form>
+        <button class="<?= BTN2_CLS ?> !py-2" <?= $unnotified ? '' : 'disabled style="opacity:.5"' ?>><?= icon('mail') ?> ส่งอีเมลที่ค้าง (<?= $unnotified ?> คน)</button></form>
       <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="act" value="renotify_all">
-        <button class="rounded-lg border-2 border-maroon text-maroon px-4 py-2 font-bold" <?= $list ? '' : 'disabled style="opacity:.5"' ?> data-confirm="แจ้งผู้สมัครทุกคนอีกครั้ง?" data-confirm-text="ใช้เมื่อแก้ไข วัน เวลา หรือสถานที่ — ผู้สมัครทั้ง <?= count($list) ?> คนจะได้รับอีเมลใหม่" data-confirm-yes="ส่งอีเมลซ้ำ">🔁 แจ้งผู้สมัครอีกครั้งทั้งหมด</button></form>
-      <button type="button" class="rounded-lg border-2 border-line px-4 py-2 font-bold ml-auto" onclick="window.print()">🖨 พิมพ์รายชื่อผู้เข้าสอบ</button>
+        <button class="rounded-lg border-2 border-maroon text-maroon px-4 py-2 font-bold" <?= $list ? '' : 'disabled style="opacity:.5"' ?> data-confirm="แจ้งผู้สมัครทุกคนอีกครั้ง?" data-confirm-text="ใช้เมื่อแก้ไข วัน เวลา หรือสถานที่ — ผู้สมัครทั้ง <?= count($list) ?> คนจะได้รับอีเมลใหม่" data-confirm-yes="ส่งอีเมลซ้ำ"><?= icon('repeat') ?> แจ้งผู้สมัครอีกครั้งทั้งหมด</button></form>
+      <button type="button" class="rounded-lg border-2 border-line px-4 py-2 font-bold ml-auto" onclick="window.print()"><?= icon('printer') ?> พิมพ์รายชื่อผู้เข้าสอบ</button>
     </div>
   </section>
 
@@ -105,7 +105,7 @@ require dirname(__DIR__) . '/partials/header.php';
         <tr class="border-t border-line">
           <td class="p-3 font-bold"><?= (int)$r['exam_seat'] ?></td><td class="p-3 font-bold whitespace-nowrap"><?= e($r['app_no']) ?></td>
           <td class="p-3"><?= e($r['prefix'] . $r['first_name'] . ' ' . $r['last_name']) ?></td><td class="p-3 text-sm"><?= e($r['pname']) ?></td>
-          <td class="p-3 text-sm no-print"><?= $r['exam_notified_at'] ? '<span class="text-[#1E7A46]">✔ ' . e(thai_date($r['exam_notified_at'])) . '</span>' : '<span class="text-[#9A6200]">ยังไม่แจ้ง</span>' ?></td>
+          <td class="p-3 text-sm no-print"><?= $r['exam_notified_at'] ? '<span class="text-[#1E7A46]">' . icon('check') . ' ' . e(thai_date($r['exam_notified_at'])) . '</span>' : '<span class="text-[#9A6200]">ยังไม่แจ้ง</span>' ?></td>
           <td class="p-3 print-only"></td>
           <td class="p-3 no-print"><form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="act" value="remove"><input type="hidden" name="app" value="<?= $r['id'] ?>">
             <button class="text-red-700 underline text-sm" data-confirm="นำ <?= e($r['app_no']) ?> ออกจากรอบสอบ?" data-confirm-yes="นำออก">นำออก</button></form></td>

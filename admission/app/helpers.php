@@ -319,7 +319,7 @@ function store_upload(?array $fi, string $prefix, int $appId, array $mimes, ?str
     if ($fi['size'] > $max) { $err = 'ไฟล์ต้องมีขนาดไม่เกิน ' . cfg('upload.max_mb', 5) . ' MB'; return null; }
     $mime = (new finfo(FILEINFO_MIME_TYPE))->file($fi['tmp_name']);
     if (!isset($mimes[$mime])) { $err = 'ชนิดไฟล์ไม่ถูกต้อง (รับเฉพาะ ' . implode('/', array_map('strtoupper', array_values($mimes))) . ')'; return null; }
-    $dir = APP_ROOT . '/storage/uploads/' . $appId;
+    $dir = storage_dir('uploads') . '/' . $appId;
     if (!is_dir($dir)) mkdir($dir, 0750, true);
     $name = $prefix . '_' . bin2hex(random_bytes(8)) . '.' . $mimes[$mime];
     if (!move_uploaded_file($fi['tmp_name'], "$dir/$name")) { $err = 'บันทึกไฟล์ไม่สำเร็จ'; return null; }
@@ -360,4 +360,90 @@ function app_doc_links(array $app): array
     $out = [];
     foreach (application_docs() as $d) if ($d['col'] && !empty($app[$d['col']])) $out[] = [$d['label'], $d['key']];
     return $out;
+}
+
+
+/** โฟลเดอร์เก็บข้อมูลที่เขียนได้ (ไฟล์แนบ/บันทึกอีเมล) — ปรับได้ด้วย config storage.dir (ใช้แยกสภาพแวดล้อมทดสอบ) */
+function storage_dir(string $sub = ''): string
+{
+    $base = rtrim((string)cfg('storage.dir', APP_ROOT . '/storage'), '/\\');
+    return $sub === '' ? $base : $base . '/' . ltrim($sub, '/');
+}
+
+/**
+ * ไอคอน Feather Icons (https://feathericons.com — MIT License, Copyright (c) 2013-2017 Cole Bemis)
+ * ฝังเป็น SVG ในหน้าโดยตรง (ไม่ต้องโหลดไฟล์ภายนอก) สีตามตัวอักษร ขนาดเท่าตัวอักษร (1em)
+ * ใช้: <?= icon('check') ?>  หรือกำหนดขนาด/คลาส: icon('printer', '1.25em')
+ */
+function icon(string $name, string $size = '1.1em', string $class = ''): string
+{
+    static $paths = [
+    'phone' => '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
+    'alert-triangle' => '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+    'arrow-left' => '<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>',
+    'arrow-right' => '<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>',
+    'award' => '<circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/>',
+    'calendar' => '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+    'check' => '<polyline points="20 6 9 17 4 12"/>',
+    'check-circle' => '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+    'clock' => '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+    'corner-up-left' => '<polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>',
+    'credit-card' => '<rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/>',
+    'download' => '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+    'edit-3' => '<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
+    'file-text' => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/>',
+    'heart' => '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
+    'image' => '<rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>',
+    'life-buoy' => '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><line x1="4.93" y1="4.93" x2="9.17" y2="9.17"/><line x1="14.83" y1="14.83" x2="19.07" y2="19.07"/><line x1="14.83" y1="9.17" x2="19.07" y2="4.93"/><line x1="14.83" y1="9.17" x2="18.36" y2="5.64"/><line x1="4.93" y1="19.07" x2="9.17" y2="14.83"/>',
+    'lock' => '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    'mail' => '<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>',
+    'map-pin' => '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+    'printer' => '<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+    'repeat' => '<polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',
+    'save' => '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>',
+    'scissors' => '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/>',
+    'search' => '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+    'send' => '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
+    'settings' => '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+    'trash-2' => '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>',
+    'user' => '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    'volume-2' => '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>',
+    'x' => '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+    'zap' => '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+    ];
+    if (!isset($paths[$name])) return '';
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' . $size . '" height="' . $size . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="display:inline-block;vertical-align:-0.16em;flex:none"' . ($class !== '' ? ' class="' . htmlspecialchars($class, ENT_QUOTES) . '"' : '') . '>' . $paths[$name] . '</svg>';
+}
+
+// ---------- QR Code ตรวจสอบใบสมัคร (สำหรับเจ้าหน้าที่) ----------
+// ลิงก์ใน QR = admin/check.php?no=เลขที่ใบสมัคร&k=ลายเซ็น HMAC (สร้างจาก app_key เดาไม่ได้)
+// เจ้าหน้าที่ต้องล็อกอินจึงจะเห็นข้อมูล — QR เองไม่มีข้อมูลส่วนบุคคล มีแค่เลขที่ใบสมัครกับลายเซ็น
+function app_qr_sig(string $appNo): string
+{
+    return substr(hash_hmac('sha256', 'qr|' . $appNo, app_key()), 0, 12);
+}
+function app_qr_valid(string $appNo, string $sig): bool
+{
+    return $appNo !== '' && $sig !== '' && hash_equals(app_qr_sig($appNo), $sig);
+}
+function app_qr_url(array $app): string
+{
+    return url('admin/check.php') . '?no=' . rawurlencode((string)$app['app_no']) . '&k=' . app_qr_sig((string)$app['app_no']);
+}
+/** แท็ก canvas ที่ assets/js/qr-render.js วาด QR ให้ (qrcode-generator) — ถ้าไม่มี JS แสดงเลขที่ใบสมัครแทน */
+function app_qr_tag(array $app, string $size = '18mm', string $class = 'qr'): string
+{
+    return '<canvas class="' . e($class) . '" data-qr="' . e(app_qr_url($app)) . '" data-app-no="' . e($app['app_no']) . '" width="2" height="2" style="width:' . e($size) . ';height:' . e($size) . ';image-rendering:pixelated" role="img" aria-label="QR Code ตรวจสอบใบสมัคร ' . e($app['app_no']) . '"></canvas>';
+}
+/** สคริปต์ที่หน้าที่มี QR ต้องโหลด */
+function qr_scripts(): string
+{
+    return '<script src="' . e(href('assets/vendor/qrcode/qrcode.js')) . '"></script><script src="' . e(href('assets/js/qr-render.js')) . '"></script>';
+}
+/** @font-face ของ Sarabun (ฝังในเว็บ ไม่ต้องพึ่ง Google Fonts) — Sarabun (Cadson Demak) SIL OFL 1.1 */
+function font_face_css(?string $dir = null): string
+{
+    $dir = $dir ?? href('assets/fonts/');   // ตัวติดตั้งส่ง path สัมพัทธ์ เพราะยังไม่มี base_url
+    $f = fn(int $w, string $file) => "@font-face{font-family:'Sarabun';font-style:normal;font-weight:$w;font-display:swap;src:url('" . $dir . $file . "') format('woff2')}";
+    return $f(400, 'Sarabun-400Regular.woff2') . $f(600, 'Sarabun-600SemiBold.woff2') . $f(700, 'Sarabun-700Bold.woff2') . $f(800, 'Sarabun-700Bold.woff2');
 }

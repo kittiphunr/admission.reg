@@ -35,7 +35,7 @@ function mail_layout(string $preheader, string $title, string $inner, ?array $bu
         // footer
         . '<tr><td bgcolor="#FDF6F9" style="padding:18px 32px;font-size:12px;line-height:1.7;color:#6B5F63;border-top:1px solid #EBDCE3">'
         . ($footerNote !== '' ? '<p style="margin:0 0 8px">' . $footerNote . '</p>' : '')
-        . '<p style="margin:0">โทร. ' . e($contact['phone']) . ' · อีเมล ' . e($contact['email']) . '</p>'
+        . (!empty($contact['address']) ? '<p style="margin:0 0 4px">' . e($contact['address']) . '</p>' : '') . '<p style="margin:0">โทร. ' . e($contact['phone']) . ' · อีเมล ' . e($contact['email']) . '</p>'
         . '<p style="margin:8px 0 0">อีเมลฉบับนี้ส่งโดยระบบอัตโนมัติ กรุณาอย่าตอบกลับโดยตรง หากท่านไม่ได้เป็นผู้ดำเนินการ โปรดละเว้นอีเมลนี้ ทางมหาวิทยาลัยจะไม่ขอรหัสผ่านของท่านทางอีเมลหรือโทรศัพท์</p>'
         . '</td></tr></table></td></tr></table></body></html>';
 }

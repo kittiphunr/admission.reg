@@ -179,11 +179,16 @@ CREATE TABLE IF NOT EXISTS audit_log (
   created_at DATETIME NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- หลักสูตรที่เปิดสอน: ๓ คณะ ๘ สาขาวิชา (ที่มา: ธีมเว็บไซต์ MCUPR หน้า “หลักสูตรและคณะ” ปีงบประมาณ ๒๕๖๙)
 INSERT INTO programs (name, level, faculty, sort_order)
 SELECT * FROM (
   SELECT 'สาขาวิชาพระพุทธศาสนา' AS name, 'ปริญญาตรี' AS level, 'คณะพุทธศาสตร์' AS faculty, 1 AS sort_order UNION ALL
-  SELECT 'สาขาวิชารัฐศาสตร์', 'ปริญญาตรี', 'คณะสังคมศาสตร์', 2 UNION ALL
+  SELECT 'สาขาวิชาสังคมศึกษา', 'ปริญญาตรี', 'คณะครุศาสตร์', 2 UNION ALL
   SELECT 'สาขาวิชาการสอนภาษาอังกฤษ', 'ปริญญาตรี', 'คณะครุศาสตร์', 3 UNION ALL
-  SELECT 'สาขาวิชาพยาบาลศาสตร์', 'ปริญญาตรี', 'คณะพยาบาลศาสตร์', 4
+  SELECT 'สาขาวิชารัฐศาสตร์', 'ปริญญาตรี', 'คณะสังคมศาสตร์', 4 UNION ALL
+  SELECT 'สาขาวิชานิติศาสตร์', 'ปริญญาตรี', 'คณะสังคมศาสตร์', 5 UNION ALL
+  SELECT 'สาขาวิชาพระพุทธศาสนา', 'ปริญญาโท', 'คณะพุทธศาสตร์', 6 UNION ALL
+  SELECT 'สาขาวิชารัฐศาสตร์', 'ปริญญาโท', 'คณะสังคมศาสตร์', 7 UNION ALL
+  SELECT 'สาขาวิชาพระพุทธศาสนา', 'ปริญญาเอก', 'คณะพุทธศาสตร์', 8
 ) AS seed
 WHERE NOT EXISTS (SELECT 1 FROM programs);

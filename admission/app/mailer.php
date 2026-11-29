@@ -18,7 +18,7 @@ function send_mail(string $to, string $toName, string $subject, string $html, st
                 if (!mail($to, $msg['subject'], $msg['body'], $msg['headers'], '-f' . $c['from_email'])) throw new RuntimeException('mail() ล้มเหลว');
                 break;
             default:
-                file_put_contents(APP_ROOT . '/storage/mail.log', "=== " . now() . " TO {$to}\n" . $msg['data'] . "\n\n", FILE_APPEND | LOCK_EX);
+                file_put_contents(storage_dir('mail.log'), "=== " . now() . " TO {$to}\n" . $msg['data'] . "\n\n", FILE_APPEND | LOCK_EX);
         }
     } catch (Throwable $ex) {
         $err = mb_substr($ex->getMessage(), 0, 250);

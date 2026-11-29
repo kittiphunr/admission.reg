@@ -87,14 +87,14 @@ require dirname(__DIR__) . '/partials/header.php';
     <div class="ml-auto flex flex-wrap gap-2">
       <?php if (!$pub): ?>
         <form method="post"><?= csrf_field() ?><input type="hidden" name="program" value="<?= $pid ?>"><input type="hidden" name="act" value="publish">
-          <button class="<?= BTN_CLS ?> !py-2.5" data-confirm="ประกาศผลสาขา <?= e($prog['name']) ?>?" data-confirm-text="ผู้สมัครที่มีผลจะเห็นผลทันที และระบบจะส่งอีเมลแจ้งผล (<?= $pending ?> ฉบับ)" data-confirm-yes="ประกาศผล">📢 ประกาศผล</button></form>
+          <button class="<?= BTN_CLS ?> !py-2.5" data-confirm="ประกาศผลสาขา <?= e($prog['name']) ?>?" data-confirm-text="ผู้สมัครที่มีผลจะเห็นผลทันที และระบบจะส่งอีเมลแจ้งผล (<?= $pending ?> ฉบับ)" data-confirm-yes="ประกาศผล"><?= icon('volume-2') ?> ประกาศผล</button></form>
       <?php else: ?>
         <form method="post"><?= csrf_field() ?><input type="hidden" name="program" value="<?= $pid ?>"><input type="hidden" name="act" value="notify">
-          <button class="<?= BTN2_CLS ?> !py-2.5" <?= $pending ? '' : 'disabled style="opacity:.5"' ?>>✉ ส่งอีเมลที่ค้าง (<?= $pending ?>)</button></form>
+          <button class="<?= BTN2_CLS ?> !py-2.5" <?= $pending ? '' : 'disabled style="opacity:.5"' ?>><?= icon('mail') ?> ส่งอีเมลที่ค้าง (<?= $pending ?>)</button></form>
         <form method="post"><?= csrf_field() ?><input type="hidden" name="program" value="<?= $pid ?>"><input type="hidden" name="act" value="unpublish">
           <button class="rounded-lg border-2 border-red-300 text-red-700 px-4 py-2 font-bold" data-confirm="ถอนประกาศผล?" data-confirm-text="ผู้สมัครจะไม่เห็นผลในระบบอีก แต่อีเมลที่ส่งไปแล้วเรียกคืนไม่ได้" data-confirm-icon="warning" data-confirm-yes="ถอนประกาศ">ถอนประกาศ</button></form>
       <?php endif; ?>
-      <a class="rounded-lg border-2 border-line px-4 py-2 font-bold" href="<?= e(href($self . '&export=csv')) ?>">⬇ CSV</a>
+      <a class="rounded-lg border-2 border-line px-4 py-2 font-bold" href="<?= e(href($self . '&export=csv')) ?>"><?= icon('download') ?> CSV</a>
     </div>
   </section>
 
@@ -120,7 +120,7 @@ require dirname(__DIR__) . '/partials/header.php';
         </tbody>
       </table>
     </div>
-    <?php if ($apps): ?><div class="mt-4"><button class="<?= BTN_CLS ?>">💾 บันทึกผลทั้งหมด</button>
+    <?php if ($apps): ?><div class="mt-4"><button class="<?= BTN_CLS ?>"><?= icon('save') ?> บันทึกผลทั้งหมด</button>
       <span class="text-sm text-muted ml-3">ผลจะยังไม่แสดงต่อผู้สมัครจนกว่าจะกด “ประกาศผล”</span></div><?php endif; ?>
   </form>
 </div>

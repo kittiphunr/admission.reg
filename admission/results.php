@@ -25,12 +25,12 @@ require __DIR__ . '/partials/header.php';
     <form method="get" class="flex flex-wrap items-center gap-3 mb-4">
       <label class="font-semibold" for="program">สาขาวิชา</label>
       <select id="program" name="program" class="<?= INPUT_CLS ?> !w-auto" onchange="this.form.submit()">
-        <?php foreach ($published as $p): ?><option value="<?= $p['id'] ?>" <?= $prog && (int)$p['id'] === (int)$prog['id'] ? 'selected' : '' ?>><?= e($p['name']) ?></option><?php endforeach; ?>
+        <?php foreach ($published as $p): ?><option value="<?= $p['id'] ?>" <?= $prog && (int)$p['id'] === (int)$prog['id'] ? 'selected' : '' ?>><?= e($p['level'] . ' · ' . $p['name']) ?></option><?php endforeach; ?>
       </select>
-      <input id="q" class="<?= INPUT_CLS ?> !w-64" type="search" placeholder="🔎 ค้นหาเลขที่ใบสมัคร/ชื่อ" style="margin-left:auto">
+      <input id="q" class="<?= INPUT_CLS ?> !w-64" type="search" placeholder="ค้นหาเลขที่ใบสมัคร/ชื่อ" style="margin-left:auto">
     </form>
     <?php if ($prog): ?>
-      <p class="text-sm text-muted mb-2">ประกาศเมื่อ <?= e(thai_date($prog['results_published_at'], true)) ?> · <?= e($prog['name']) ?></p>
+      <p class="text-sm text-muted mb-2">ประกาศเมื่อ <?= e(thai_date($prog['results_published_at'], true)) ?> · <?= e($prog['level'] . ' · ' . $prog['name']) ?></p>
       <div class="overflow-x-auto bg-white border border-line rounded-2xl" id="rt">
         <table class="w-full min-w-[520px] text-left">
           <thead class="bg-[#F6E9EF] text-maroon"><tr><th class="p-3 w-16">ที่</th><th class="p-3">เลขที่ใบสมัคร</th><th class="p-3">ชื่อ-สกุล</th><th class="p-3">ผล</th></tr></thead>

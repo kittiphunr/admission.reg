@@ -548,14 +548,16 @@ function bk_run(array $opt = []): array
     $lock = fopen($root . '/.lock', 'c');
     if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) return ['ok' => false, 'msg' => 'มีการสำรองข้อมูลกำลังทำงานอยู่', 'steps' => []];
 
-    $id = date('Ymd_His'); $dir = "$root/$id";
+    $id = date('Ymd_His');
+    for ($w = 0; is_dir("$root/$id") && $w < 40; $w++) { usleep(250000); $id = date('Ymd_His'); }   // รหัสชุดอิงวินาที: ถ้าชนกับชุดที่เพิ่งสร้าง ให้รอวินาทีถัดไป ไม่เขียนทับ
+    $dir = "$root/$id";
     try {
         // พื้นที่ว่าง
-        $uploads = APP_ROOT . '/storage/uploads';
+        $uploads = storage_dir('uploads');
         $need = (int)((bk_db_size_estimate() + ($opt['files'] ? bk_dir_size($uploads) : 0)) * 1.3) + 5 * 1048576;
         $free = @disk_free_space($root);
         if ($free !== false && $free < $need) throw new RuntimeException('พื้นที่ดิสก์ไม่พอ (ต้องการประมาณ ' . bk_fmt_size($need) . ' เหลือ ' . bk_fmt_size($free) . ')');
-        if (!mkdir($dir, 0750) && !is_dir($dir)) throw new RuntimeException('สร้างโฟลเดอร์สำรองข้อมูลไม่ได้');
+        if (is_dir($dir) || !@mkdir($dir, 0750)) throw new RuntimeException('สร้างโฟลเดอร์สำรองข้อมูลไม่ได้ (หรือมีชุดรหัสเดียวกันอยู่แล้ว)');
         touch("$dir/.incomplete");
         bk_log("เริ่มสำรอง $id (" . $opt['source'] . ')');
 

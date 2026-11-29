@@ -1,0 +1,23 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  php:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env: { MARIADB_ROOT_PASSWORD: root }
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.2', extensions: pdo_mysql, mbstring, gd, zip, openssl }
+      - name: Prepare databases
+        run: |
+          mysql -h127.0.0.1 -uroot -proot -e "CREATE DATABASE admission_test CHARACTER SET utf8mb4; CREATE DATABASE admission_test_aux CHARACTER SET utf8mb4; CREATE USER 'adm'@'%' IDENTIFIED BY 'admpass'; GRANT ALL ON admission_test.* TO 'adm'@'%'; GRANT ALL ON admission_test_aux.* TO 'adm'@'%';"
+      - name: Run tests
+        working-directory: admission
+        env: { TEST_DB_USER: adm, TEST_DB_PASS: admpass, TEST_DB_NAME: admission_test }
+        run: php tests/run.php --junit=junit.xml

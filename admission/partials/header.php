@@ -17,8 +17,6 @@ $navItem = function (string $path, string $label, array $also = []) use ($script
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= e($pageTitle ?? 'ระบบรับสมัครนิสิต') ?> | รับสมัครนิสิต ๒๕๗๐ มจร.แพร่</title>
 <link rel="icon" type="image/png" href="<?= e(href('assets/favicon.png')) ?>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.16"></script>
 <script>
 tailwind.config = { theme: { extend: {
@@ -26,8 +24,9 @@ tailwind.config = { theme: { extend: {
   colors: { maroon: { DEFAULT:'#B0006A', dk:'#7E004B' }, saffron:'#C99D21', gold:'#C9922B', cream:'#FDF6F9', line:'#EBDCE3', ink:'#2A2024', muted:'#6B5F63' }
 }}};
 </script>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
+<script src="<?= e(href('assets/vendor/sweetalert2/sweetalert2.all.min.js')) ?>"></script>
 <style>
+<?= font_face_css() ?>
   html{font-size:var(--fs,16px)}
   input:focus,select:focus,textarea:focus{outline:3px solid #C99D21;outline-offset:0;border-color:#B0006A}
   .swal2-popup{font-family:Sarabun,system-ui,sans-serif}
@@ -44,7 +43,7 @@ tailwind.config = { theme: { extend: {
     <?php if ($isAdminArea && current_admin()): ?>
       <span>เจ้าหน้าที่: <?= e(current_admin()['name']) ?></span>
     <?php elseif ($u): ?>
-      <span>👤 <?= e($u['full_name']) ?></span>
+      <span><?= icon('user') ?> <?= e($u['full_name']) ?></span>
     <?php endif; ?>
   </div>
 </div>
@@ -60,6 +59,7 @@ tailwind.config = { theme: { extend: {
 <nav class="bg-maroon text-white" aria-label="เมนูหลัก">
   <div class="max-w-6xl mx-auto px-4 flex flex-wrap items-stretch">
     <?php if ($isAdminArea): ?>
+      <?php if (current_admin()): /* เมนูผู้ดูแลแสดงเฉพาะผู้ที่ล็อกอินแล้ว (หน้าล็อกอินไม่เปิดเผยรายการหน้า) */ ?>
       <?= $navItem('admin/stats.php', 'สถิติ') ?>
       <?= $navItem('admin/index.php', 'รายการใบสมัคร', ['view.php']) ?>
       <?= $navItem('admin/exams.php', 'กำหนดการสอบ', ['exam_assign.php']) ?>
@@ -68,6 +68,7 @@ tailwind.config = { theme: { extend: {
       <?= $navItem('admin/reportins.php', 'รายงานตัว', ['reportin_view.php']) ?>
       <?= $navItem('admin/programs.php', 'สาขา') ?>
       <?= $navItem('admin/backups.php', 'สำรองข้อมูล') ?>
+      <?php endif; ?>
       <?php if (current_admin()): ?>
         <form method="post" action="<?= e(href('admin/logout.php')) ?>" class="ml-auto flex">
           <?= csrf_field() ?>
@@ -93,9 +94,9 @@ tailwind.config = { theme: { extend: {
   </div>
 </nav>
 <?php if ($isAdminArea && current_admin() && basename($script) !== 'migrate.php' && ($pend = schema_pending())): ?>
-<div class="bg-[#FFF5DB] border-b border-[#F0D9A0]"><div class="max-w-6xl mx-auto px-4 py-3">⚠ ฐานข้อมูลยังไม่ได้อัปเดตสำหรับฟีเจอร์ใหม่ (<?= count($pend) ?> รายการ) — <a class="underline font-bold text-maroon" href="<?= e(href('admin/migrate.php')) ?>">อัปเดตตอนนี้</a></div></div>
+<div class="bg-[#FFF5DB] border-b border-[#F0D9A0]"><div class="max-w-6xl mx-auto px-4 py-3"><?= icon('alert-triangle') ?> ฐานข้อมูลยังไม่ได้อัปเดตสำหรับฟีเจอร์ใหม่ (<?= count($pend) ?> รายการ) — <a class="underline font-bold text-maroon" href="<?= e(href('admin/migrate.php')) ?>">อัปเดตตอนนี้</a></div></div>
 <?php endif; ?>
 <?php if ($isAdminArea && current_admin() && bk_is_stale() && basename($script) !== 'backups.php'): $bkAge = bk_age_hours(); ?>
-<div class="bg-[#FDECEA] border-b border-[#F3B8B3]"><div class="max-w-6xl mx-auto px-4 py-3">🛟 <?= $bkAge === null ? 'ยังไม่เคยมีการสำรองข้อมูล' : 'ไม่มีการสำรองข้อมูลสำเร็จมาแล้ว ' . (int)$bkAge . ' ชั่วโมง' ?> — <a class="underline font-bold text-maroon" href="<?= e(href('admin/backups.php')) ?>">ตั้งค่า/สำรองข้อมูลตอนนี้</a></div></div>
+<div class="bg-[#FDECEA] border-b border-[#F3B8B3]"><div class="max-w-6xl mx-auto px-4 py-3"><?= icon('life-buoy') ?> <?= $bkAge === null ? 'ยังไม่เคยมีการสำรองข้อมูล' : 'ไม่มีการสำรองข้อมูลสำเร็จมาแล้ว ' . (int)$bkAge . ' ชั่วโมง' ?> — <a class="underline font-bold text-maroon" href="<?= e(href('admin/backups.php')) ?>">ตั้งค่า/สำรองข้อมูลตอนนี้</a></div></div>
 <?php endif; ?>
 <main class="flex-1">

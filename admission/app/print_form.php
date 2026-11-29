@@ -9,6 +9,13 @@ declare(strict_types=1);
  * @param string $back ลิงก์ปุ่มกลับ
  */
 /** โครงหน้าเอกสาร A4 + แถบเครื่องมือ (พิมพ์ / PDF / PNG) */
+/** ส่วนท้ายกระดาษ: ข้อความระบบ + QR Code ให้เจ้าหน้าที่สแกนตรวจสอบใบสมัคร (ทุกเอกสารพิมพ์มี QR) */
+function print_foot(array $app): string
+{
+    return '<div class="foot"><div>พิมพ์จากระบบรับสมัครนิสิตออนไลน์ · ' . e(url('')) . '<br>พิมพ์เมื่อ ' . e(thai_date(now(), true)) . '</div>'
+        . '<div class="qrbox"><div>สำหรับเจ้าหน้าที่: สแกนเพื่อตรวจสอบใบสมัคร<br><b>' . e($app['app_no']) . '</b></div>' . app_qr_tag($app, '16mm') . '</div></div>';
+}
+
 function doc_shell(string $title, string $fileBase, string $sheetInner, string $back, string $extraCss = ''): void
 {
     ?><!doctype html>
@@ -17,11 +24,12 @@ function doc_shell(string $title, string $fileBase, string $sheetInner, string $
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= e($title) ?></title>
 <link rel="icon" type="image/png" href="<?= e(href('assets/favicon.png')) ?>">
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
+<script src="<?= e(href('assets/vendor/pdf/html2canvas.min.js')) ?>"></script>
+<script src="<?= e(href('assets/vendor/pdf/jspdf.umd.min.js')) ?>"></script>
+<script src="<?= e(href('assets/vendor/sweetalert2/sweetalert2.all.min.js')) ?>"></script>
+<?= qr_scripts() ?>
 <style>
+<?= font_face_css() ?>
   :root{--pk:#B0006A;--pk-dk:#7E004B;--gold:#C99D21}
   *{box-sizing:border-box}
   body{margin:0;background:#E9E3E6;font-family:Sarabun,"Noto Sans Thai",sans-serif;color:#111}
@@ -43,8 +51,8 @@ function doc_shell(string $title, string $fileBase, string $sheetInner, string $
   .photo img{width:100%;height:100%;object-fit:cover;display:block}
   .meta{display:flex;justify-content:space-between;margin:3mm 0 1mm;position:relative}
   .no{font-size:13pt;font-weight:700;color:var(--pk-dk)}
-  h2{font-size:13pt;margin:3.6mm 0 1.6mm;padding:.6mm 3mm;background:var(--pk);color:#fff;border-radius:2px;position:relative}
-  .row{display:flex;gap:6mm;margin:1.8mm 0;position:relative}
+  h2{font-size:13pt;margin:2.8mm 0 1.2mm;padding:.6mm 3mm;background:var(--pk);color:#fff;border-radius:2px;position:relative}
+  .row{display:flex;gap:6mm;margin:1.5mm 0;position:relative}
   .row>div{flex:1;white-space:nowrap}
   .row>div.w{white-space:normal}
   .lbl{color:#444;margin-right:2mm}
@@ -54,7 +62,7 @@ function doc_shell(string $title, string $fileBase, string $sheetInner, string $
   .addr .val{display:inline}
   .cb{display:inline-block;width:4.2mm;height:4.2mm;border:1.2px solid #222;margin-right:2mm;vertical-align:-0.8mm;text-align:center;line-height:3.6mm;font-weight:700;font-size:10pt}
   .docs{display:flex;gap:8mm;flex-wrap:wrap;margin:2mm 0;position:relative}
-  .note{font-size:11pt;color:#333;margin:3.5mm 0 2mm;position:relative}
+  .note{font-size:11pt;color:#333;margin:2.5mm 0 1.5mm;position:relative}
   .sign{display:flex;justify-content:flex-end;margin-top:3mm;position:relative}
   .sign .box{width:78mm;text-align:center}
   .sign .line{border-bottom:1px dotted #333;height:8mm}
@@ -62,7 +70,10 @@ function doc_shell(string $title, string $fileBase, string $sheetInner, string $
   .staff .ttl{font-weight:700;font-size:11pt}
   .staff .cols{display:flex;gap:6mm;margin-top:4mm;align-items:flex-end}
   .staff .cols>div{flex:1;text-align:left}.staff .cols>div:first-child{flex:1.5}
-  .foot{position:absolute;left:14mm;right:14mm;bottom:6mm;display:flex;justify-content:space-between;font-size:8.5pt;color:#666;border-top:1px solid #ccc;padding-top:1.5mm}
+  .foot{position:absolute;left:14mm;right:14mm;bottom:5mm;display:flex;justify-content:space-between;align-items:flex-end;gap:4mm;font-size:8.5pt;line-height:1.45;color:#666;border-top:1px solid #ccc;padding-top:1.5mm}
+  .foot .qrbox{display:flex;align-items:center;gap:2.5mm;text-align:right;flex:none}
+  .foot .qrbox b{color:#111;font-size:9pt}
+  .foot canvas.qr{display:block;border:.6px solid #999;background:#fff}
   @media print{
     @page{size:A4;margin:0}
     body{background:#fff}
@@ -77,10 +88,10 @@ function doc_shell(string $title, string $fileBase, string $sheetInner, string $
 <body>
 <div class="toolbar">
   <b><?= e($title) ?></b>
-  <button type="button" id="bPrint">🖨 พิมพ์</button>
-  <button type="button" id="bPdf">📄 บันทึกเป็น PDF</button>
-  <button type="button" id="bPng">🖼 บันทึกเป็นภาพ PNG</button>
-  <a class="back" href="<?= e($back) ?>">← กลับ</a>
+  <button type="button" id="bPrint"><?= icon('printer') ?> พิมพ์</button>
+  <button type="button" id="bPdf"><?= icon('file-text') ?> บันทึกเป็น PDF</button>
+  <button type="button" id="bPng"><?= icon('image') ?> บันทึกเป็นภาพ PNG</button>
+  <a class="back" href="<?= e($back) ?>"><?= icon('arrow-left') ?> กลับ</a>
 </div>
 
 <div id="stage">
@@ -201,10 +212,7 @@ function render_print_page(array $app, string $back): void
     </div>
   </div>
 
-  <div class="foot">
-    <span>พิมพ์จากระบบรับสมัครนิสิตออนไลน์ · <?= e(url('')) ?></span>
-    <span>พิมพ์เมื่อ <?= e(thai_date(now(), true)) ?></span>
-  </div>
+  <?= print_foot($app) ?>
 
     <?php
     $sheetInner = ob_get_clean();
@@ -255,14 +263,14 @@ function render_admit_card(array $app, array $session, string $back): void
     <li>ปฏิบัติตามคำสั่งของกรรมการคุมสอบอย่างเคร่งครัด การทุจริตจะถูกตัดสิทธิ์ทันที</li>
   </ol>
 
-  <div class="cut">✂ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - ตัดตามเส้นประ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -</div>
+  <div class="cut"><?= icon('scissors') ?> - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - ตัดตามเส้นประ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -</div>
   <div class="staff">
     <div class="ttl">สำหรับกรรมการคุมสอบ (เก็บไว้เป็นหลักฐาน)</div>
     <div class="row" style="margin-top:2mm"><div class="w"><span class="lbl">เลขที่ใบสมัคร</span><?= $v($app['app_no']) ?> &nbsp;<span class="lbl">ที่นั่ง</span><?= $v($app['exam_seat'] ?: '-') ?> &nbsp;<span class="lbl">ชื่อ</span><?= $v($name) ?></div></div>
     <div class="cols"><div>ลายมือชื่อผู้เข้าสอบ ...................................................</div><div>กรรมการคุมสอบ ...................................................</div></div>
   </div>
 
-  <div class="foot"><span>พิมพ์จากระบบรับสมัครนิสิตออนไลน์ · <?= e(url('')) ?></span><span>พิมพ์เมื่อ <?= e(thai_date(now(), true)) ?></span></div>
+  <?= print_foot($app) ?>
     <?php
     $css = '.seatbox{display:flex;justify-content:space-between;align-items:center;margin:4mm 0 3mm;padding:3mm 5mm;border:2px solid var(--pk);border-radius:3mm;background:#fff;position:relative}
       .seatbox .k{font-size:10pt;color:#555}.seatbox .n{font-size:17pt;font-weight:700;color:var(--pk-dk)}.seatbox .n.big{font-size:30pt;line-height:1.1}
@@ -305,7 +313,7 @@ function render_receipt(array $app, array $pay, string $back): void
   <div class="sign" style="margin-top:16mm"><div class="box">
     <div class="line"></div><div>(เจ้าหน้าที่ผู้ตรวจสอบ)</div><div>งานรับสมัครนิสิต</div></div></div>
   <p class="note" style="margin-top:8mm">เอกสารนี้ออกโดยระบบรับสมัครนิสิตออนไลน์ เพื่อเป็นหลักฐานว่ามหาวิทยาลัยได้ตรวจสอบและยืนยันการรับชำระเงินแล้ว ไม่ใช่ใบกำกับภาษี</p>
-  <div class="foot"><span>พิมพ์จากระบบรับสมัครนิสิตออนไลน์ · <?= e(url('')) ?></span><span>พิมพ์เมื่อ <?= e(thai_date(now(), true)) ?></span></div>
+  <?= print_foot($app) ?>
     <?php
     $css = '.rt{width:100%;border-collapse:collapse;position:relative}.rt th,.rt td{border:1px solid #444;padding:2mm 3mm}.rt th{background:#F6E9EF}.rt .tot td{font-weight:700;font-size:13pt;background:#FFF8E6}';
     doc_shell('หลักฐานการรับชำระเงิน ' . $pay['receipt_no'], $fileBase, ob_get_clean(), $back, $css);
@@ -347,7 +355,7 @@ function render_reportin_form(array $app, array $ri, string $back): void
   <div class="staff"><div class="ttl">สำหรับเจ้าหน้าที่</div>
     <div style="margin-top:1mm"><?= $check($ri['status'] === 'verified') ?>ตรวจเอกสารครบถ้วน &nbsp;&nbsp; <?= $check(false) ?>เอกสารไม่ครบ (ระบุ) ......................................................</div>
     <div class="cols"><div>ลงชื่อ .......................................... เจ้าหน้าที่ทะเบียน</div><div>วันที่ ........../........../..............</div></div></div>
-  <div class="foot"><span>พิมพ์จากระบบรับสมัครนิสิตออนไลน์ · <?= e(url('')) ?></span><span>พิมพ์เมื่อ <?= e(thai_date(now(), true)) ?></span></div>
+  <?= print_foot($app) ?>
     <?php
     doc_shell('แบบรายงานตัว ' . $app['app_no'], $fileBase, ob_get_clean(), $back);
 }

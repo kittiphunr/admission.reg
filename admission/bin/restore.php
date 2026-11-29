@@ -24,8 +24,8 @@ $doDb = isset($opts['db']) || !isset($opts['files']); $doFiles = isset($opts['fi
 $into = isset($opts['into-db']) && $opts['into-db'] !== true ? (string)$opts['into-db'] : null;
 
 echo "ชุดสำรอง: {$mf['id']} (สร้าง {$mf['created_at']}) — " . array_sum($mf['tables']) . " แถว, {$mf['files']['count']} ไฟล์" . ($mf['encrypted'] ? ' [เข้ารหัส]' : '') . "\n";
-echo 'จะกู้: ' . ($doDb ? 'ฐานข้อมูล→' . ($into ?? cfg('db.name')) . ' ' : '') . ($doFiles && $mf['files']['included'] ? 'ไฟล์แนบ→' . ($opts['files-to'] ?? (APP_ROOT . '/storage')) : '') . "\n";
-if (empty($opts['yes'])) { fwrite(STDERR, "\n⚠ การกู้คืนจะเขียนทับข้อมูลปัจจุบัน — ใส่ --yes เพื่อยืนยัน (แนะนำให้สำรองข้อมูลปัจจุบันก่อน: php bin/backup.php)\n"); exit(2); }
+echo 'จะกู้: ' . ($doDb ? 'ฐานข้อมูล: ' . ($into ?? cfg('db.name')) . ' ' : '') . ($doFiles && $mf['files']['included'] ? 'ไฟล์แนบ: ' . ($opts['files-to'] ?? storage_dir()) : '') . "\n";
+if (empty($opts['yes'])) { fwrite(STDERR, "\nคำเตือน: การกู้คืนจะเขียนทับข้อมูลปัจจุบัน — ใส่ --yes เพื่อยืนยัน (แนะนำให้สำรองข้อมูลปัจจุบันก่อน: php bin/backup.php)\n"); exit(2); }
 
 // ตรวจชุดสำรองก่อนเสมอ
 if (bk_valid_id($ref)) { [$ok, $msgs] = bk_verify($ref, $pass !== '' ? $pass : null); }
@@ -51,7 +51,7 @@ try {
     }
     if ($doFiles && $mf['files']['included']) {
         $name = 'files.tar' . (isset($mf['artifacts']['files.tar.gz']) || isset($mf['artifacts']['files.tar.gz.enc']) ? '.gz' : '');
-        $n = bk_restore_files($plain($name), (string)($opts['files-to'] ?? APP_ROOT . '/storage'));
+        $n = bk_restore_files($plain($name), (string)($opts['files-to'] ?? storage_dir()));
         echo "กู้ไฟล์แนบแล้ว ($n ไฟล์)\n";
     }
     echo "เสร็จสิ้น\n";

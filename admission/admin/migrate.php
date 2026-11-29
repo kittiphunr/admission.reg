@@ -26,7 +26,7 @@ require dirname(__DIR__) . '/partials/header.php';
       <ul class="list-disc pl-6 mt-2 text-sm"><?php foreach ($pending as $p): ?><li><code><?= e($p) ?></code></li><?php endforeach; ?></ul>
       <form method="post" class="mt-5"><?= csrf_field() ?><button class="<?= BTN_CLS ?>" data-confirm="อัปเดตฐานข้อมูล?" data-confirm-text="เพิ่มตาราง/คอลัมน์ใหม่เท่านั้น ไม่ลบหรือแก้ข้อมูลเดิม (แนะนำสำรองฐานข้อมูลก่อน)" data-confirm-yes="อัปเดต">อัปเดตตอนนี้</button></form>
     <?php else: ?>
-      <p class="mt-3 text-[#1E7A46] font-semibold">✔ ฐานข้อมูลเป็นปัจจุบันแล้ว</p>
+      <p class="mt-3 text-[#1E7A46] font-semibold"><?= icon('check') ?> ฐานข้อมูลเป็นปัจจุบันแล้ว</p>
       <p class="mt-4"><a class="<?= BTN_CLS ?>" href="<?= e(href('admin/index.php')) ?>">กลับหลังบ้าน</a></p>
     <?php endif; ?>
   </div>

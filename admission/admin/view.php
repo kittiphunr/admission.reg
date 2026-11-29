@@ -41,9 +41,10 @@ require dirname(__DIR__) . '/partials/header.php';
 $row = fn($k, $v) => '<dt class="text-muted">' . e($k) . '</dt><dd class="font-semibold">' . $v . '</dd>';
 ?>
 <div class="max-w-5xl mx-auto px-4 py-8 space-y-5">
-  <a href="<?= e(href('admin/index.php')) ?>" class="text-maroon underline">← กลับรายการ</a>
+  <a href="<?= e(href('admin/index.php')) ?>" class="text-maroon underline"><?= icon('arrow-left') ?> กลับรายการ</a>
   <div class="flex flex-wrap items-center gap-3">
     <h2 class="text-2xl font-bold text-maroon"><?= e($app['app_no']) ?></h2><?= status_badge($app['status']) ?>
+    <?php $needQr = true; ?><span class="ml-auto"><?= app_qr_tag($app, '72px', 'qr rounded border border-line') ?></span>
   </div>
 
   <div class="grid md:grid-cols-2 gap-5">
@@ -71,8 +72,8 @@ $row = fn($k, $v) => '<dt class="text-muted">' . e($k) . '</dt><dd class="font-s
     <section class="<?= CARD_CLS ?>">
       <h3 class="font-bold text-maroon mb-3">เอกสารแนบ</h3>
       <div class="flex flex-wrap gap-2 mb-5">
-        <a target="_blank" class="<?= BTN_CLS ?> !py-2 !px-4 text-sm" href="<?= e(href('admin/print.php?id=' . $app['id'])) ?>">🖨 พิมพ์ใบสมัคร</a>
-        <?php foreach (app_doc_links($app) as [$dl, $dk]): ?><a target="_blank" class="<?= BTN2_CLS ?> !py-2 !px-4 text-sm" href="<?= e(href('file.php?a=' . $app['id'] . '&t=' . $dk)) ?>">📄 <?= e($dl) ?></a><?php endforeach; ?>
+        <a target="_blank" class="<?= BTN_CLS ?> !py-2 !px-4 text-sm" href="<?= e(href('admin/print.php?id=' . $app['id'])) ?>"><?= icon('printer') ?> พิมพ์ใบสมัคร</a>
+        <?php foreach (app_doc_links($app) as [$dl, $dk]): $fu = href('file.php?a=' . $app['id'] . '&t=' . $dk); ?><span class="inline-flex"><a target="_blank" class="<?= BTN2_CLS ?> !py-2 !px-4 text-sm !rounded-r-none" href="<?= e($fu) ?>"><?= icon('file-text') ?> <?= e($dl) ?></a><button type="button" class="<?= BTN2_CLS ?> !py-2 !px-3 text-sm !rounded-l-none !border-l-0" data-preview="<?= e($fu) ?>" data-title="<?= e($dl) ?>" title="ดูตัวอย่างในหน้านี้" aria-label="ดูตัวอย่าง <?= e($dl) ?>"><?= icon('search') ?></button></span><?php endforeach; ?>
       </div>
 
       <?php $missing = []; foreach (application_docs() as $d) if ($d['col'] && doc_required($d, $app['prefix'], (bool)$app['name_changed']) && empty($app[$d['col']])) $missing[] = $d['label']; ?>
@@ -101,4 +102,5 @@ $row = fn($k, $v) => '<dt class="text-muted">' . e($k) . '</dt><dd class="font-s
     </ul>
   </section>
 </div>
+<script src="<?= e(href('assets/js/doc-preview.js')) ?>" data-pdfjs="<?= e(href('assets/vendor/pdfjs/pdf.min.js')) ?>" data-worker="<?= e(href('assets/vendor/pdfjs/pdf.worker.min.js')) ?>"></script>
 <?php require dirname(__DIR__) . '/partials/footer.php'; ?>

@@ -82,7 +82,11 @@ function current_admin(): ?array
 function require_admin(): array
 {
     $a = current_admin();
-    if (!$a) redirect('admin/login.php');
+    if (!$a) {
+        // จำหน้าที่ตั้งใจเข้า (เช่น เปิดจาก QR) เพื่อกลับมาหลังล็อกอิน — เฉพาะหน้าใน admin/ ด้วยเมธอด GET
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') $_SESSION['admin_next'] = (string)($_SERVER['REQUEST_URI'] ?? '');
+        redirect('admin/login.php');
+    }
     if (function_exists('bk_auto_if_due') && basename($_SERVER['SCRIPT_NAME'] ?? '') !== 'backup_download.php') bk_auto_if_due();
     return $a;
 }

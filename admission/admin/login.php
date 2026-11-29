@@ -6,7 +6,12 @@ $adminArea = true;
 if (is_post()) {
     csrf_check();
     [$ok, $code] = admin_login(post('username'), (string)($_POST['password'] ?? ''));
-    if ($ok) redirect('admin/index.php');
+    if ($ok) {
+        $next = (string)($_SESSION['admin_next'] ?? ''); unset($_SESSION['admin_next']);
+        $dir = href('admin/');
+        if ($next !== '' && str_starts_with($next, $dir) && !str_contains($next, '//') && !str_contains($next, '\\') && !preg_match('/[\r\n]/', $next) && !str_contains($next, 'logout') && !str_contains($next, 'login.php')) { header('Location: ' . $next); exit; }
+        redirect('admin/index.php');
+    }
     flash('error', $code === 'locked' ? 'ล็อกชั่วคราว 15 นาที เนื่องจากใส่รหัสผ่านผิดหลายครั้ง' : 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง', 'เข้าสู่ระบบไม่สำเร็จ');
 }
 $pageTitle = 'เข้าสู่ระบบเจ้าหน้าที่';
