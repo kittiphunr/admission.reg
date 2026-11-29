@@ -1,6 +1,6 @@
 <?php
 // ส่งไฟล์เอกสารแนบ: เฉพาะเจ้าของใบสมัคร หรือเจ้าหน้าที่ที่เข้าสู่ระบบ
-//   t = photo | idcard | transcript            (เอกสารใบสมัคร)
+//   t = photo | idcard | housereg | qualification | transcript | monk | namechange  (เอกสารใบสมัคร)
 //   t = slip & p = รหัสการชำระเงิน             (สลิปการโอน)
 //   t = house_reg | grad_proof                  (เอกสารรายงานตัว)
 require __DIR__ . '/app/bootstrap.php';
@@ -13,8 +13,9 @@ $allowed = $app && (current_admin() || ($u && (int)$app['user_id'] === (int)$u['
 if (!$allowed) { http_response_code(404); exit('ไม่พบไฟล์'); }
 
 $fileName = null;
-if (in_array($t, ['photo', 'idcard', 'transcript'], true)) {
-    $fileName = $app['doc_' . $t];
+$appDocCols = ['photo' => 'doc_photo', 'idcard' => 'doc_idcard', 'transcript' => 'doc_transcript', 'housereg' => 'doc_housereg', 'qualification' => 'doc_qualification', 'monk' => 'doc_monk', 'namechange' => 'doc_namechange'];
+if (isset($appDocCols[$t])) {
+    $fileName = $app[$appDocCols[$t]] ?? null;
 } elseif ($t === 'slip') {
     $p = row('SELECT slip_file FROM payments WHERE id=? AND application_id=?', [(int)($_GET['p'] ?? 0), $id]);
     $fileName = $p['slip_file'] ?? null;

@@ -32,7 +32,7 @@ if (is_post() && $canSubmit) {
             $n = store_upload($_FILES[$k] ?? null, $k, (int)$app['id'], $mimes, $upErr);
             if ($upErr) $errors[$k] = $upErr;
             elseif ($n) $new[$k] = $n;
-            elseif (empty($ri['doc_' . $k])) $errors[$k] = "กรุณาแนบ{$label}";
+            elseif (empty($ri['doc_' . $k]) && empty($app[$k === 'house_reg' ? 'doc_housereg' : 'doc_qualification'])) $errors[$k] = "กรุณาแนบ{$label}";   // มีเอกสารเดียวกันที่แนบตอนสมัครแล้ว ถือว่าครบ
         }
         if (empty($_POST['truth'])) $errors['truth'] = 'กรุณายืนยันความถูกต้องของข้อมูล';
     }
@@ -112,10 +112,11 @@ $req = '<span class="text-[#B3261E]">*</span>';
             <div class="sm:col-span-2"><label class="font-semibold">โรคประจำตัว / แพ้ยา (ถ้ามี)</label><input class="<?= INPUT_CLS ?>" name="health_note" maxlength="250" value="<?= e($f['health_note']) ?>"></div>
           </div></section>
         <section class="<?= CARD_CLS ?>"><h3 class="font-bold text-maroon mb-1">3. เอกสารรายงานตัว</h3>
-          <p class="text-sm text-muted mb-3">PDF/JPG/PNG ไม่เกิน <?= (int)cfg('upload.max_mb', 5) ?> MB ต่อไฟล์ — ถ้าเคยแนบแล้วไม่ต้องแนบซ้ำ</p>
+          <p class="text-sm text-muted mb-3">PDF/JPG/PNG ไม่เกิน <?= (int)cfg('upload.max_mb', 5) ?> MB ต่อไฟล์ — สำเนาทะเบียนบ้านและหลักฐานคุณวุฒิที่แนบไว้ตอนสมัครถือว่าใช้ได้แล้ว แนบใหม่เฉพาะเมื่อต้องการเปลี่ยนหรือเป็นฉบับสำเร็จการศึกษา</p>
           <?php foreach (['house_reg' => 'สำเนาทะเบียนบ้าน', 'grad_proof' => 'หลักฐานการสำเร็จการศึกษา (ปพ.1 / ใบรับรอง / ใบแสดงผลการเรียนฉบับสำเร็จการศึกษา)'] as $k => $label): ?>
-            <div class="mb-4"><label class="font-semibold"><?= e($label) ?> <?= $req ?></label>
+            <div class="mb-4"><label class="font-semibold"><?= e($label) ?> <?= (!empty($ri['doc_' . $k]) || !empty($app[$k === 'house_reg' ? 'doc_housereg' : 'doc_qualification'])) ? '' : $req ?></label>
               <input class="<?= INPUT_CLS ?>" type="file" name="<?= $k ?>" accept="application/pdf,image/jpeg,image/png">
+              <?php if (empty($ri['doc_' . $k]) && !empty($app[$k === 'house_reg' ? 'doc_housereg' : 'doc_qualification'])): ?><p class="text-sm text-[#1E7A46] mt-1">✔ ใช้เอกสารที่แนบตอนสมัคร — <a class="underline" target="_blank" href="<?= e(href('file.php?a=' . $app['id'] . '&t=' . ($k === 'house_reg' ? 'housereg' : 'qualification'))) ?>">ดูไฟล์</a></p><?php endif; ?>
               <?php if (!empty($ri['doc_' . $k])): ?><p class="text-sm text-[#1E7A46] mt-1">✔ แนบแล้ว — <a class="underline" target="_blank" href="<?= e(href('file.php?a=' . $app['id'] . '&t=' . $k)) ?>">ดูไฟล์</a></p><?php endif; ?><?= $err($k) ?></div>
           <?php endforeach; ?>
           <label class="flex gap-3 items-start mt-2"><input type="checkbox" name="truth" value="1" class="mt-1.5 h-5 w-5 accent-[#B0006A]"><span>ข้าพเจ้ารับรองว่าข้อมูลและเอกสารข้างต้นเป็นความจริงทุกประการ <?= $req ?></span></label><?= $err('truth') ?>

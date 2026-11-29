@@ -43,7 +43,7 @@ function doc_shell(string $title, string $fileBase, string $sheetInner, string $
   .photo img{width:100%;height:100%;object-fit:cover;display:block}
   .meta{display:flex;justify-content:space-between;margin:3mm 0 1mm;position:relative}
   .no{font-size:13pt;font-weight:700;color:var(--pk-dk)}
-  h2{font-size:13pt;margin:4.5mm 0 2mm;padding:.8mm 3mm;background:var(--pk);color:#fff;border-radius:2px;position:relative}
+  h2{font-size:13pt;margin:3.6mm 0 1.6mm;padding:.6mm 3mm;background:var(--pk);color:#fff;border-radius:2px;position:relative}
   .row{display:flex;gap:6mm;margin:1.8mm 0;position:relative}
   .row>div{flex:1;white-space:nowrap}
   .row>div.w{white-space:normal}
@@ -55,10 +55,10 @@ function doc_shell(string $title, string $fileBase, string $sheetInner, string $
   .cb{display:inline-block;width:4.2mm;height:4.2mm;border:1.2px solid #222;margin-right:2mm;vertical-align:-0.8mm;text-align:center;line-height:3.6mm;font-weight:700;font-size:10pt}
   .docs{display:flex;gap:8mm;flex-wrap:wrap;margin:2mm 0;position:relative}
   .note{font-size:11pt;color:#333;margin:3.5mm 0 2mm;position:relative}
-  .sign{display:flex;justify-content:flex-end;margin-top:6mm;position:relative}
+  .sign{display:flex;justify-content:flex-end;margin-top:3mm;position:relative}
   .sign .box{width:78mm;text-align:center}
-  .sign .line{border-bottom:1px dotted #333;height:10mm}
-  .staff{margin-top:6mm;border:1.2px solid #444;padding:3mm 5mm 4mm;position:relative;background:#fff}
+  .sign .line{border-bottom:1px dotted #333;height:8mm}
+  .staff{margin-top:3.5mm;border:1.2px solid #444;padding:3mm 5mm 4mm;position:relative;background:#fff}
   .staff .ttl{font-weight:700;font-size:11pt}
   .staff .cols{display:flex;gap:6mm;margin-top:4mm;align-items:flex-end}
   .staff .cols>div{flex:1;text-align:left}.staff .cols>div:first-child{flex:1.5}
@@ -174,10 +174,13 @@ function render_print_page(array $app, string $back): void
     <div><span class="lbl">คณะ</span><?= $v($app['faculty'], 14) ?></div></div>
 
   <h2>๔. เอกสารที่แนบ</h2>
-  <div class="docs">
-    <span><?= $check((bool)$app['doc_photo']) ?>รูปถ่าย 1 นิ้ว</span>
-    <span><?= $check((bool)$app['doc_idcard']) ?>สำเนาบัตรประชาชน</span>
-    <span><?= $check((bool)$app['doc_transcript']) ?>ใบแสดงผลการเรียน</span>
+  <div class="docs" style="gap:2mm 6mm">
+    <span><?= $check(true) ?>แบบสมัคร (ระบบออนไลน์)</span>
+    <?php foreach (application_docs() as $d): if (!$d['col']) continue;
+          $need = doc_required($d, $app['prefix'], (bool)($app['name_changed'] ?? 0)); $has = !empty($app[$d['col']]);
+          if (!$need && !$has) continue; ?>
+      <span><?= $check($has) ?><?= e($d['label']) ?></span>
+    <?php endforeach; ?>
   </div>
 
   <p class="note">ข้าพเจ้าขอรับรองว่า ข้อมูลและเอกสารที่ให้ไว้ข้างต้นเป็นความจริงทุกประการ หากตรวจพบว่าเป็นเท็จ ข้าพเจ้ายินยอมให้มหาวิทยาลัยตัดสิทธิ์การสมัครและการเข้าศึกษา และยินยอมให้มหาวิทยาลัยเก็บรวบรวม ใช้ข้อมูลส่วนบุคคลเพื่อการรับสมัครตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. ๒๕๖๒ (ให้ความยินยอมทางระบบออนไลน์เมื่อ <?= e(thai_date($app['consent_at'], true)) ?>)</p>

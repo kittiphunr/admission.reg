@@ -325,3 +325,39 @@ function store_upload(?array $fi, string $prefix, int $appId, array $mimes, ?str
     if (!move_uploaded_file($fi['tmp_name'], "$dir/$name")) { $err = 'บันทึกไฟล์ไม่สำเร็จ'; return null; }
     return $name;
 }
+
+
+// ---------- เอกสารประกอบการสมัคร (8 รายการตามประกาศ) ----------
+/** req: always = จำเป็นเสมอ · monk = พระภิกษุ/สามเณร · namechange = เมื่อเคยเปลี่ยนชื่อ · auto = ระบบสร้างให้ (ไม่ต้องแนบ) */
+function application_docs(): array
+{
+    $any = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png'];
+    return [
+        ['key' => 'form', 'n' => 1, 'label' => 'แบบสมัครหรือข้อมูลการสมัคร', 'desc' => 'แบบสมัครที่กรอกครบถ้วน หรือหลักฐานยืนยันการสมัครออนไลน์จากระบบรับสมัคร', 'col' => null, 'req' => 'auto', 'mimes' => []],
+        ['key' => 'idcard', 'n' => 2, 'label' => 'สำเนาบัตรประจำตัวประชาชน', 'desc' => 'ใช้เอกสารที่ยังไม่หมดอายุ และข้อมูลในเอกสารต้องตรงกับข้อมูลของผู้สมัคร', 'col' => 'doc_idcard', 'req' => 'always', 'mimes' => $any, 'hint' => 'JPG/PNG/PDF'],
+        ['key' => 'housereg', 'n' => 3, 'label' => 'สำเนาทะเบียนบ้าน', 'desc' => 'สำเนาทะเบียนบ้านหน้าที่มีชื่อและข้อมูลของผู้สมัครปรากฏอย่างชัดเจน', 'col' => 'doc_housereg', 'req' => 'always', 'mimes' => $any, 'hint' => 'JPG/PNG/PDF'],
+        ['key' => 'qualification', 'n' => 4, 'label' => 'หลักฐานคุณวุฒิการศึกษา', 'desc' => 'ใบประกาศนียบัตร ใบรับรองคุณวุฒิ หรือเอกสารแสดงการสำเร็จการศึกษา', 'col' => 'doc_qualification', 'req' => 'always', 'mimes' => $any, 'hint' => 'JPG/PNG/PDF'],
+        ['key' => 'transcript', 'n' => 5, 'label' => 'ระเบียนแสดงผลการเรียน', 'desc' => 'ระเบียนผลการเรียนฉบับสมบูรณ์ หรือเอกสารที่สถานศึกษาออกให้ตามประกาศ', 'col' => 'doc_transcript', 'req' => 'always', 'mimes' => $any, 'hint' => 'JPG/PNG/PDF'],
+        ['key' => 'photo', 'n' => 6, 'label' => 'รูปถ่ายสำหรับการสมัคร', 'desc' => 'ใช้รูปถ่ายสุภาพ เหมาะสม และมีขนาดตามประกาศรับสมัครของปีการศึกษานั้น', 'col' => 'doc_photo', 'req' => 'always', 'mimes' => ['image/jpeg' => 'jpg', 'image/png' => 'png'], 'hint' => 'JPG/PNG'],
+        ['key' => 'monk', 'n' => 7, 'label' => 'เอกสารสำหรับบรรพชิต', 'desc' => 'เช่น หนังสือสุทธิ หนังสือรับรองสถานภาพ หรือเอกสารจากวัดตามที่หลักสูตรกำหนด', 'col' => 'doc_monk', 'req' => 'monk', 'mimes' => $any, 'hint' => 'JPG/PNG/PDF', 'tag' => 'จำเป็นสำหรับพระภิกษุ/สามเณร'],
+        ['key' => 'namechange', 'n' => 8, 'label' => 'เอกสารกรณีเปลี่ยนชื่อ', 'desc' => 'กรณีเปลี่ยนชื่อหรือนามสกุล ให้แนบหลักฐานทางราชการประกอบการสมัคร', 'col' => 'doc_namechange', 'req' => 'namechange', 'mimes' => $any, 'hint' => 'JPG/PNG/PDF', 'tag' => 'จำเป็นเมื่อเคยเปลี่ยนชื่อ/นามสกุล'],
+    ];
+}
+function doc_required(array $d, string $prefix, bool $nameChanged): bool
+{
+    return match ($d['req']) { 'always' => true, 'monk' => in_array($prefix, ['พระ', 'สามเณร'], true), 'namechange' => $nameChanged, default => false };
+}
+/** ชุดสีการ์ด (วนซ้ำ 4 สี ตามแบบ): ชมพู ฟ้า ทอง เขียว */
+function doc_tone(int $i): array
+{
+    $t = [['#8B0057', '#FDF6FA', '#EBD3E0'], ['#3D5FA8', '#F5F8FE', '#D6DFF3'], ['#A67F1F', '#FFFCF0', '#EDE3B8'], ['#4C8C5A', '#F5FAF6', '#D3E6D8']];
+    $c = $t[$i % 4];
+    return ['badge' => $c[0], 'bg' => $c[1], 'bd' => $c[2], 'title' => $c[0]];
+}
+/** ลิงก์ดูไฟล์ของเอกสารใบสมัครที่แนบแล้ว: [ [label, type(ใน file.php)] ] */
+function app_doc_links(array $app): array
+{
+    $out = [];
+    foreach (application_docs() as $d) if ($d['col'] && !empty($app[$d['col']])) $out[] = [$d['label'], $d['key']];
+    return $out;
+}

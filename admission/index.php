@@ -25,15 +25,42 @@ require __DIR__ . '/partials/header.php';
   </div>
 </section>
 
-<section class="max-w-6xl mx-auto px-4 -mt-8 relative z-10">
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-    <?php foreach ([['1', '✉️', 'สร้างบัญชีและยืนยันอีเมล', 'ใช้อีเมลที่เปิดอ่านได้จริง'], ['2', '📝', 'กรอกใบสมัครและแนบเอกสาร', 'บันทึกร่างแล้วกลับมากรอกต่อได้'], ['3', '🔎', 'ติดตามสถานะและรับอีเมลแจ้งผล', 'เข้าสู่ระบบดูสถานะได้ทุกเมื่อ']] as [$n, $ic, $t, $d]): ?>
-      <div class="bg-white rounded-2xl p-5 text-center shadow-lg border-b-4 border-saffron">
-        <div class="text-3xl"><?= $ic ?></div>
-        <div class="font-bold text-maroon mt-1">ขั้นที่ <?= $n ?>: <?= e($t) ?></div>
-        <div class="text-sm text-muted"><?= e($d) ?></div>
-      </div>
-    <?php endforeach; ?>
+<?php
+$steps5 = [['เลือกหลักสูตร', 'ตรวจสอบหลักสูตร วันเรียน และคุณสมบัติ'], ['เตรียมเอกสาร', 'จัดเตรียมเอกสารให้ครบและอ่านได้ชัดเจน'], ['ยื่นใบสมัคร', 'สมัครผ่านช่องทางและช่วงเวลาที่ประกาศกำหนด'], ['ตรวจสอบข้อมูล', 'เจ้าหน้าที่ตรวจคุณสมบัติและเอกสาร'], ['ยืนยันสิทธิ์', 'ดำเนินการตามประกาศภายในเวลาที่กำหนด']];
+$checks4 = ['ชื่อ–นามสกุลและเลขประจำตัวประชาชนถูกต้องตรงกันทุกเอกสาร', 'เลือกหลักสูตรและระดับการศึกษาตรงตามความประสงค์ของผู้สมัคร', 'เอกสารทุกฉบับอ่านได้ชัดเจน ไม่ขาด ไม่เบลอ และข้อมูลครบถ้วน', 'หมายเลขโทรศัพท์และช่องทางติดต่อสามารถใช้งานได้จริง'];
+$head = fn($icon, $color, $title, $sub) => '<div class="flex items-center gap-3 mb-4"><div class="grid place-items-center w-11 h-11 rounded-xl text-white text-xl" style="background:' . $color . '" aria-hidden="true">' . $icon . '</div><div><h3 class="text-xl md:text-2xl font-extrabold" style="color:' . $color . '">' . e($title) . '</h3><p class="text-sm text-muted">' . e($sub) . '</p></div></div>';
+?>
+<section class="max-w-6xl mx-auto px-4 -mt-8 relative z-10 space-y-5">
+  <div class="<?= CARD_CLS ?> shadow-lg">
+    <?= $head('①', '#3D5FA8', 'ขั้นตอนการสมัคร', 'ดำเนินการตามลำดับเพื่อให้การสมัครครบถ้วนและลดข้อผิดพลาด') ?>
+    <ol class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+      <?php foreach ($steps5 as $i => [$t, $d]): $tone = doc_tone($i); ?>
+        <li class="rounded-2xl border p-4 text-center" style="background:<?= $tone['bg'] ?>;border-color:<?= $tone['bd'] ?>">
+          <div class="mx-auto grid place-items-center w-11 h-11 rounded-full text-white font-extrabold" style="background:<?= $tone['badge'] ?>"><?= $i + 1 ?></div>
+          <div class="mt-2 font-extrabold text-lg" style="color:<?= $tone['title'] ?>"><?= e($t) ?></div>
+          <div class="text-sm text-[#4a4046]"><?= e($d) ?></div>
+        </li>
+      <?php endforeach; ?>
+    </ol>
+  </div>
+  <div class="<?= CARD_CLS ?>" id="docs">
+    <?= $head('▤', '#8B0057', 'เอกสารพื้นฐานที่ควรเตรียม', 'จัดเตรียมเอกสารให้ครบถ้วน อ่านได้ชัดเจน และมีข้อมูลตรงกันทุกฉบับ') ?>
+    <div class="grid md:grid-cols-2 gap-3">
+      <?php foreach (application_docs() as $i => $d): $tone = doc_tone($i); ?>
+        <div class="flex gap-3 rounded-2xl border p-4" style="background:<?= $tone['bg'] ?>;border-color:<?= $tone['bd'] ?>">
+          <div class="shrink-0 grid place-items-center w-11 h-11 rounded-xl text-white font-extrabold" style="background:<?= $tone['badge'] ?>"><?= (int)$d['n'] ?></div>
+          <div><div class="font-extrabold text-lg leading-snug" style="color:<?= $tone['title'] ?>"><?= e($d['label']) ?></div><div class="text-sm text-[#4a4046]"><?= e($d['desc']) ?></div></div>
+        </div>
+      <?php endforeach; ?>
+    </div>
+  </div>
+  <div class="<?= CARD_CLS ?>">
+    <?= $head('✓', '#A67F1F', 'ตรวจสอบก่อนยื่นสมัคร', 'ตรวจรายการสำคัญอีกครั้งก่อนส่งใบสมัครให้เจ้าหน้าที่') ?>
+    <div class="grid md:grid-cols-2 gap-3">
+      <?php foreach ($checks4 as $i => $t): $tone = doc_tone($i); ?>
+        <div class="flex gap-3 items-start rounded-xl border p-3" style="background:<?= $tone['bg'] ?>;border-color:<?= $tone['bd'] ?>"><span class="font-extrabold text-lg" style="color:<?= $tone['badge'] ?>">✔</span><span class="font-semibold text-[#3a3036]"><?= e($t) ?></span></div>
+      <?php endforeach; ?>
+    </div>
   </div>
 </section>
 

@@ -58,6 +58,7 @@ $row = fn($k, $v) => '<dt class="text-muted">' . e($k) . '</dt><dd class="font-s
         <?= $row('ที่อยู่', nl2br(e($app['address']))) ?>
         <?= $row('สถานศึกษา', e($app['school'])) ?>
         <?= $row('GPA', e(number_format((float)$app['gpa'], 2))) ?>
+        <?= $row('เคยเปลี่ยนชื่อ/นามสกุล', $app['name_changed'] ? 'ใช่' : '<span class="text-muted font-normal">ไม่</span>') ?>
         <?= $row('สาขา', e($app['program_name'] . ' (' . $app['faculty'] . ')')) ?>
         <?= $row('ส่งเมื่อ', e(thai_date($app['submitted_at'], true))) ?>
         <?= $row('ยอมรับ PDPA', e(thai_date($app['consent_at'], true))) ?>
@@ -71,11 +72,11 @@ $row = fn($k, $v) => '<dt class="text-muted">' . e($k) . '</dt><dd class="font-s
       <h3 class="font-bold text-maroon mb-3">เอกสารแนบ</h3>
       <div class="flex flex-wrap gap-2 mb-5">
         <a target="_blank" class="<?= BTN_CLS ?> !py-2 !px-4 text-sm" href="<?= e(href('admin/print.php?id=' . $app['id'])) ?>">🖨 พิมพ์ใบสมัคร</a>
-        <?php foreach (['photo' => ['รูปถ่าย', 'doc_photo'], 'idcard' => ['สำเนาบัตร ปชช.', 'doc_idcard'], 'transcript' => ['ใบแสดงผลการเรียน', 'doc_transcript']] as $t => [$l, $c]): ?>
-          <?php if ($app[$c]): ?><a target="_blank" class="<?= BTN2_CLS ?> !py-2 !px-4 text-sm" href="<?= e(href('file.php?a=' . $app['id'] . '&t=' . $t)) ?>">📄 <?= e($l) ?></a><?php endif; ?>
-        <?php endforeach; ?>
+        <?php foreach (app_doc_links($app) as [$dl, $dk]): ?><a target="_blank" class="<?= BTN2_CLS ?> !py-2 !px-4 text-sm" href="<?= e(href('file.php?a=' . $app['id'] . '&t=' . $dk)) ?>">📄 <?= e($dl) ?></a><?php endforeach; ?>
       </div>
 
+      <?php $missing = []; foreach (application_docs() as $d) if ($d['col'] && doc_required($d, $app['prefix'], (bool)$app['name_changed']) && empty($app[$d['col']])) $missing[] = $d['label']; ?>
+      <?php if ($missing): ?><p class="mb-4 rounded-lg border-l-8 border-saffron bg-[#FFF5DB] p-3 text-sm"><b>เอกสารที่ยังไม่ได้แนบ:</b> <?= e(implode(' · ', $missing)) ?> <span class="text-muted">(ใบสมัครที่ส่งก่อนเพิ่มรายการเอกสารใหม่อาจยังไม่มี — ส่งกลับให้แก้ไขได้)</span></p><?php endif; ?>
       <h3 class="font-bold text-maroon mb-2">เปลี่ยนสถานะ / แจ้งผู้สมัคร</h3>
       <form method="post" class="space-y-3" data-lock>
         <?= csrf_field() ?><input type="hidden" name="id" value="<?= $app['id'] ?>">

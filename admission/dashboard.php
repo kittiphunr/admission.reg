@@ -169,9 +169,9 @@ if ($status !== 'rejected') foreach ($steps as [$k]) if (empty($doneMap[$k])) { 
           <dt class="text-muted">โทรศัพท์</dt><dd class="font-semibold"><?= e($app['phone']) ?></dd>
           <dt class="text-muted">ส่งเมื่อ</dt><dd class="font-semibold"><?= e(thai_date($app['submitted_at'], true)) ?></dd>
           <dt class="text-muted">เอกสารแนบ</dt>
-          <dd class="font-semibold space-x-3">
-            <?php foreach (['photo' => ['รูปถ่าย', 'doc_photo'], 'idcard' => ['บัตร ปชช.', 'doc_idcard'], 'transcript' => ['ผลการเรียน', 'doc_transcript']] as $t => [$l, $c]): ?>
-              <?php if ($app[$c]): ?><a class="underline text-maroon" target="_blank" href="<?= e(href('file.php?a=' . $app['id'] . '&t=' . $t)) ?>"><?= e($l) ?></a><?php endif; ?>
+          <dd class="font-semibold">
+            <?php foreach (app_doc_links($app) as [$dl, $dk]): ?>
+              <a class="underline text-maroon mr-2 whitespace-nowrap" target="_blank" href="<?= e(href('file.php?a=' . $app['id'] . '&t=' . $dk)) ?>"><?= e($dl) ?></a>
             <?php endforeach; ?>
           </dd>
         </dl>

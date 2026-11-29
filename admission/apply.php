@@ -13,15 +13,13 @@ if (!in_array($app['status'], ['draft', 'revision'], true)) {
 }
 
 $programs = rows('SELECT * FROM programs WHERE active=1 ORDER BY sort_order, id');
-$docs = [
-    'photo'      => ['label' => 'รูปถ่ายหน้าตรง', 'col' => 'doc_photo', 'mimes' => ['image/jpeg' => 'jpg', 'image/png' => 'png'], 'hint' => 'JPG/PNG'],
-    'idcard'     => ['label' => 'สำเนาบัตรประชาชน', 'col' => 'doc_idcard', 'mimes' => ['image/jpeg' => 'jpg', 'image/png' => 'png', 'application/pdf' => 'pdf'], 'hint' => 'JPG/PNG/PDF'],
-    'transcript' => ['label' => 'ใบแสดงผลการเรียน (ปพ.1 หรือเทียบเท่า)', 'col' => 'doc_transcript', 'mimes' => ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png'], 'hint' => 'PDF/JPG/PNG'],
-];
+$docs = [];
+foreach (application_docs() as $d) if ($d['col']) $docs[$d['key']] = $d;   // เอกสาร 8 รายการตามประกาศ (รายการที่ 1 ระบบสร้างให้)
 $maxBytes = (int)cfg('upload.max_mb', 5) * 1024 * 1024;
 $prefixes = ['นาย', 'นางสาว', 'นาง', 'พระ', 'สามเณร', 'อื่น ๆ'];
 
 $errors = [];
+$nameChanged = (bool)$app['name_changed'];
 $f = [
     'prefix' => $app['prefix'], 'first_name' => $app['first_name'], 'last_name' => $app['last_name'],
     'national_id' => dec_value($app['national_id_enc']), 'birth_date' => (string)$app['birth_date'],
@@ -35,6 +33,7 @@ if (is_post()) {
     foreach ($f as $k => $_) $f[$k] = post($k);
     $f['national_id'] = preg_replace('/\D/', '', $f['national_id']);
     $f['phone'] = preg_replace('/[^\d+\-\s]/', '', $f['phone']);
+    $nameChanged = !empty($_POST['name_changed']);
 
     // ---- ตรวจรูปแบบ (ทั้งบันทึกร่างและส่ง) ----
     if ($f['prefix'] !== '' && !in_array($f['prefix'], $prefixes, true)) $errors['prefix'] = 'ตัวเลือกไม่ถูกต้อง';
@@ -64,8 +63,10 @@ if (is_post()) {
             if ($f[$k] === '' && !isset($errors[$k])) $errors[$k] = "กรุณากรอก{$label}";
         }
         foreach ($docs as $key => $d) {
+            if (!doc_required($d, $f['prefix'], $nameChanged)) continue;
             if (empty($app[$d['col']]) && !isset($newFiles[$key]) && !isset($errors[$key])) $errors[$key] = 'กรุณาแนบ' . $d['label'];
         }
+        foreach (['chk1', 'chk2', 'chk3', 'chk4'] as $c) if (empty($_POST[$c])) { $errors['checklist'] = 'กรุณาตรวจสอบและติ๊กรายการ “ตรวจสอบก่อนยื่นสมัคร” ให้ครบทั้ง 4 ข้อ'; break; }
         if (empty($_POST['consent'])) $errors['consent'] = 'กรุณายอมรับนโยบายข้อมูลส่วนบุคคล';
         // กันเลขบัตรซ้ำกับผู้สมัครคนอื่น
         if ($f['national_id'] !== '' && !isset($errors['national_id'])) {
@@ -90,14 +91,14 @@ if (is_post()) {
     }
 
     if (!$errors) {
-        $set = array_merge($set, ['prefix=?', 'first_name=?', 'last_name=?', 'national_id_enc=?', 'national_id_hash=?', 'birth_date=?', 'phone=?', 'address=?', 'school=?', 'gpa=?', 'program_id=?', 'updated_at=?']);
+        $set = array_merge($set, ['prefix=?', 'first_name=?', 'last_name=?', 'national_id_enc=?', 'national_id_hash=?', 'birth_date=?', 'phone=?', 'address=?', 'school=?', 'gpa=?', 'program_id=?', 'name_changed=?', 'updated_at=?']);
         $par = array_merge($par, [
             $f['prefix'], $f['first_name'], $f['last_name'],
             $f['national_id'] !== '' ? enc_value($f['national_id']) : null,
             $f['national_id'] !== '' ? hash_value($f['national_id']) : null,
             $f['birth_date'] ?: null, $f['phone'], $f['address'], $f['school'],
             $f['gpa'] !== '' ? number_format((float)$f['gpa'], 2, '.', '') : null,
-            $f['program_id'] !== '' ? (int)$f['program_id'] : null, now(),
+            $f['program_id'] !== '' ? (int)$f['program_id'] : null, $nameChanged ? 1 : 0, now(),
         ]);
         if ($submit) {
             $set = array_merge($set, ['status=?', 'submitted_at=?', 'consent_at=?', 'applicant_note=NULL']);
@@ -130,7 +131,7 @@ require __DIR__ . '/partials/header.php';
 $err = fn($k) => field_err($errors, $k);
 $req = '<span class="text-[#B3261E]">*</span>';
 ?>
-<div class="max-w-3xl mx-auto px-4 py-8">
+<div class="max-w-5xl mx-auto px-4 py-8">
   <h2 class="text-2xl font-bold text-maroon">ใบสมัครเข้าศึกษา ปีการศึกษา ๒๕๗๐</h2>
   <p class="text-muted mb-4">บันทึกร่างไว้ก่อนได้ ยังไม่ต้องกรอกให้ครบ เมื่อพร้อมแล้วจึงกด “ส่งใบสมัคร”</p>
 
@@ -196,18 +197,59 @@ $req = '<span class="text-[#B3261E]">*</span>';
     </section>
 
     <section class="<?= CARD_CLS ?>">
-      <h3 class="text-lg font-bold text-maroon mb-1">3. แนบเอกสาร</h3>
-      <p class="text-sm text-muted mb-4">ไฟล์ละไม่เกิน <?= (int)cfg('upload.max_mb', 5) ?> MB · ตั้งชื่อไฟล์เป็นภาษาอังกฤษหรือตัวเลข · หากเคยแนบแล้ว ไม่ต้องแนบซ้ำ เว้นแต่ต้องการเปลี่ยนไฟล์</p>
-      <div class="space-y-4">
-        <?php foreach ($docs as $key => $d): $has = !empty($app[$d['col']]); ?>
-          <div>
-            <label class="font-semibold" for="<?= $key ?>"><?= e($d['label']) ?> <?= $req ?> <span class="text-sm font-normal text-muted">(<?= e($d['hint']) ?>)</span></label>
-            <input class="<?= INPUT_CLS ?>" type="file" id="<?= $key ?>" name="<?= $key ?>" accept="<?= e(implode(',', array_keys($d['mimes']))) ?>">
-            <?php if ($has): ?><p class="text-sm text-[#1E7A46] mt-1">✔ แนบแล้ว — <a class="underline" target="_blank" href="<?= e(href('file.php?a=' . $app['id'] . '&t=' . $key)) ?>">ดูไฟล์</a></p><?php endif; ?>
-            <?= $err($key) ?>
+      <div class="flex items-center gap-3 mb-1">
+        <div class="grid place-items-center w-11 h-11 rounded-xl text-white text-xl" style="background:#8B0057" aria-hidden="true">▤</div>
+        <div><h3 class="text-xl font-extrabold" style="color:#8B0057">3. เอกสารพื้นฐานที่ควรเตรียม</h3>
+          <p class="text-sm text-muted">จัดเตรียมเอกสารให้ครบถ้วน อ่านได้ชัดเจน และมีข้อมูลตรงกันทุกฉบับ · ไฟล์ละไม่เกิน <?= (int)cfg('upload.max_mb', 5) ?> MB · หากเคยแนบแล้ว ไม่ต้องแนบซ้ำ เว้นแต่ต้องการเปลี่ยนไฟล์</p></div>
+      </div>
+      <div class="grid md:grid-cols-2 gap-4 mt-4">
+        <?php foreach (application_docs() as $i => $d): $tone = doc_tone($i); $key = $d['key']; $has = $d['col'] && !empty($app[$d['col']]);
+              $reqNow = doc_required($d, $f['prefix'], $nameChanged); ?>
+          <div class="rounded-2xl border p-4" style="background:<?= $tone['bg'] ?>;border-color:<?= $tone['bd'] ?>" data-doc="<?= e($key) ?>">
+            <div class="flex gap-3">
+              <div class="shrink-0 grid place-items-center w-11 h-11 rounded-xl text-white font-extrabold" style="background:<?= $tone['badge'] ?>"><?= (int)$d['n'] ?></div>
+              <div class="min-w-0">
+                <div class="font-extrabold text-lg leading-snug" style="color:<?= $tone['title'] ?>"><?= e($d['label']) ?></div>
+                <div class="text-sm text-[#4a4046]"><?= e($d['desc']) ?></div>
+              </div>
+            </div>
+            <div class="mt-3 pl-14">
+              <?php if ($d['req'] === 'auto'): ?>
+                <p class="text-sm font-semibold" style="color:<?= $tone['title'] ?>">✔ ระบบสร้างให้อัตโนมัติเมื่อส่งใบสมัคร — พิมพ์/บันทึก PDF ได้ที่หน้า “สถานะการสมัครของฉัน”</p>
+              <?php else: ?>
+                <div class="text-xs font-bold mb-1">
+                  <?php if ($d['req'] === 'always'): ?><span class="text-[#B3261E]">จำเป็น</span>
+                  <?php else: ?><span class="doc-tag <?= $reqNow ? 'text-[#B3261E]' : 'text-muted' ?>" data-tag="<?= e($d['req']) ?>"><?= $reqNow ? 'จำเป็น' : 'ไม่บังคับ' ?></span> <span class="font-normal text-muted">(<?= e($d['tag']) ?>)</span><?php endif; ?>
+                  <span class="font-normal text-muted"> · <?= e($d['hint']) ?></span>
+                </div>
+                <?php if ($d['req'] === 'namechange'): ?>
+                  <label class="flex items-center gap-2 text-sm mb-2"><input type="checkbox" id="name_changed" name="name_changed" value="1" class="h-5 w-5" style="accent-color:<?= $tone['badge'] ?>" <?= $nameChanged ? 'checked' : '' ?>> ข้าพเจ้าเคยเปลี่ยนชื่อหรือนามสกุล</label>
+                <?php endif; ?>
+                <input class="<?= INPUT_CLS ?> bg-white" type="file" id="<?= e($key) ?>" name="<?= e($key) ?>" accept="<?= e(implode(',', array_keys($d['mimes']))) ?>" aria-label="<?= e($d['label']) ?>">
+                <?php if ($has): ?><p class="text-sm text-[#1E7A46] mt-1">✔ แนบแล้ว — <a class="underline" target="_blank" href="<?= e(href('file.php?a=' . $app['id'] . '&t=' . $key)) ?>">ดูไฟล์</a></p><?php endif; ?>
+                <?= $err($key) ?>
+              <?php endif; ?>
+            </div>
           </div>
         <?php endforeach; ?>
       </div>
+    </section>
+
+    <section class="<?= CARD_CLS ?>">
+      <div class="flex items-center gap-3 mb-1">
+        <div class="grid place-items-center w-11 h-11 rounded-xl text-white text-xl" style="background:#A67F1F" aria-hidden="true">✓</div>
+        <div><h3 class="text-xl font-extrabold" style="color:#A67F1F">ตรวจสอบก่อนยื่นสมัคร</h3><p class="text-sm text-muted">ตรวจรายการสำคัญอีกครั้งก่อนส่งใบสมัครให้เจ้าหน้าที่ (ติ๊กให้ครบทุกข้อเมื่อกด “ส่งใบสมัคร”)</p></div>
+      </div>
+      <div class="grid md:grid-cols-2 gap-3 mt-4">
+        <?php foreach (['chk1' => 'ชื่อ–นามสกุลและเลขประจำตัวประชาชนถูกต้องตรงกันทุกเอกสาร', 'chk2' => 'เลือกหลักสูตรและระดับการศึกษาตรงตามความประสงค์ของผู้สมัคร',
+                        'chk3' => 'เอกสารทุกฉบับอ่านได้ชัดเจน ไม่ขาด ไม่เบลอ และข้อมูลครบถ้วน', 'chk4' => 'หมายเลขโทรศัพท์และช่องทางติดต่อสามารถใช้งานได้จริง'] as $ck => $txt): $tone = doc_tone(array_search($ck, ['chk1', 'chk2', 'chk3', 'chk4'])); ?>
+          <label class="flex gap-3 items-start rounded-xl border p-3 cursor-pointer" style="background:<?= $tone['bg'] ?>;border-color:<?= $tone['bd'] ?>">
+            <input type="checkbox" name="<?= $ck ?>" value="1" class="mt-1 h-5 w-5 shrink-0" style="accent-color:<?= $tone['badge'] ?>" <?= !empty($_POST[$ck]) ? 'checked' : '' ?>>
+            <span class="font-semibold text-[#3a3036]"><?= e($txt) ?></span>
+          </label>
+        <?php endforeach; ?>
+      </div>
+      <?= $err('checklist') ?>
     </section>
 
     <section class="<?= CARD_CLS ?>">
@@ -224,4 +266,12 @@ $req = '<span class="text-[#B3261E]">*</span>';
     </section>
   </form>
 </div>
+<script>
+(function(){
+  function tag(kind,on){var t=document.querySelector('.doc-tag[data-tag="'+kind+'"]');if(!t)return;t.textContent=on?'จำเป็น':'ไม่บังคับ';t.className='doc-tag '+(on?'text-[#B3261E]':'text-muted')}
+  var p=document.getElementById('prefix'),n=document.getElementById('name_changed');
+  function sync(){tag('monk',p&&(p.value==='พระ'||p.value==='สามเณร'));tag('namechange',n&&n.checked)}
+  if(p)p.addEventListener('change',sync);if(n)n.addEventListener('change',sync);sync();
+})();
+</script>
 <?php require __DIR__ . '/partials/footer.php'; ?>

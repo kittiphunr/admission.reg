@@ -15,6 +15,7 @@ function schema_pending(): array
     if (!$tbl('reportins')) $todo[] = 'table:reportins';
     foreach (['seats', 'report_open', 'report_close', 'report_note'] as $c) if (!$has('programs', $c)) $todo[] = "programs.$c";
     if (!$has('programs', 'results_published_at')) $todo[] = 'programs.results_published_at';
+    foreach (['doc_housereg', 'doc_qualification', 'doc_monk', 'doc_namechange', 'name_changed'] as $c) if (!$has('applications', $c)) $todo[] = "applications.$c";
     foreach (['exam_session_id', 'exam_seat', 'exam_notified_at', 'result', 'result_score', 'result_rank', 'result_note', 'result_notified_at'] as $c) {
         if (!$has('applications', $c)) $todo[] = "applications.$c";
     }
@@ -58,6 +59,9 @@ function schema_migrate(): array
             case 'programs.report_close': $pdo->exec('ALTER TABLE programs ADD COLUMN report_close DATE NULL'); break;
             case 'programs.report_note': $pdo->exec('ALTER TABLE programs ADD COLUMN report_note TEXT NULL'); break;
             case 'programs.results_published_at': $pdo->exec('ALTER TABLE programs ADD COLUMN results_published_at DATETIME NULL'); break;
+            case 'applications.doc_housereg': case 'applications.doc_qualification': case 'applications.doc_monk': case 'applications.doc_namechange':
+                $pdo->exec('ALTER TABLE applications ADD COLUMN ' . substr($item, 13) . ' VARCHAR(190) NULL'); break;
+            case 'applications.name_changed': $pdo->exec('ALTER TABLE applications ADD COLUMN name_changed TINYINT(1) NOT NULL DEFAULT 0'); break;
             case 'applications.exam_session_id': $pdo->exec('ALTER TABLE applications ADD COLUMN exam_session_id INT UNSIGNED NULL, ADD INDEX (exam_session_id)'); break;
             case 'applications.exam_seat': $pdo->exec('ALTER TABLE applications ADD COLUMN exam_seat INT UNSIGNED NULL'); break;
             case 'applications.exam_notified_at': $pdo->exec('ALTER TABLE applications ADD COLUMN exam_notified_at DATETIME NULL'); break;
