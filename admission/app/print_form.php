@@ -12,8 +12,9 @@ declare(strict_types=1);
 /** ส่วนท้ายกระดาษ: ข้อความระบบ + QR Code ให้เจ้าหน้าที่สแกนตรวจสอบใบสมัคร (ทุกเอกสารพิมพ์มี QR) */
 function print_foot(array $app): string
 {
-    return '<div class="foot"><div>พิมพ์จากระบบรับสมัครนิสิตออนไลน์ · ' . e(url('')) . '<br>พิมพ์เมื่อ ' . e(thai_date(now(), true)) . '</div>'
-        . '<div class="qrbox"><div>สำหรับเจ้าหน้าที่: สแกนเพื่อตรวจสอบใบสมัคร<br><b>' . e($app['app_no']) . '</b></div>' . app_qr_tag($app, '16mm') . '</div></div>';
+    return '<div class="foot"><div class="ft">พิมพ์จากระบบรับสมัครนิสิตออนไลน์<br>' . e(url('')) . '<br>พิมพ์เมื่อ ' . e(thai_date(now(), true)) . '</div>'
+        . '<div class="bcbox">' . app_barcode_tag($app) . '<div class="bcn">' . e($app['app_no']) . '</div></div>'
+        . '<div class="qrbox"><div>สำหรับเจ้าหน้าที่:<br>สแกนเพื่อตรวจสอบใบสมัคร<br>(บาร์โค้ด / QR Code)</div>' . app_qr_tag($app, '16mm') . '</div></div>';
 }
 
 function doc_shell(string $title, string $fileBase, string $sheetInner, string $back, string $extraCss = ''): void
@@ -71,7 +72,11 @@ function doc_shell(string $title, string $fileBase, string $sheetInner, string $
   .staff .cols{display:flex;gap:6mm;margin-top:4mm;align-items:flex-end}
   .staff .cols>div{flex:1;text-align:left}.staff .cols>div:first-child{flex:1.5}
   .foot{position:absolute;left:14mm;right:14mm;bottom:5mm;display:flex;justify-content:space-between;align-items:flex-end;gap:4mm;font-size:8.5pt;line-height:1.45;color:#666;border-top:1px solid #ccc;padding-top:1.5mm}
-  .foot .qrbox{display:flex;align-items:center;gap:2.5mm;text-align:right;flex:none}
+  .foot .ft{font-size:7.5pt;line-height:1.4;min-width:0}
+  .foot .bcbox{text-align:center;flex:none;font-size:8pt;color:#111;line-height:1.1}
+  .foot .bcbox canvas.bc{display:block;margin:0 auto 0.6mm;background:#fff}
+  .foot .bcbox .bcn{font-weight:700;letter-spacing:.3pt}
+  .foot .qrbox{display:flex;align-items:center;gap:2.5mm;text-align:right;flex:none;font-size:7.5pt;line-height:1.4}
   .foot .qrbox b{color:#111;font-size:9pt}
   .foot canvas.qr{display:block;border:.6px solid #999;background:#fff}
   @media print{

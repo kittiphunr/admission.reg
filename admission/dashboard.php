@@ -84,7 +84,7 @@ if ($status !== 'rejected') foreach ($steps as [$k]) if (empty($doneMap[$k])) { 
       <?php $needQr = true; ?>
       <div class="mt-4 flex items-center gap-4 rounded-lg border border-line bg-cream p-3">
         <?= app_qr_tag($app, '104px', 'qr rounded bg-white') ?>
-        <div class="text-sm"><b class="text-maroon">QR Code ประจำใบสมัคร <?= e($app['app_no']) ?></b><br>เจ้าหน้าที่ใช้สแกนตรวจสอบใบสมัคร — พิมพ์อยู่ท้ายใบสมัคร บัตรประจำตัวผู้เข้าสอบ หลักฐานการชำระเงิน และแบบรายงานตัวทุกฉบับ<br><span class="text-muted">QR ไม่มีข้อมูลส่วนตัว เปิดดูได้เฉพาะเจ้าหน้าที่ที่ล็อกอิน</span></div>
+        <div class="text-sm"><b class="text-maroon">QR Code และบาร์โค้ดประจำใบสมัคร <?= e($app['app_no']) ?></b><div class="my-1.5"><?= app_barcode_tag($app, '190px', '36px', 'bc rounded bg-white border border-line') ?></div>เจ้าหน้าที่ใช้สแกนตรวจสอบใบสมัคร — พิมพ์อยู่ท้ายใบสมัคร บัตรประจำตัวผู้เข้าสอบ หลักฐานการชำระเงิน และแบบรายงานตัวทุกฉบับ<br><span class="text-muted">QR ไม่มีข้อมูลส่วนตัว เปิดดูได้เฉพาะเจ้าหน้าที่ที่ล็อกอิน</span></div>
       </div>
       <?php if ($status === 'revision'): ?>
         <?php $n = array_values(array_filter($history, fn($h) => $h['status'] === 'revision'))[0]['note'] ?? ''; ?>

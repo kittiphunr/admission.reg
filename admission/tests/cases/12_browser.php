@@ -28,6 +28,10 @@ return function (Suite $s) {
             $py = 'import cv2,sys;im=cv2.imread(sys.argv[1]);v,_,_=cv2.QRCodeDetector().detectAndDecode(im);print(v)';
             foreach (glob($qrDir . '/qr_*.png') as $png) { $expect = trim((string)file_get_contents(substr($png, 0, -4) . '.txt')); $got = trim((string)shell_exec('python3 -c ' . escapeshellarg($py) . ' ' . escapeshellarg($png) . ' 2>&1'));
                 $t->eq('สแกน QR ' . basename($png) . ' ได้ลิงก์ตรวจสอบตรงกับในระบบ', $expect, $got); }
+            exec('python3 -c "import zxingcpp" 2>&1', $o3, $rc3);   // ถอดรหัสบาร์โค้ดด้วย zxing-cpp (pip install zxing-cpp)
+            $pyb = 'import cv2,zxingcpp,sys;im=cv2.imread(sys.argv[1]);r=zxingcpp.read_barcodes(im);print(r[0].text if r and r[0].format.name=="Code128" else "")';
+            if ($rc3 === 0) foreach (glob($qrDir . '/bc_*.png') as $png) { $expect = trim((string)file_get_contents(substr($png, 0, -4) . '.txt')); $got = trim((string)shell_exec('python3 -c ' . escapeshellarg($pyb) . ' ' . escapeshellarg($png) . ' 2>&1'));
+                $t->eq('สแกนบาร์โค้ด ' . basename($png) . ' ได้เลขที่ใบสมัครตรงกับในระบบ', $expect, $got); }
             $t->ok('ถอดรหัส QR ได้อย่างน้อย 4 ภาพ', count(glob($qrDir . '/qr_*.png')) >= 4);
         }
     });

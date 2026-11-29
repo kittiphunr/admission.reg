@@ -435,10 +435,15 @@ function app_qr_tag(array $app, string $size = '18mm', string $class = 'qr'): st
 {
     return '<canvas class="' . e($class) . '" data-qr="' . e(app_qr_url($app)) . '" data-app-no="' . e($app['app_no']) . '" width="2" height="2" style="width:' . e($size) . ';height:' . e($size) . ';image-rendering:pixelated" role="img" aria-label="QR Code ตรวจสอบใบสมัคร ' . e($app['app_no']) . '"></canvas>';
 }
+/** บาร์โค้ด Code 128 ของเลขที่ใบสมัคร (สำหรับเครื่องสแกนบาร์โค้ดของเจ้าหน้าที่) — วาดโดย assets/js/barcode-render.js */
+function app_barcode_tag(array $app, string $w = '48mm', string $h = '9mm', string $class = 'bc'): string
+{
+    return '<canvas class="' . e($class) . '" data-barcode="' . e($app['app_no']) . '" data-app-no="' . e($app['app_no']) . '" width="2" height="2" style="width:' . e($w) . ';height:' . e($h) . '" role="img" aria-label="บาร์โค้ดเลขที่ใบสมัคร ' . e($app['app_no']) . '"></canvas>';
+}
 /** สคริปต์ที่หน้าที่มี QR ต้องโหลด */
 function qr_scripts(): string
 {
-    return '<script src="' . e(href('assets/vendor/qrcode/qrcode.js')) . '"></script><script src="' . e(href('assets/js/qr-render.js')) . '"></script>';
+    return '<script src="' . e(href('assets/vendor/qrcode/qrcode.js')) . '"></script><script src="' . e(href('assets/js/qr-render.js')) . '"></script><script src="' . e(href('assets/js/barcode-render.js')) . '"></script>';
 }
 /** @font-face ของ Sarabun (ฝังในเว็บ ไม่ต้องพึ่ง Google Fonts) — Sarabun (Cadson Demak) SIL OFL 1.1 */
 function font_face_css(?string $dir = null): string

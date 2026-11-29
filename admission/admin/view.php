@@ -44,7 +44,7 @@ $row = fn($k, $v) => '<dt class="text-muted">' . e($k) . '</dt><dd class="font-s
   <a href="<?= e(href('admin/index.php')) ?>" class="text-maroon underline"><?= icon('arrow-left') ?> กลับรายการ</a>
   <div class="flex flex-wrap items-center gap-3">
     <h2 class="text-2xl font-bold text-maroon"><?= e($app['app_no']) ?></h2><?= status_badge($app['status']) ?>
-    <?php $needQr = true; ?><span class="ml-auto"><?= app_qr_tag($app, '72px', 'qr rounded border border-line') ?></span>
+    <?php $needQr = true; ?><span class="ml-auto flex items-center gap-3"><?= app_barcode_tag($app, '150px', '30px', 'bc rounded border border-line') ?><?= app_qr_tag($app, '72px', 'qr rounded border border-line') ?></span>
   </div>
 
   <div class="grid md:grid-cols-2 gap-5">
