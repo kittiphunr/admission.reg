@@ -64,5 +64,11 @@ return [
         'reply_to'   => 'admission@example.com',
     ],
 
-    'contact' => [ 'phone' => '0-5451-xxxx', 'email' => 'admission@example.com', 'office' => 'งานรับสมัครนิสิต มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย วิทยาเขตแพร่' ],
+    'contact' => [
+        'office'  => 'กลุ่มงานทะเบียนและวัดผล มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย วิทยาเขตแพร่',
+        'office_en' => 'Registrar and Assessment Group',
+        'address' => '111 หมู่ที่ 5 บ้านหนองห้า ถนนยันตรกิจโกศล ตำบลแม่คำมี อำเภอเมืองแพร่ จังหวัดแพร่ 54000',
+        'phone'   => '054-646585',
+        'email'   => 'sarabanphrae@mcu.ac.th',
+    ],
 ];

@@ -1,8 +1,9 @@
 </main>
 <footer class="bg-maroon-dk text-[#E9D9DB] text-sm mt-10 py-7">
   <div class="max-w-6xl mx-auto px-4 space-y-1">
-    <p><b><?= e(cfg('contact.office')) ?></b></p>
-    <p>โทร. <?= e(cfg('contact.phone')) ?> · อีเมล <?= e(cfg('contact.email')) ?></p>
+    <p><b><?= e(cfg('contact.office')) ?></b><?php if (cfg('contact.office_en')): ?> <span class="opacity-80">· <?= e(cfg('contact.office_en')) ?></span><?php endif; ?></p>
+    <?php if (cfg('contact.address')): ?><p><?= icon('map-pin') ?> <?= e(cfg('contact.address')) ?></p><?php endif; ?>
+    <p><?= icon('phone') ?> โทร. <?= e(cfg('contact.phone')) ?> · <?= icon('mail') ?> <?= e(cfg('contact.email')) ?></p>
     <p class="opacity-80">ข้อมูลส่วนบุคคลของท่านได้รับการคุ้มครองตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. ๒๕๖๒</p>
   </div>
 </footer>
