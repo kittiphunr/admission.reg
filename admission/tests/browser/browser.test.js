@@ -39,6 +39,34 @@ const A4_PX = 1122.5;
   const mob = await newCtx({ viewport: { width: 390, height: 800 } });
   for (const path of ['/index.php', '/login.php', '/register.php', '/schedule.php', '/results.php']) { await mob.goto(cfg.base + path, { waitUntil: 'networkidle' }); rec('มือถือ 390px ไม่มีแถบเลื่อนแนวนอน: ' + path, await mob.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2)); }
 
+  // ---- A2. มาสคอต + หน้าค่าใช้จ่าย ----
+  const mp = await newCtx({ viewport: { width: 1100, height: 900 } }); await mp.goto(cfg.base + '/index.php', { waitUntil: 'networkidle' }); await mp.waitForTimeout(500);
+  rec('มาสคอต: แสดงที่มุมจอ (ปุ่ม + สไปรต์)', await mp.evaluate(() => { const h = document.getElementById('mascot-host'), b = h && h.querySelector('button'); return !!b && !h.hidden && b.getBoundingClientRect().width >= 50 && getComputedStyle(h).position === 'fixed'; }));
+  rec('มาสคอต: ภาพสไปรต์โหลดได้จริง (จิ้งจอกเป็นค่าเริ่มต้น)', await mp.evaluate(() => new Promise(res => { const u = document.querySelector('#mascot-host span span').style.backgroundImage.match(/url\("(.+)"\)/)[1]; const i = new Image(); i.onload = () => res(i.naturalWidth > 100 && u.includes('fox-directions')); i.onerror = () => res(false); i.src = u; })));
+  const pos = () => mp.evaluate(() => document.querySelector('#mascot-host span span').style.backgroundPosition);
+  await mp.mouse.move(5, 5); await mp.waitForTimeout(150); const p1 = await pos(); await mp.mouse.move(1090, 890); await mp.waitForTimeout(150); const p2 = await pos();
+  rec('มาสคอต: หันหน้าตามเมาส์ (ตำแหน่งสไปรต์เปลี่ยนตามทิศ)', p1 !== p2 && p1 !== '50% 50%', `${p1} → ${p2}`);
+  await mp.click('#mascot-host button'); await mp.waitForTimeout(180); rec('มาสคอต: สะกิดแล้วแสดงอารมณ์ (ชั้น reactions โผล่)', await mp.evaluate(() => document.querySelectorAll('#mascot-host span span')[1].style.opacity === '1'));
+  await mp.waitForTimeout(1500); rec('มาสคอต: กลับมาหันหน้าตามเมาส์หลังอารมณ์จบ', await mp.evaluate(() => document.querySelectorAll('#mascot-host span span')[1].style.opacity === '0'));
+  await mp.selectOption('#mascotSelect', 'panda'); await mp.waitForTimeout(300); rec('มาสคอต: เปลี่ยนเป็นแพนด้าได้', await mp.evaluate(() => document.querySelector('#mascot-host span span').style.backgroundImage.includes('panda-directions')));
+  if (cfg.shotDir) { await mp.evaluate(() => window.Mascot.react('heart', 4000)); await mp.waitForTimeout(250); await mp.screenshot({ path: `${cfg.shotDir}/mascot.png`, clip: { x: 700, y: 560, width: 400, height: 340 } }); }
+  await mp.reload({ waitUntil: 'networkidle' }); rec('มาสคอต: จำตัวที่เลือกไว้หลังโหลดหน้าใหม่', (await mp.inputValue('#mascotSelect')) === 'panda');
+  await mp.selectOption('#mascotSelect', 'off'); rec('มาสคอต: เลือก “ปิด” แล้วซ่อน', await mp.evaluate(() => document.getElementById('mascot-host').hidden && !document.querySelector('#mascot-host button')));
+  await mp.reload({ waitUntil: 'networkidle' }); rec('มาสคอต: ปิดแล้วยังปิดอยู่หลังโหลดใหม่', await mp.evaluate(() => document.getElementById('mascot-host').hidden));
+  const rm = await newCtx(); await rm.emulateMedia({ reducedMotion: 'reduce' }); await rm.goto(cfg.base + '/index.php', { waitUntil: 'networkidle' }); rec('ลดการเคลื่อนไหว: เนื้อหาแสดงครบทันที (ไม่ซ่อนด้วยเอฟเฟกต์)', await rm.evaluate(() => [...document.querySelectorAll('[data-anim]')].every(e => getComputedStyle(e).opacity === '1')));
+  await mp.goto(cfg.base + '/fees.php', { waitUntil: 'networkidle' }); await mp.waitForTimeout(3300);
+  rec('หน้าค่าใช้จ่าย: ตาราง 4 กลุ่มและตัวเลขสำคัญ', await mp.evaluate(() => document.querySelectorAll('table').length === 4 && ['33,000 / 44,000', '222,000', '52,500', '54,000'].every(t => document.body.innerText.includes(t))));
+  if (cfg.shotDir) await mp.screenshot({ path: `${cfg.shotDir}/fees.png`, fullPage: true });
+  const fm = await newCtx({ viewport: { width: 390, height: 800 } }); await fm.goto(cfg.base + '/fees.php', { waitUntil: 'networkidle' }); await fm.waitForTimeout(3300);
+  rec('มือถือ: หน้าค่าใช้จ่ายไม่เกิดแถบเลื่อนแนวนอนของหน้า (ตารางเลื่อนในกรอบของมันเอง)', await fm.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2 && document.querySelector('.overflow-x-auto').scrollWidth > document.querySelector('.overflow-x-auto').clientWidth));
+  rec('มือถือ: มาสคอตตัวเล็กลงและไม่บังเนื้อหาทั้งหน้า', await fm.evaluate(() => { const b = document.querySelector('#mascot-host button').getBoundingClientRect(); return b.width <= 60 && b.right <= window.innerWidth; }));
+  const fp = await newCtx(); await login(fp, cfg.draft.email, cfg.draft.pass); await fp.goto(cfg.base + '/apply.php', { waitUntil: 'networkidle' }); await killSwal(fp);
+  rec('ฟอร์มสมัคร: กล่องค่าใช้จ่ายซ่อนอยู่ก่อนเลือกสาขา', await fp.evaluate(() => document.getElementById('feeBox').hidden));
+  await fp.selectOption('#program_id', '4'); rec('ฟอร์มสมัคร: เลือกรัฐศาสตร์ → แสดงค่าใช้จ่าย 3 รายการ (ปกติ + เสาร์–อาทิตย์)', await fp.evaluate(() => { const b = document.getElementById('feeBox'); const u = b.querySelector('[data-fee-for="4"]'); return !b.hidden && !u.hidden && u.querySelectorAll('li').length === 3 && b.innerText.includes('33,000'); }));
+  if (cfg.shotDir) { await fp.evaluate(() => document.getElementById('feeBox').scrollIntoView({ block: 'center' })); await fp.waitForTimeout(300); await fp.screenshot({ path: `${cfg.shotDir}/feebox.png` }); }
+  await fp.selectOption('#program_id', '8'); rec('ฟอร์มสมัคร: เลือกปริญญาเอก → แสดงค่าดุษฎีนิพนธ์ และซ่อนของสาขาเดิม', await fp.evaluate(() => { const b = document.getElementById('feeBox'); return b.innerText.includes('ค่าดุษฎีนิพนธ์ 54,000') && b.querySelector('[data-fee-for="4"]').hidden; }));
+  await fp.selectOption('#program_id', ''); rec('ฟอร์มสมัคร: ไม่เลือกสาขา → ซ่อนกล่อง', await fp.evaluate(() => document.getElementById('feeBox').hidden));
+
   // ---- B. ฟอร์มสมัคร (ผู้สมัครร่าง) ----
   const d = await newCtx(); await login(d, cfg.draft.email, cfg.draft.pass); await d.goto(cfg.base + '/apply.php', { waitUntil: 'networkidle' }); await killSwal(d);
   rec('ฟอร์มสมัคร: การ์ดเอกสาร 8 ใบ', (await d.locator('[data-doc]').count()) === 8);

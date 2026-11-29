@@ -277,6 +277,13 @@ $req = '<span class="text-[#B3261E]">*</span>';
             <option value="<?= (int)$p['id'] ?>" <?= $f['program_id'] === (string)$p['id'] ? 'selected' : '' ?>><?= e($p['level'] . ' · ' . $p['name'] . ' (' . $p['faculty'] . ')') ?></option>
           <?php endforeach; ?>
         </select><?= $err('program_id') ?></div>
+      <div id="feeBox" class="mt-3 rounded-xl border border-line bg-cream p-4 text-sm" hidden>
+        <b class="text-maroon"><?= icon('credit-card') ?> ค่าใช้จ่ายโดยประมาณของสาขานี้ (ค่าธรรมเนียมการศึกษา ปีการศึกษา ๒๕๗๐)</b>
+        <?php foreach ($programs as $p): $fl = fee_summary_lines($p); if (!$fl) continue; ?>
+          <ul class="list-disc ml-5 mt-1 space-y-0.5" data-fee-for="<?= (int)$p['id'] ?>" hidden><?php foreach ($fl as $l): ?><li><?= e($l) ?></li><?php endforeach; ?></ul>
+        <?php endforeach; ?>
+        <p class="text-muted mt-2">ไม่รวมค่าสมัครสอบและค่าแรกเข้า · <a class="underline text-maroon" target="_blank" href="<?= e(href('fees.php')) ?>">ดูตารางค่าธรรมเนียมทั้งหมด</a></p>
+      </div>
     </section>
 
     <section class="<?= CARD_CLS ?>">
@@ -353,6 +360,9 @@ $req = '<span class="text-[#B3261E]">*</span>';
 (function(){
   function tag(kind,on){var t=document.querySelector('.doc-tag[data-tag="'+kind+'"]');if(!t)return;t.textContent=on?'จำเป็น':'ไม่บังคับ';t.className='doc-tag '+(on?'text-[#B3261E]':'text-muted')}
   var p=document.getElementById('prefix'),n=document.getElementById('name_changed');
+  var pg=document.getElementById('program_id'),fb=document.getElementById('feeBox');
+  function fee(){if(!pg||!fb)return;var any=false;fb.querySelectorAll('[data-fee-for]').forEach(function(u){var on=u.getAttribute('data-fee-for')===pg.value;u.hidden=!on;if(on)any=true});fb.hidden=!any}
+  if(pg){pg.addEventListener('change',fee);fee()}
   var mb=document.getElementById('monkBox');
   function sync(){var m=p&&(p.value==='พระ'||p.value==='สามเณร');tag('monk',m);tag('namechange',n&&n.checked);if(mb)mb.hidden=!m}
   if(p)p.addEventListener('change',sync);if(n)n.addEventListener('change',sync);sync();

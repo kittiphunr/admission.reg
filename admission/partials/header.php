@@ -39,6 +39,11 @@ tailwind.config = { theme: { extend: {
     <button type="button" data-fs="16" class="px-2 rounded hover:bg-white/20" aria-label="ขนาดปกติ">A</button>
     <button type="button" data-fs="19" class="px-2 rounded hover:bg-white/20 text-lg" aria-label="ขนาดใหญ่">A</button>
     <button type="button" data-fs="22" class="px-2 rounded hover:bg-white/20 text-xl" aria-label="ขนาดใหญ่พิเศษ">A</button>
+    <?php if (!$isAdminArea): ?><span class="opacity-40">|</span>
+      <label class="flex items-center gap-1">มาสคอต
+        <select id="mascotSelect" class="rounded border border-white/40 bg-maroon-dk px-1 py-0.5 text-white" aria-label="เลือกมาสคอตประจำเว็บไซต์">
+          <option value="off">ปิด</option><option value="fox">จิ้งจอก</option><option value="cat">แมว</option><option value="otter">นากน้ำ</option><option value="panda">แพนด้า</option><option value="penguin">เพนกวิน</option><option value="bunny">กระต่าย</option>
+        </select></label><?php endif; ?>
     <span class="opacity-40">|</span>
     <?php if ($isAdminArea && current_admin()): ?>
       <span>เจ้าหน้าที่: <?= e(current_admin()['name']) ?></span>
@@ -77,6 +82,7 @@ tailwind.config = { theme: { extend: {
       <?php endif; ?>
     <?php else: ?>
       <?= $navItem('index.php', 'หน้าหลัก') ?>
+      <?= $navItem('fees.php', 'ค่าใช้จ่าย') ?>
       <?= $navItem('schedule.php', 'กำหนดการสอบ') ?>
       <?= $navItem('results.php', 'ประกาศผล') ?>
       <?php if ($u): ?>

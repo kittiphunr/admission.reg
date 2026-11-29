@@ -7,6 +7,10 @@
     <p class="opacity-80">ข้อมูลส่วนบุคคลของท่านได้รับการคุ้มครองตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. ๒๕๖๒</p>
   </div>
 </footer>
+<?php if (empty($isAdminArea)): ?>
+<div id="mascot-host" class="print:hidden" style="position:fixed;right:12px;bottom:10px;z-index:40" hidden></div>
+<script src="<?= e(href('assets/js/mascot.js')) ?>" data-dir="<?= e(href('assets/mascots/')) ?>"></script>
+<?php endif; ?>
 <?php if (!empty($needQr)) echo qr_scripts(), "\n"; ?>
 <script src="<?= e(href('assets/vendor/animejs/anime.umd.min.js')) ?>" defer></script>
 <script src="<?= e(href('assets/js/motion.js')) ?>" defer></script>
@@ -24,6 +28,7 @@
     if(c){
       e.preventDefault();
       var form=c.form;
+      if(window.Mascot)Mascot.react('surprised',1200);
       Swal.fire({title:c.dataset.confirm,text:c.dataset.confirmText||'',icon:c.dataset.confirmIcon||'question',showCancelButton:true,
         confirmButtonColor:NAVY,cancelButtonColor:'#8a7f82',confirmButtonText:c.dataset.confirmYes||'ยืนยัน',cancelButtonText:'ยกเลิก',reverseButtons:true
       }).then(function(r){ if(r.isConfirmed){ form.requestSubmit ? form.requestSubmit(c.dataset.noSubmitter?undefined:c) : form.submit(); } });
@@ -38,6 +43,7 @@
   var flashes=<?= json_encode(pull_flash(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
   (function next(i){
     if(i>=flashes.length)return; var f=flashes[i];
+    if(window.Mascot)Mascot.react({success:'heart',error:'surprised',warning:'bashful'}[f.type]||'sparkle',2600);
     Swal.fire({icon:f.type,title:f.title||({success:'สำเร็จ',error:'เกิดข้อผิดพลาด',warning:'โปรดทราบ',info:'แจ้งให้ทราบ'}[f.type]||''),text:f.msg,confirmButtonColor:NAVY,confirmButtonText:'ตกลง'}).then(function(){next(i+1)});
   })(0);
 })();

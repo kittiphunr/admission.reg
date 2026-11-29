@@ -11,6 +11,7 @@
 | Code 128 (เขียนเอง ตาม ISO/IEC 15417) | บาร์โค้ดเลขที่ใบสมัครสำหรับเครื่องสแกนบาร์โค้ดของเจ้าหน้าที่ | โค้ดของโครงการนี้ | `assets/js/barcode-render.js` |
 | [flag-icons](https://github.com/yammadev/flag-icons) 3.0.0 (Yefferson) | ธงชาติในช่องเลือกประเทศของเบอร์โทร (เฉพาะ 19 ประเทศ) | MIT | `assets/vendor/flag-icons/` |
 | [thai-province-data](https://github.com/kongvut/thai-province-data) (kongvut, ข้อมูล ณ 2025-09-20) | จังหวัด/อำเภอ/ตำบล/รหัสไปรษณีย์ ในช่องที่อยู่ | MIT | `assets/data/th-address.json` |
+| [page-mascot](https://github.com/nilbuild/page-mascot) (Kamran Ahmed) ผ่านการพอร์ตของ Formsmith | มาสคอตมุมจอ (จิ้งจอก แมว นากน้ำ แพนด้า เพนกวิน กระต่าย) หันหน้าตามเมาส์ กะพริบ และแสดงอารมณ์ตามเหตุการณ์ | MIT | `assets/mascots/` (สไปรต์ 3×3 + LICENSE), `assets/js/mascot.js` |
 | [PDF.js](https://mozilla.github.io/pdf.js/) 4.10.38 (Mozilla) | ดูตัวอย่างเอกสารแนบ (PDF) ในหน้าตรวจใบสมัครของเจ้าหน้าที่ | Apache 2.0 | `assets/vendor/pdfjs/` (เฉพาะ `pdf.min.js`, `pdf.worker.min.js`) |
 | [Anime.js](https://animejs.com/) 4.5.0 (Julian Garnier) | เอฟเฟกต์เลื่อนเข้าจอแบบนุ่ม (ปิดเองเมื่อผู้ใช้ตั้ง “ลดการเคลื่อนไหว”) | MIT | `assets/vendor/animejs/` |
 | [SweetAlert2](https://sweetalert2.github.io/) 11.26.25 | กล่องแจ้งเตือน/ยืนยัน | MIT | `assets/vendor/sweetalert2/` |
