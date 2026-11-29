@@ -26,6 +26,19 @@ function pf_name_en(array $app): string
     $n = trim(trim((string)($app['name_en_first'] ?? '')) . ' ' . trim((string)($app['name_en_last'] ?? '')));
     return $n !== '' && $n !== trim(preg_replace('/^[A-Za-z.]+\s+/', '', pf_name($app))) && $n !== pf_name($app) ? $n : '';
 }
+/** ช่องข้อมูลของใบสมัคร: ป้ายกว้างคงที่ + ค่าที่ขีดเส้นประเต็มคอลัมน์ → ทุกแถวชิดแนวเดียวกัน (2 คอลัมน์; full = กินเต็มแถว) */
+function pf_fld(string $label, $value, bool $full = false): string
+{
+    $has = $value !== null && trim((string)$value) !== '';
+    return '<div class="fld' . ($full ? ' full' : '') . '"><span class="lbl">' . e($label) . '</span><span class="val' . ($has ? '' : ' blank') . '">' . ($has ? e($value) : '&nbsp;') . '</span></div>';
+}
+/** กริดข้อมูล 2 คอลัมน์: $items = [[ป้าย, ค่า, full?], ...] (รายการ full ควรอยู่ต้นแถวคู่) */
+function pf_grid(array $items): string
+{
+    $h = '<div class="g2">';
+    foreach ($items as $i) if ($i !== null) $h .= pf_fld((string)$i[0], $i[1] ?? '', !empty($i[2]));
+    return $h . '</div>';
+}
 function pf_gender(string $g): string
 {
     $m = ['ชาย' => 'Male', 'หญิง' => 'Female', 'Male' => 'ชาย', 'Female' => 'หญิง'];
@@ -77,6 +90,11 @@ function doc_shell(string $title, string $fileBase, string $sheetInner, string $
   .meta{display:flex;justify-content:space-between;margin:3mm 0 1mm;position:relative}
   .no{font-size:13pt;font-weight:700;color:var(--pk-dk)}
   h2{font-size:13pt;margin:2.8mm 0 1.2mm;padding:.6mm 3mm;background:var(--pk);color:#fff;border-radius:2px;position:relative}
+  .g2{display:grid;grid-template-columns:1fr 1fr;column-gap:8mm;row-gap:.7mm;margin:1.2mm 0;position:relative}
+  .fld{display:flex;align-items:flex-start;min-width:0}
+  .fld.full{grid-column:1/-1}
+  .fld .lbl{flex:none;width:34mm;margin:0;padding-right:2mm;color:#444;white-space:nowrap}
+  .fld .val{flex:1;min-width:0;border-bottom:1px dotted #555;font-weight:600;padding:0 1.5mm;min-height:1.25em;overflow-wrap:anywhere}
   .row{display:flex;gap:6mm;margin:1.5mm 0;position:relative}
   .row>div{flex:1;white-space:nowrap}
   .row>div.w{white-space:normal}
@@ -133,6 +151,15 @@ function doc_shell(string $title, string $fileBase, string $sheetInner, string $
   // ย่อหน้าจอให้พอดีกับมือถือ (ไม่กระทบการพิมพ์/บันทึกไฟล์)
   function fit(){var w=sheet.offsetWidth+16,s=Math.min(1,window.innerWidth/w);stage.style.zoom=s}
   fit();addEventListener('resize',fit);
+  // ข้อมูลยาวจนล้นกระดาษ: ย่อตัวอักษรเนื้อหาทีละน้อยจนพอดีก่อนส่วนท้าย (ไม่ย่อต่ำกว่า ~8pt) — ใช้ทั้งหน้าจอ พิมพ์ PDF และ PNG
+  function shrink(){
+    var foot=sheet.querySelector('.foot'); if(!foot)return;
+    var px=parseFloat(getComputedStyle(sheet).fontSize),min=11,room=function(){
+      var last=0;[].forEach.call(sheet.children,function(c){if(c===foot||c.classList.contains('wm'))return;last=Math.max(last,c.offsetTop+c.offsetHeight)});
+      return foot.offsetTop-6-last};
+    for(var i=0;i<60&&room()<0&&px>min;i++){px-=0.2;sheet.style.fontSize=px+'px'}
+  }
+  (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(shrink);addEventListener('load',shrink);
 
   function busy(t){Swal.fire({title:t,allowOutsideClick:false,didOpen:function(){Swal.showLoading()}})}
   function fail(e){console.error(e);Swal.fire({icon:'error',title:L.fail,text:L.fail_txt,confirmButtonColor:'#B0006A'})}
@@ -202,35 +229,38 @@ function render_print_page(array $app, string $back): void
   </div>
 
   <h2><?= e(t('๑. ข้อมูลผู้สมัคร', '1. Applicant information')) ?></h2>
-  <div class="row"><div class="w"><span class="lbl"><?= e(t('ชื่อ-นามสกุล', 'Full name')) ?></span><?= $v($name, 30) ?> <?php if (!is_en() || $nameEn !== ''): ?><span class="lbl"><?= e(t('(อังกฤษ)', '(English)')) ?></span><?= $v(trim(($app['name_en_first'] ?? '') . ' ' . ($app['name_en_last'] ?? '')), 20) ?><?php endif; ?></div></div>
-  <?php if (in_array($app['prefix'], ['พระ', 'สามเณร'], true)): ?>
-  <div class="row"><div><span class="lbl"><?= e(t('ฉายา', 'Dharma name')) ?></span><?= $v($app['monk_name'] ?? '', 8) ?></div><div><span class="lbl"><?= e(t('วัด', 'Temple')) ?></span><?= $v($app['monk_temple'] ?? '', 10) ?></div><div style="flex:.5"><span class="lbl"><?= e(t('พรรษา', 'Vassa')) ?></span><?= $v($app['monk_vassa'] ?? '', 3) ?></div></div>
-  <div class="row"><div><span class="lbl"><?= e(t('ชื่อเดิมก่อนบวช', 'Lay name')) ?></span><?= $v(trim(($app['lay_first_name'] ?? '') . ' ' . ($app['lay_last_name'] ?? '')), 12) ?></div><div style="flex:.8"><span class="lbl"><?= e(t('บรรพชา/อุปสมบท', 'Ordained')) ?></span><?= $v(!empty($app['monk_ordain_date']) ? thai_date($app['monk_ordain_date']) : '', 8) ?></div></div>
-  <div class="row"><div><span class="lbl"><?= e(t('พระอุปัชฌาย์', 'Preceptor')) ?></span><?= $v($app['monk_preceptor'] ?? '', 16) ?></div></div>
-  <div class="addr"><span class="lbl"><?= e(t('วัดที่จำพรรษา', 'Temple address')) ?></span><?= $v(trim(($app['monk_temple_addr'] ?? '') . ' ' . ($app['monk_temple_province'] ?? '')), 30) ?></div>
-  <?php $mx = array_filter([option_label('naktham', (string)($app['naktham'] ?? '')), option_label('parian', (string)($app['parian'] ?? '')), option_label('nikaya', (string)($app['nikaya'] ?? ''))], fn($x) => $x !== ''); if ($mx): ?><div class="addr"><span class="lbl"><?= e(t('วุฒิทางธรรม/นิกาย', 'Dhamma / Pali level, Nikaya')) ?></span><?= $v(implode(' · ', $mx), 10) ?></div><?php endif; ?>
-  <?php endif; ?>
-  <div class="row"><div><span class="lbl"><?= e(t('เลขบัตรประชาชน', 'National ID No.')) ?></span><?= $v($nidFmt, 6) ?></div>
-    <div><span class="lbl"><?= e(t('วัน/เดือน/ปีเกิด', 'Date of birth')) ?></span><?= $v(thai_date($app['birth_date']), 6) ?><?= $age !== null ? ' <span class="lbl">' . e(t('อายุ', 'Age')) . '</span>' . $v($age . t(' ปี', ' yrs'), 2) : '' ?></div></div>
-  <div class="row"><div><span class="lbl"><?= e(t('เพศ', 'Gender')) ?></span><?= $v(pf_gender((string)($app['gender'] ?? '')), 4) ?> <span class="lbl"><?= e(t('สัญชาติ', 'Nationality')) ?></span><?= $v($app['nationality'] ?? '', 4) ?></div>
-    <div><span class="lbl"><?= e(t('เชื้อชาติ', 'Ethnicity')) ?></span><?= $v($app['ethnicity'] ?? '', 4) ?> <span class="lbl"><?= e(t('ศาสนา', 'Religion')) ?></span><?= $v($app['religion'] ?? '', 4) ?></div></div>
-  <div class="row"><div style="flex:.6"><span class="lbl"><?= e(t('กรุ๊ปเลือด', 'Blood group')) ?></span><?= $v(option_label('blood', (string)($app['blood_type'] ?? '')), 3) ?></div>
-    <div><span class="lbl"><?= e(t('โรคประจำตัว', 'Chronic illness')) ?></span><?= $v($app['chronic_disease'] ?? '', 14) ?></div></div>
-  <div class="row"><div><span class="lbl"><?= e(t('โทรศัพท์มือถือ', 'Mobile phone')) ?></span><?= $v($app['phone'], 10) ?></div>
-    <div><span class="lbl"><?= e(t('อีเมล', 'E-mail')) ?></span><?= $v($app['email'], 10) ?><?= !empty($app['line_id']) ? ' <span class="lbl">LINE</span>' . $v($app['line_id'], 4) : '' ?></div></div>
-  <div class="addr"><span class="lbl"><?= e(t('ที่อยู่ตามทะเบียนบ้าน', 'Registered address')) ?></span><?= $v(address_compose(['line' => $app['reg_line'] ?? '', 'province' => $app['reg_province'] ?? '', 'district' => $app['reg_district'] ?? '', 'subdistrict' => $app['reg_subdistrict'] ?? '', 'zip' => $app['reg_zip'] ?? '']), 40) ?></div>
-  <div class="addr"><span class="lbl"><?= e(t('ที่อยู่ปัจจุบัน', 'Current address')) ?></span><?= $v($app['address'], 50) ?></div>
-  <div class="row"><div><span class="lbl"><?= e(t('บิดา', 'Father')) ?></span><?= $v($app['father_name'] ?? '', 14) ?></div><div><span class="lbl"><?= e(t('มารดา', 'Mother')) ?></span><?= $v($app['mother_name'] ?? '', 14) ?></div></div>
-  <div class="row"><div><span class="lbl"><?= e(t('ผู้ติดต่อ/ผู้ปกครอง', 'Contact person / guardian')) ?></span><?= $v($app['contact_name'] ?? '', 12) ?></div><div style="flex:.55"><span class="lbl"><?= e(t('ความสัมพันธ์', 'Relationship')) ?></span><?= $v($app['contact_relation'] ?? '', 6) ?></div></div>
-  <div class="row"><div><span class="lbl"><?= e(t('โทรศัพท์ผู้ติดต่อ', 'Contact phone')) ?></span><?= $v($cPhone, 10) ?></div><div><span class="lbl"><?= e(t('อีเมลผู้ติดต่อ', 'Contact e-mail')) ?></span><?= $v($app['contact_email'] ?? '', 10) ?></div></div>
+  <?php $isMonkTh = in_array($app['prefix'], ['พระ', 'สามเณร'], true);
+        $mx = array_filter([option_label('naktham', (string)($app['naktham'] ?? '')), option_label('parian', (string)($app['parian'] ?? '')), option_label('nikaya', (string)($app['nikaya'] ?? ''))], fn($x) => $x !== '');
+        $showEn = !is_en() || $nameEn !== '';
+        echo pf_grid(array_merge(
+            [[t('ชื่อ-นามสกุล', 'Full name'), $name, !$showEn]],
+            $showEn ? [[t('ชื่อ-สกุล (อังกฤษ)', 'Name (English)'), trim(($app['name_en_first'] ?? '') . ' ' . ($app['name_en_last'] ?? ''))]] : [],
+            $isMonkTh ? [
+                [t('ฉายา', 'Dharma name'), $app['monk_name'] ?? ''], [t('วัดที่สังกัด', 'Temple'), $app['monk_temple'] ?? ''],
+                [t('พรรษา', 'Vassa'), $app['monk_vassa'] ?? ''], [t('บรรพชา/อุปสมบท', 'Ordained'), !empty($app['monk_ordain_date']) ? thai_date($app['monk_ordain_date']) : ''],
+                [t('ชื่อเดิมก่อนบวช', 'Lay name'), trim(($app['lay_first_name'] ?? '') . ' ' . ($app['lay_last_name'] ?? ''))], [t('พระอุปัชฌาย์', 'Preceptor'), $app['monk_preceptor'] ?? ''],
+                [t('วัดที่จำพรรษา', 'Temple address'), trim(($app['monk_temple_addr'] ?? '') . ' ' . ($app['monk_temple_province'] ?? '')), true],
+            ] : [],
+            ($isMonkTh && $mx) ? [[t('วุฒิทางธรรม/นิกาย', 'Dhamma / Pali level'), implode(' · ', $mx), true]] : [],
+            [
+                [t('เลขบัตรประชาชน', 'National ID No.'), $nidFmt], [t('วัน/เดือน/ปีเกิด', 'Date of birth'), thai_date($app['birth_date']) . ($age !== null ? ' (' . $age . t(' ปี', ' yrs') . ')' : '')],
+                [t('เพศ', 'Gender'), pf_gender((string)($app['gender'] ?? ''))], [t('สัญชาติ', 'Nationality'), $app['nationality'] ?? ''],
+                [t('เชื้อชาติ', 'Ethnicity'), $app['ethnicity'] ?? ''], [t('ศาสนา', 'Religion'), $app['religion'] ?? ''],
+                [t('กรุ๊ปเลือด', 'Blood group'), option_label('blood', (string)($app['blood_type'] ?? ''))], [t('โรคประจำตัว', 'Chronic illness'), $app['chronic_disease'] ?? ''],
+                [t('โทรศัพท์มือถือ', 'Mobile phone'), $app['phone']], [t('อีเมล', 'E-mail'), $app['email']],
+                !empty($app['line_id']) ? [t('LINE ID', 'LINE ID'), $app['line_id'], true] : null,
+                [t('ที่อยู่ตามทะเบียนบ้าน', 'Registered address'), address_compose(['line' => $app['reg_line'] ?? '', 'province' => $app['reg_province'] ?? '', 'district' => $app['reg_district'] ?? '', 'subdistrict' => $app['reg_subdistrict'] ?? '', 'zip' => $app['reg_zip'] ?? '']), true],
+                [t('ที่อยู่ปัจจุบัน', 'Current address'), $app['address'], true],
+                [t('บิดา', 'Father'), $app['father_name'] ?? ''], [t('มารดา', 'Mother'), $app['mother_name'] ?? ''],
+                [t('ผู้ติดต่อ/ผู้ปกครอง', 'Guardian / contact'), $app['contact_name'] ?? ''], [t('ความสัมพันธ์', 'Relationship'), $app['contact_relation'] ?? ''],
+                [t('โทรศัพท์ผู้ติดต่อ', 'Contact phone'), $cPhone], [t('อีเมลผู้ติดต่อ', 'Contact e-mail'), $app['contact_email'] ?? ''],
+            ])); ?>
 
   <h2><?= e(t('๒. ประวัติการศึกษา', '2. Education')) ?></h2>
-  <div class="row"><div><span class="lbl"><?= e(t('สถานศึกษาเดิม', 'Previous school')) ?></span><?= $v($app['school'], 20) ?></div>
-    <div style="flex:.45"><span class="lbl"><?= e(t('เกรดเฉลี่ยสะสม', 'GPA')) ?></span><?= $v($app['gpa'] !== null ? number_format((float)$app['gpa'], 2) : '', 4) ?></div></div>
+  <?= pf_grid([[t('สถานศึกษาเดิม', 'Previous school'), $app['school']], [t('เกรดเฉลี่ยสะสม', 'GPA'), $app['gpa'] !== null ? number_format((float)$app['gpa'], 2) : '']]) ?>
 
   <h2><?= e(t('๓. สาขาวิชาที่สมัคร', '3. Programme applied for')) ?></h2>
-  <div class="row"><div><span class="lbl"><?= e(t('สาขาวิชา', 'Programme')) ?></span><?= $v(prog_name($app), 20) ?></div>
-    <div><span class="lbl"><?= e(t('คณะ', 'Faculty')) ?></span><?= $v(prog_faculty($app), 14) ?></div></div>
+  <?= pf_grid([[t('สาขาวิชา', 'Programme'), prog_name($app)], [t('คณะ', 'Faculty'), prog_faculty($app)]]) ?>
 
   <h2><?= e(t('๔. เอกสารที่แนบ', '4. Attached documents')) ?></h2>
   <div class="docs" style="gap:2mm 6mm">
@@ -306,29 +336,45 @@ function render_print_page_foreign(array $app, string $back): void
   </div>
 
   <h2><?= e(t('1. ข้อมูลผู้สมัคร (Applicant)', '1. Applicant information')) ?></h2>
-  <?= $R([[$f(t('คำนำหน้า', 'Title'), $app['prefix'], 3), .5], [$f(t('ชื่อ-นามสกุล (ตามหนังสือเดินทาง)', 'Full name (as in passport)'), $name, 20), 2], [$f(t('เพศ', 'Gender'), pf_gender((string)$app['gender']), 4), .6]]) ?>
-  <?php if ($isMonk): ?><?= $R([[$f(t('ฉายา/ชื่อทางศาสนา', 'Monastic name'), $app['monk_name'], 8)], [$f(t('วัด', 'Temple'), $app['monk_temple'], 8)], [$f(t('พรรษา', 'Vassa'), $app['monk_vassa'], 3), .4]]) ?>
-  <?= $R([[$f(t('ชื่อเดิมก่อนบวช', 'Lay name'), trim(($app['lay_first_name'] ?? '') . ' ' . ($app['lay_last_name'] ?? '')), 10)], [$f(t('บรรพชา/อุปสมบท', 'Ordained'), !empty($app['monk_ordain_date']) ? thai_date($app['monk_ordain_date']) : '', 8), .8], [$f(t('พระอุปัชฌาย์', 'Preceptor'), $app['monk_preceptor'] ?? '', 10), 1.3]]) ?>
-  <?= $R([[$f(t('วัดที่จำพรรษา', 'Temple address'), trim(($app['monk_temple_addr'] ?? '') . ' ' . ($app['monk_temple_province'] ?? '')), 24)]]) ?>
-  <?php $mx = array_filter([option_label('naktham', (string)($app['naktham'] ?? '')), option_label('parian', (string)($app['parian'] ?? '')), option_label('nikaya', (string)($app['nikaya'] ?? ''))], fn($x) => $x !== ''); if ($mx): ?><?= $R([[$f(t('วุฒิทางธรรม/นิกาย', 'Dhamma / Pali level, Nikaya'), implode(' · ', $mx), 16)]]) ?><?php endif; ?><?php endif; ?>
-  <?= $R([[$f(t('วันเกิด', 'Date of birth'), $ymd($app['birth_date']), 8), 1], [$f(t('ประเทศที่เกิด', 'Country of birth'), $app['birth_country'], 6)], [$f(t('สถานที่เกิด', 'Place of birth'), $app['birth_place'], 6)]]) ?>
-  <?= $R([[$f(t('สัญชาติ', 'Nationality'), $app['nationality'], 6)], [$f(t('ศาสนา', 'Religion'), $app['religion'], 6)], [$f(t('เลขหนังสือเดินทาง', 'Passport No.'), dec_value($app['passport_no']), 8)], [$f(t('หมดอายุ', 'Expiry'), $ymd($app['passport_expiry']), 6)]]) ?>
-  <?= $R([[$f(t('อยู่ในประเทศไทยแล้ว', 'Currently in Thailand'), $inTh ? t('ใช่', 'Yes') : t('ไม่ใช่', 'No'), 2), .9], [$inTh ? $f(t('ประเภทวีซ่า', 'Visa type'), $app['visa_type'], 6) : '', 1.2], [$inTh ? $f(t('เลขที่วีซ่า', 'Visa No.'), $app['visa_no'], 6) : '', 1], [$inTh ? $f(t('หมดอายุ', 'Expiry'), $ymd($app['visa_expiry']), 6) : '', 1]]) ?>
-  <?= $R([[$f(t('โทรศัพท์', 'Phone'), $app['phone'], 8)], [$f(t('อีเมล', 'E-mail'), $app['email'], 10), 1.4], [$f('LINE / WhatsApp', $app['line_id'], 5)]]) ?>
-  <?= $R([[$f(t('กรุ๊ปเลือด', 'Blood group'), option_label('blood', (string)($app['blood_type'] ?? '')), 3), .5], [$f(t('โรคประจำตัว', 'Chronic illness'), $app['chronic_disease'] ?? '', 14)]]) ?>
-  <div class="addr"><span class="lbl"><?= e(t('ที่อยู่ในประเทศบ้านเกิด', 'Home-country address')) ?></span><?= $v($home, 40) ?></div>
-  <?php if ($inTh): ?><div class="addr"><span class="lbl"><?= e(t('ที่อยู่ในประเทศไทย', 'Address in Thailand')) ?></span><?= $v($app['address'], 40) ?></div><?php endif; ?>
-  <?= $R([[$f(t('บิดา', 'Father'), $app['father_name'], 12)], [$f(t('มารดา', 'Mother'), $app['mother_name'], 12)]]) ?>
-  <?= $R([[$f(t('ผู้ติดต่อ/ผู้ปกครอง', 'Contact person / guardian'), $app['contact_name'], 10), 1.5], [$f(t('ความสัมพันธ์', 'Relationship'), $app['contact_relation'], 5)]]) ?>
-  <?= $R([[$f(t('โทรศัพท์ผู้ติดต่อ', 'Contact phone'), $cPhone, 8)], [$f(t('อีเมลผู้ติดต่อ', 'Contact e-mail'), $app['contact_email'], 10)]]) ?>
+  <?php $mx = array_filter([option_label('naktham', (string)($app['naktham'] ?? '')), option_label('parian', (string)($app['parian'] ?? '')), option_label('nikaya', (string)($app['nikaya'] ?? ''))], fn($x) => $x !== '');
+        $inThTxt = $inTh ? t('ใช่', 'Yes') . trim(' — ' . trim(($app['visa_type'] ?? '') . ' ' . (($app['visa_no'] ?? '') !== '' ? '#' . $app['visa_no'] : '') . ' ' . (!empty($app['visa_expiry']) ? '(' . t('หมดอายุ ', 'exp. ') . thai_date($app['visa_expiry']) . ')' : ''))) : t('ไม่ใช่ (อยู่ต่างประเทศ)', 'No (living abroad)');
+        echo pf_grid(array_merge(
+            [[t('คำนำหน้า', 'Title'), $app['prefix']], [t('เพศ', 'Gender'), pf_gender((string)$app['gender'])], [t('ชื่อ (ตามหนังสือเดินทาง)', 'Name (as in passport)'), $name, true]],
+            $isMonk ? [
+                [t('ฉายา/ชื่อทางศาสนา', 'Monastic name'), $app['monk_name']], [t('วัด', 'Temple'), $app['monk_temple']],
+                [t('พรรษา', 'Vassa'), $app['monk_vassa']], [t('บรรพชา/อุปสมบท', 'Ordained'), $ymd($app['monk_ordain_date'] ?? null)],
+                [t('ชื่อเดิมก่อนบวช', 'Lay name'), trim(($app['lay_first_name'] ?? '') . ' ' . ($app['lay_last_name'] ?? ''))], [t('พระอุปัชฌาย์', 'Preceptor'), $app['monk_preceptor'] ?? ''],
+                [t('วัดที่จำพรรษา', 'Temple address'), trim(($app['monk_temple_addr'] ?? '') . ' ' . ($app['monk_temple_province'] ?? '')), true],
+            ] : [],
+            ($isMonk && $mx) ? [[t('วุฒิทางธรรม/นิกาย', 'Dhamma / Pali level'), implode(' · ', $mx), true]] : [],
+            [
+                [t('วันเกิด', 'Date of birth'), $ymd($app['birth_date'])], [t('สถานที่เกิด', 'Place of birth'), trim(trim((string)$app['birth_place']) . ' ' . trim((string)$app['birth_country']))],
+                [t('สัญชาติ', 'Nationality'), $app['nationality']], [t('ศาสนา', 'Religion'), $app['religion']],
+                [t('เลขหนังสือเดินทาง', 'Passport No.'), dec_value($app['passport_no'])], [t('หมดอายุ', 'Passport expiry'), $ymd($app['passport_expiry'])],
+                [t('อยู่ในประเทศไทยแล้ว', 'Now in Thailand'), $inThTxt, true],
+                [t('กรุ๊ปเลือด', 'Blood group'), option_label('blood', (string)($app['blood_type'] ?? ''))], [t('โรคประจำตัว', 'Chronic illness'), $app['chronic_disease'] ?? ''],
+                [t('โทรศัพท์', 'Phone'), $app['phone']], [t('อีเมล', 'E-mail'), $app['email']],
+                !empty($app['line_id']) ? [t('LINE / WhatsApp', 'LINE / WhatsApp'), $app['line_id'], true] : null,
+                [t('ที่อยู่ประเทศบ้านเกิด', 'Home address'), $home, true],
+            ],
+            $inTh ? [[t('ที่อยู่ในประเทศไทย', 'Thai address'), $app['address'], true]] : [],
+            [
+                [t('บิดา', 'Father'), $app['father_name']], [t('มารดา', 'Mother'), $app['mother_name']],
+                [t('ผู้ติดต่อ/ผู้ปกครอง', 'Guardian / contact'), $app['contact_name']], [t('ความสัมพันธ์', 'Relationship'), $app['contact_relation']],
+                [t('โทรศัพท์ผู้ติดต่อ', 'Contact phone'), $cPhone], [t('อีเมลผู้ติดต่อ', 'Contact e-mail'), $app['contact_email']],
+            ])); ?>
 
   <h2><?= e(t('2. การศึกษาและภาษา', '2. Education, language and funding')) ?></h2>
-  <?= $R([[$f(t('ระดับการศึกษาเดิม', 'Previous level'), $app['prev_edu_level'], 6), .9], [$f(t('สถานศึกษา', 'School / institution'), $app['school'], 10), 1.6], [$f(t('ประเทศ', 'Country'), $app['prev_country'], 5)]]) ?>
-  <?= $R([[$f(t('ปีที่จบ', 'Year graduated'), $app['grad_year'], 4), .7], [$f(t('ผลการเรียน', 'Grade / GPA'), $app['grade_text'], 4), .8], [$f(t('ผลสอบภาษาอังกฤษ', 'English test'), trim($app['english_test'] . ' ' . $app['english_score']), 6), 1.1], [$f(t('ระดับภาษาไทย', 'Thai level'), $app['thai_level'], 5), .9]]) ?>
-  <?= $R([[$f(t('แหล่งทุน', 'Funding'), $app['funding'], 6), .8], [$f(t('ชื่อผู้สนับสนุน/ผู้ให้ทุน', 'Sponsor / scholarship provider'), $app['sponsor_name'], 12), 1.6]]) ?>
+  <?= pf_grid([
+        [t('สถานศึกษาเดิม', 'School / institution'), $app['school'], true],
+        [t('ระดับการศึกษาเดิม', 'Previous level'), $app['prev_edu_level']], [t('ประเทศ', 'Country'), $app['prev_country']],
+        [t('ปีที่จบ', 'Year graduated'), $app['grad_year']], [t('ผลการเรียน', 'Grade / GPA'), $app['grade_text']],
+        [t('ผลสอบภาษาอังกฤษ', 'English test'), trim($app['english_test'] . ' ' . $app['english_score'])], [t('ระดับภาษาไทย', 'Thai level'), $app['thai_level']],
+        [t('แหล่งทุน', 'Funding'), $app['funding']], [t('ผู้สนับสนุน/ผู้ให้ทุน', 'Sponsor'), $app['sponsor_name']],
+      ]) ?>
 
   <h2><?= e(t('3. สาขาวิชาที่สมัคร', '3. Programme applied for')) ?></h2>
-  <?= $R([[$f(t('ระดับ', 'Level'), level_label((string)($app['level'] ?? '')), 6), .9], [$f(t('สาขาวิชา', 'Programme'), prog_name($app), 10), 1.4], [$f(t('คณะ', 'Faculty'), prog_faculty($app), 8), 1.2]]) ?>
+  <?= pf_grid([[t('ระดับ', 'Level'), level_label((string)($app['level'] ?? ''))], [t('คณะ', 'Faculty'), prog_faculty($app)], [t('สาขาวิชา', 'Programme'), prog_name($app), true]]) ?>
 
   <h2><?= e(t('4. เอกสารที่แนบ', '4. Attached documents')) ?></h2>
   <div class="docs" style="gap:1mm 5mm">
