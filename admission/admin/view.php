@@ -66,6 +66,7 @@ $row = fn($k, $v) => '<dt class="text-muted">' . e($k) . '</dt><dd class="font-s
     <section class="<?= CARD_CLS ?>">
       <h3 class="font-bold text-maroon mb-3">เอกสารแนบ</h3>
       <div class="flex flex-wrap gap-2 mb-5">
+        <a target="_blank" class="<?= BTN_CLS ?> !py-2 !px-4 text-sm" href="<?= e(href('admin/print.php?id=' . $app['id'])) ?>">🖨 พิมพ์ใบสมัคร</a>
         <?php foreach (['photo' => ['รูปถ่าย', 'doc_photo'], 'idcard' => ['สำเนาบัตร ปชช.', 'doc_idcard'], 'transcript' => ['ใบแสดงผลการเรียน', 'doc_transcript']] as $t => [$l, $c]): ?>
           <?php if ($app[$c]): ?><a target="_blank" class="<?= BTN2_CLS ?> !py-2 !px-4 text-sm" href="<?= e(href('file.php?a=' . $app['id'] . '&t=' . $t)) ?>">📄 <?= e($l) ?></a><?php endif; ?>
         <?php endforeach; ?>
@@ -79,7 +80,7 @@ $row = fn($k, $v) => '<dt class="text-muted">' . e($k) . '</dt><dd class="font-s
             <option value="<?= $s ?>" <?= $app['status'] === $s ? 'selected' : '' ?>><?= e(STATUS_LABELS[$s]) ?></option><?php endforeach; ?>
         </select>
         <textarea name="note" rows="4" class="<?= INPUT_CLS ?>" placeholder="ข้อความถึงผู้สมัคร (บังคับเมื่อเลือก ‘ต้องแก้ไขเอกสาร’ หรือ ‘ไม่ผ่านคุณสมบัติ’)"></textarea>
-        <label class="flex gap-2 items-center"><input type="checkbox" name="notify" value="1" checked class="h-5 w-5 accent-[#7A1F2B]"> ส่งอีเมลแจ้งผู้สมัคร</label>
+        <label class="flex gap-2 items-center"><input type="checkbox" name="notify" value="1" checked class="h-5 w-5 accent-[#B0006A]"> ส่งอีเมลแจ้งผู้สมัคร</label>
         <button type="submit" class="<?= BTN_CLS ?>" data-confirm="บันทึกสถานะและแจ้งผู้สมัคร?" data-confirm-text="หากติ๊ก ‘ส่งอีเมล’ ผู้สมัครจะได้รับอีเมลทันที" data-confirm-yes="บันทึก">บันทึก</button>
       </form>
     </section>

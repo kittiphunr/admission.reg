@@ -10,17 +10,29 @@ PHP 8.1+ · MySQL/MariaDB · Tailwind CSS (CDN) · SweetAlert2 · ส่งอ�
 - ความปลอดภัย: เลขบัตร ปชช. เข้ารหัส AES-256-GCM, bcrypt, CSRF, prepared statements, ล็อกบัญชีเมื่อใส่รหัสผิด 5 ครั้ง,
   ตรวจชนิดไฟล์จากเนื้อไฟล์จริง, ไฟล์แนบเก็บใน `storage/` (ปิดไม่ให้เข้าตรง) และดาวน์โหลดผ่าน `file.php` ที่ตรวจสิทธิ์
 
-## ติดตั้งที่ https://phrae.mcu.ac.th/admission/
-1. อัปโหลดโฟลเดอร์ `admission/` ไปที่ `public_html/admission/`
-2. สร้างฐานข้อมูล MySQL (utf8mb4) แล้วนำเข้า `database/schema.sql` (phpMyAdmin → Import)
-3. คัดลอก `config/config.sample.php` → `config/config.php` แล้วแก้: `db`, `base_url`, `mail`, `cycle`, `contact`
-   และสร้าง `app_key` ด้วย `php -r "echo bin2hex(random_bytes(32));"` (**สำรองคีย์นี้ไว้ ถ้าหายจะถอดรหัสเลขบัตรเดิมไม่ได้**)
-4. ให้ PHP เขียนได้ที่ `storage/` และ `storage/uploads/` (เช่น chmod 750/770 ตามโฮสต์)
-5. สร้างเจ้าหน้าที่ (ต้องมี SSH/Terminal):  `php bin/create_admin.php admin "ชื่อเจ้าหน้าที่"`
-   หากโฮสต์ไม่มี Terminal ให้ใช้ SQL: `INSERT INTO admin_users (username,name,password_hash,created_at) VALUES ('admin','ชื่อ','<ผลจาก password_hash>',NOW());`
-6. ทดสอบอีเมล: ตั้ง `mail.driver` เป็น `smtp` (แนะนำ ใช้ SMTP ของมหาวิทยาลัย/Google Workspace + SPF/DKIM) หรือ `log` เพื่อทดสอบ (เขียนที่ `storage/mail.log`)
-7. ต้องใช้ HTTPS และ Apache (`.htaccess` ปิดโฟลเดอร์ `app/ config/ database/ bin/ storage/ partials/`) — ถ้าใช้ Nginx ต้องตั้ง deny เอง
+## ติดตั้งที่ https://phrae.mcu.ac.th/admission/ (ใช้ตัวช่วยติดตั้ง)
+1. อัปโหลดโฟลเดอร์ `admission/` ทั้งหมดไปที่ `public_html/admission/` (File Manager หรือ FTP)
+2. สร้างฐานข้อมูล MySQL (utf8mb4) + ผู้ใช้ ใน cPanel → MySQL Databases (เพิ่มผู้ใช้เข้าฐานข้อมูลแบบ ALL PRIVILEGES)
+3. เปิด `https://phrae.mcu.ac.th/admission/install.php` แล้วทำตามขั้นตอน:
+   - **0 ยืนยันสิทธิ์** — เปิดไฟล์ `storage/install_code.txt` ใน File Manager นำรหัส 8 ตัวมากรอก (กันคนอื่นมาติดตั้งแทน)
+   - **1 ตรวจความพร้อมโฮสต์** — PHP/ส่วนขยาย/สิทธิ์เขียนโฟลเดอร์/HTTPS/ขนาดอัปโหลด พร้อมบอกวิธีแก้
+   - **2 ฐานข้อมูล** — ทดสอบเชื่อมต่อ แจ้งสาเหตุเป็นภาษาไทย
+   - **3 เว็บ ช่วงรับสมัคร อีเมล** — ตั้ง SMTP แล้ว **ส่งอีเมลทดสอบ** ดูหน้าตาอีเมลจริงได้ก่อนติดตั้ง
+   - **4 สร้างผู้ดูแลระบบ** — รหัสผ่านอย่างน้อย 10 ตัว
+   - **5 ติดตั้ง** — สร้างตาราง สร้าง `config/config.php` พร้อมคีย์เข้ารหัสอัตโนมัติ และสร้าง `storage/install.lock`
+4. เมื่อเสร็จ กดปุ่ม **ลบ install.php** ในหน้าสรุป (หรือลบด้วยมือ) และ **สำรอง `app_key`** ใน `config/config.php`
+   (ถ้าทำหายจะถอดรหัสเลขบัตรประชาชนเดิมไม่ได้)
+5. ติดตั้งใหม่: ลบ `config/config.php` และ `storage/install.lock` แล้วเปิด `install.php` อีกครั้ง (ข้อมูลในฐานข้อมูลไม่ถูกลบ)
+
+> ติดตั้งด้วยมือแทนได้: นำเข้า `database/schema.sql`, คัดลอก `config/config.sample.php` → `config/config.php`,
+> สร้างผู้ดูแลด้วย `php bin/create_admin.php admin "ชื่อ"`
+
+## ใบสมัครสำหรับพิมพ์
+- ผู้สมัคร: หน้า “สถานะการสมัครของฉัน” → **พิมพ์ใบสมัคร** (`print.php`) / เจ้าหน้าที่: หน้าตรวจใบสมัคร → **พิมพ์ใบสมัคร** (`admin/print.php`)
+- ใบสมัคร A4 หน้าเดียว ใช้ตราสัญลักษณ์ มจร. แทรก**รูปถ่ายที่ผู้สมัครอัปโหลดให้อัตโนมัติ** (ไม่มีรูปจะเป็นกรอบ “ติดรูปถ่าย 1 นิ้ว”) มีช่องลงนามผู้สมัครและส่วนสำหรับเจ้าหน้าที่
+- ปุ่ม **พิมพ์** / **บันทึกเป็น PDF** / **บันทึกเป็นภาพ PNG** (สร้างไฟล์ในเบราว์เซอร์ ผ่าน html2canvas + jsPDF จาก CDN)
 
 ## หมายเหตุ
 - Tailwind โหลดผ่าน CDN เพื่อไม่ต้อง build; ถ้าต้องการ production เต็มรูปแบบให้คอมไพล์ CSS แล้วแทน `<script>` ใน `partials/header.php`
 - ต้นแบบหน้าจอ HTML เดิมอยู่ที่ `../prototype/`
+- โลโก้: `assets/logo-crest.png` (เว็บไซต์/อีเมล) และ `assets/logo-seal.png` (เอกสาร) — ถ้าเปลี่ยนโดเมน/โฟลเดอร์ ให้แก้ `base_url` เพื่อให้โลโก้ในอีเมลแสดงถูกต้อง

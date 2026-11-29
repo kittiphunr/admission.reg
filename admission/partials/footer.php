@@ -8,7 +8,7 @@
 </footer>
 <script>
 (function(){
-  var NAVY='#7A1F2B';
+  var NAVY='#B0006A';
   // ขนาดอักษร (จำไว้ในเบราว์เซอร์)
   var root=document.documentElement;
   function setFs(v){root.style.setProperty('--fs',v+'px');try{localStorage.setItem('adm-fs',v)}catch(e){}}

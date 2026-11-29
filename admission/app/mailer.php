@@ -9,6 +9,7 @@ function send_mail(string $to, string $toName, string $subject, string $html, st
 {
     $c = cfg('mail');
     $err = null;
+    $GLOBALS['MAIL_LAST_ERROR'] = null;
     try {
         $msg = build_mime($to, $toName, $subject, $html, $text);
         switch ($c['driver'] ?? 'log') {
@@ -21,6 +22,7 @@ function send_mail(string $to, string $toName, string $subject, string $html, st
         }
     } catch (Throwable $ex) {
         $err = mb_substr($ex->getMessage(), 0, 250);
+        $GLOBALS['MAIL_LAST_ERROR'] = $err;
         error_log('[mail] ' . $err);
     }
     try {

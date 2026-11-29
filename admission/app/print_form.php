@@ -1,0 +1,199 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * ใบสมัครสำหรับพิมพ์ (A4) — แทรกรูปถ่ายที่ผู้สมัครอัปโหลดให้อัตโนมัติ
+ * พิมพ์ได้ทันที / บันทึกเป็น PDF / บันทึกเป็นภาพ PNG จากหน้าเว็บ (ฝั่งเบราว์เซอร์)
+ *
+ * @param array $app  แถว applications + program_name, faculty, level, email
+ * @param string $back ลิงก์ปุ่มกลับ
+ */
+function render_print_page(array $app, string $back): void
+{
+    $nid = dec_value($app['national_id_enc']);
+    $nidFmt = strlen($nid) === 13 ? implode('-', [$nid[0], substr($nid, 1, 4), substr($nid, 5, 5), substr($nid, 10, 2), $nid[12]]) : '-';
+    $age = $app['birth_date'] ? (int)date_diff(date_create($app['birth_date']), date_create('today'))->y : null;
+    $name = trim($app['prefix'] . $app['first_name'] . ' ' . $app['last_name']);
+    $photo = $app['doc_photo'] ? href('file.php?a=' . $app['id'] . '&t=photo') : '';
+    $check = fn(bool $on) => '<span class="cb">' . ($on ? '&#10003;' : '') . '</span>';
+    $v = fn($s, $dots = 30) => $s !== null && trim((string)$s) !== '' ? '<span class="val">' . e($s) . '</span>' : '<span class="val blank">' . str_repeat('&nbsp;', $dots) . '</span>';
+    $fileBase = 'application_' . preg_replace('/[^A-Za-z0-9_-]/', '', (string)$app['app_no']);
+    ?><!doctype html>
+<html lang="th"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ใบสมัคร <?= e($app['app_no']) ?></title>
+<link rel="icon" type="image/png" href="<?= e(href('assets/favicon.png')) ?>">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
+<style>
+  :root{--pk:#B0006A;--pk-dk:#7E004B;--gold:#C99D21}
+  *{box-sizing:border-box}
+  body{margin:0;background:#E9E3E6;font-family:Sarabun,"Noto Sans Thai",sans-serif;color:#111}
+  .toolbar{position:sticky;top:0;z-index:10;background:var(--pk-dk);color:#fff;padding:10px 14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+  .toolbar b{margin-right:auto}
+  .toolbar button,.toolbar a{font:inherit;font-weight:600;border:0;border-radius:8px;padding:8px 16px;cursor:pointer;text-decoration:none;background:var(--gold);color:#3b0024}
+  .toolbar a.back{background:transparent;color:#fff;border:1.5px solid #fff}
+  #stage{padding:18px 0;transform-origin:top center}
+  .sheet{position:relative;width:210mm;height:297mm;margin:0 auto;background:#fff;padding:11mm 14mm 10mm;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.25);font-size:12pt;line-height:1.6}
+  .wm{position:absolute;left:50%;top:52%;width:150mm;height:150mm;margin:-75mm 0 0 -75mm;opacity:.07;pointer-events:none;mix-blend-mode:multiply}
+  .head{display:flex;align-items:center;gap:6mm;border-bottom:2.5px solid var(--pk);padding-bottom:3.5mm;position:relative}
+  .head img.seal{width:26mm;height:26mm;flex:none}
+  .head .t{flex:1;text-align:center}
+  .head .t .u{font-size:13pt;font-weight:700;color:var(--pk-dk)}
+  .head .t .f{font-size:19pt;font-weight:700;margin-top:1mm}
+  .head .t .y{font-size:12pt;color:#333}
+  .photo{width:25mm;height:30mm;border:1.2px dashed #777;display:flex;align-items:center;justify-content:center;text-align:center;font-size:8.5pt;color:#777;flex:none;overflow:hidden;background:#fff}
+  .photo.has{border:1.2px solid #222}
+  .photo img{width:100%;height:100%;object-fit:cover;display:block}
+  .meta{display:flex;justify-content:space-between;margin:3mm 0 1mm;position:relative}
+  .no{font-size:13pt;font-weight:700;color:var(--pk-dk)}
+  h2{font-size:13pt;margin:4.5mm 0 2mm;padding:.8mm 3mm;background:var(--pk);color:#fff;border-radius:2px;position:relative}
+  .row{display:flex;gap:6mm;margin:1.8mm 0;position:relative}
+  .row>div{flex:1;white-space:nowrap}
+  .row>div.w{white-space:normal}
+  .lbl{color:#444;margin-right:2mm}
+  .val{border-bottom:1px dotted #555;font-weight:600;padding:0 2mm}
+  .val.blank{font-weight:400}
+  .addr{margin:1.8mm 0;position:relative}
+  .addr .val{display:inline}
+  .cb{display:inline-block;width:4.2mm;height:4.2mm;border:1.2px solid #222;margin-right:2mm;vertical-align:-0.8mm;text-align:center;line-height:3.6mm;font-weight:700;font-size:10pt}
+  .docs{display:flex;gap:8mm;flex-wrap:wrap;margin:2mm 0;position:relative}
+  .note{font-size:11pt;color:#333;margin:3.5mm 0 2mm;position:relative}
+  .sign{display:flex;justify-content:flex-end;margin-top:6mm;position:relative}
+  .sign .box{width:78mm;text-align:center}
+  .sign .line{border-bottom:1px dotted #333;height:10mm}
+  .staff{margin-top:6mm;border:1.2px solid #444;padding:3mm 5mm 4mm;position:relative;background:#fff}
+  .staff .ttl{font-weight:700;font-size:11pt}
+  .staff .cols{display:flex;gap:6mm;margin-top:4mm;align-items:flex-end}
+  .staff .cols>div{flex:1;text-align:left}.staff .cols>div:first-child{flex:1.5}
+  .foot{position:absolute;left:14mm;right:14mm;bottom:6mm;display:flex;justify-content:space-between;font-size:8.5pt;color:#666;border-top:1px solid #ccc;padding-top:1.5mm}
+  @media print{
+    @page{size:A4;margin:0}
+    body{background:#fff}
+    .toolbar{display:none!important}
+    #stage{padding:0;zoom:1!important;transform:none!important}
+    .sheet{box-shadow:none;margin:0}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <b>ใบสมัคร <?= e($app['app_no']) ?></b>
+  <button type="button" id="bPrint">🖨 พิมพ์</button>
+  <button type="button" id="bPdf">📄 บันทึกเป็น PDF</button>
+  <button type="button" id="bPng">🖼 บันทึกเป็นภาพ PNG</button>
+  <a class="back" href="<?= e($back) ?>">← กลับ</a>
+</div>
+
+<div id="stage">
+<div class="sheet" id="sheet">
+  <img class="wm" src="<?= e(href('assets/logo-seal.png')) ?>" alt="">
+  <div class="head">
+    <img class="seal" src="<?= e(href('assets/logo-seal.png')) ?>" alt="ตราสัญลักษณ์มหาวิทยาลัย">
+    <div class="t">
+      <div class="u">มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย วิทยาเขตแพร่</div>
+      <div class="f">ใบสมัครเข้าศึกษาต่อ<?= e($app['level'] ?? 'ระดับปริญญาตรี') ?></div>
+      <div class="y">ปีการศึกษา <?= e((string)cfg('cycle.year_be', 2570)) ?></div>
+    </div>
+    <div class="photo <?= $photo ? 'has' : '' ?>">
+      <?php if ($photo): ?><img id="photoImg" src="<?= e($photo) ?>" alt="รูปถ่ายผู้สมัคร"><?php else: ?>ติดรูปถ่าย<br>ขนาด 1 นิ้ว<?php endif; ?>
+    </div>
+  </div>
+
+  <div class="meta">
+    <div class="no">เลขที่ใบสมัคร: <?= e($app['app_no']) ?></div>
+    <div>วันที่สมัคร: <b><?= e(thai_date($app['submitted_at'])) ?></b></div>
+  </div>
+
+  <h2>๑. ข้อมูลผู้สมัคร</h2>
+  <div class="row"><div class="w"><span class="lbl">ชื่อ-นามสกุล</span><?= $v($name, 40) ?></div></div>
+  <div class="row"><div><span class="lbl">เลขบัตรประชาชน</span><?= $v($nidFmt, 6) ?></div>
+    <div><span class="lbl">วัน/เดือน/ปีเกิด</span><?= $v(thai_date($app['birth_date']), 6) ?><?= $age !== null ? ' <span class="lbl">อายุ</span>' . $v($age . ' ปี', 2) : '' ?></div></div>
+  <div class="row"><div><span class="lbl">โทรศัพท์มือถือ</span><?= $v($app['phone'], 10) ?></div>
+    <div><span class="lbl">อีเมล</span><?= $v($app['email'], 10) ?></div></div>
+  <div class="addr"><span class="lbl">ที่อยู่ปัจจุบัน</span><?= $v($app['address'], 60) ?></div>
+
+  <h2>๒. ประวัติการศึกษา</h2>
+  <div class="row"><div><span class="lbl">สถานศึกษาเดิม</span><?= $v($app['school'], 20) ?></div>
+    <div style="flex:.45"><span class="lbl">เกรดเฉลี่ยสะสม</span><?= $v($app['gpa'] !== null ? number_format((float)$app['gpa'], 2) : '', 4) ?></div></div>
+
+  <h2>๓. สาขาวิชาที่สมัคร</h2>
+  <div class="row"><div><span class="lbl">สาขาวิชา</span><?= $v($app['program_name'], 20) ?></div>
+    <div><span class="lbl">คณะ</span><?= $v($app['faculty'], 14) ?></div></div>
+
+  <h2>๔. เอกสารที่แนบ</h2>
+  <div class="docs">
+    <span><?= $check((bool)$app['doc_photo']) ?>รูปถ่าย 1 นิ้ว</span>
+    <span><?= $check((bool)$app['doc_idcard']) ?>สำเนาบัตรประชาชน</span>
+    <span><?= $check((bool)$app['doc_transcript']) ?>ใบแสดงผลการเรียน</span>
+  </div>
+
+  <p class="note">ข้าพเจ้าขอรับรองว่า ข้อมูลและเอกสารที่ให้ไว้ข้างต้นเป็นความจริงทุกประการ หากตรวจพบว่าเป็นเท็จ ข้าพเจ้ายินยอมให้มหาวิทยาลัยตัดสิทธิ์การสมัครและการเข้าศึกษา และยินยอมให้มหาวิทยาลัยเก็บรวบรวม ใช้ข้อมูลส่วนบุคคลเพื่อการรับสมัครตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. ๒๕๖๒ (ให้ความยินยอมทางระบบออนไลน์เมื่อ <?= e(thai_date($app['consent_at'], true)) ?>)</p>
+
+  <div class="sign"><div class="box">
+    <div class="line"></div>
+    <div>(<?= e($name) ?>)</div>
+    <div>ผู้สมัคร</div>
+    <div>วันที่ ........../........../..............</div>
+  </div></div>
+
+  <div class="staff">
+    <div class="ttl">สำหรับเจ้าหน้าที่</div>
+    <div style="margin-top:1mm"><?= $check(false) ?>เอกสารครบถ้วน &nbsp;&nbsp; <?= $check(false) ?>เอกสารไม่ครบ (ระบุ) ....................................................................</div>
+    <div class="cols">
+      <div>ลงชื่อ ......................................... เจ้าหน้าที่ตรวจเอกสาร</div>
+      <div>วันที่ ........../........../..............</div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>พิมพ์จากระบบรับสมัครนิสิตออนไลน์ · <?= e(url('')) ?></span>
+    <span>พิมพ์เมื่อ <?= e(thai_date(now(), true)) ?></span>
+  </div>
+</div>
+</div>
+
+<script>
+(function(){
+  var FILE=<?= json_encode($fileBase) ?>, stage=document.getElementById('stage'), sheet=document.getElementById('sheet');
+  // ย่อหน้าจอให้พอดีกับมือถือ (ไม่กระทบการพิมพ์/บันทึกไฟล์)
+  function fit(){var w=sheet.offsetWidth+16,s=Math.min(1,window.innerWidth/w);stage.style.zoom=s}
+  fit();addEventListener('resize',fit);
+
+  function busy(t){Swal.fire({title:t,allowOutsideClick:false,didOpen:function(){Swal.showLoading()}})}
+  function fail(e){console.error(e);Swal.fire({icon:'error',title:'บันทึกไฟล์ไม่สำเร็จ',text:'กรุณาลองใหม่ หรือใช้ปุ่ม “พิมพ์” แล้วเลือก Save as PDF',confirmButtonColor:'#B0006A'})}
+  function render(){
+    var fonts=document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve();
+    return fonts.then(function(){
+      return html2canvas(sheet,{scale:3,useCORS:true,backgroundColor:'#ffffff',logging:false,
+        onclone:function(d){var s=d.getElementById('stage');s.style.zoom=1;s.style.padding=0}});
+    });
+  }
+  document.getElementById('bPrint').onclick=function(){window.print()};
+  document.getElementById('bPng').onclick=function(){
+    busy('กำลังสร้างภาพ PNG…');
+    render().then(function(c){c.toBlob(function(b){
+      var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=FILE+'.png';document.body.appendChild(a);a.click();a.remove();
+      setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+      Swal.fire({icon:'success',title:'บันทึกภาพแล้ว',timer:1600,showConfirmButton:false});
+    },'image/png')}).catch(fail);
+  };
+  document.getElementById('bPdf').onclick=function(){
+    busy('กำลังสร้างไฟล์ PDF…');
+    render().then(function(c){
+      var pdf=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+      pdf.addImage(c.toDataURL('image/jpeg',0.95),'JPEG',0,0,210,297);
+      pdf.save(FILE+'.pdf');
+      Swal.fire({icon:'success',title:'บันทึก PDF แล้ว',timer:1600,showConfirmButton:false});
+    }).catch(fail);
+  };
+  if(location.search.indexOf('autoprint=1')>-1){window.addEventListener('load',function(){setTimeout(function(){window.print()},600)})}
+})();
+</script>
+</body></html>
+    <?php
+}

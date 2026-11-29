@@ -43,13 +43,15 @@ $idx = ['draft' => 0, 'revision' => 0, 'pending' => 1, 'approved' => 2, 'rejecte
         <?php foreach ($steps as $i => [$k, $label]):
             $done = $i < $idx || ($i === $idx && $status === 'approved'); $cur = $i === $idx;
             $bad = $status === 'rejected' && $i === 1; $fix = $status === 'revision' && $i === 0; ?>
-          <li class="rounded-xl py-3 px-2 font-semibold <?= $bad ? 'bg-[#F9DEDC] text-[#B3261E]' : ($fix ? 'bg-[#E1EDF8] text-[#1F5E8C]' : ($done ? 'bg-[#DDF0E4] text-[#1E7A46]' : ($cur ? 'bg-maroon text-white' : 'bg-[#EFE5D0] text-muted'))) ?>">
+          <li class="rounded-xl py-3 px-2 font-semibold <?= $bad ? 'bg-[#F9DEDC] text-[#B3261E]' : ($fix ? 'bg-[#E1EDF8] text-[#1F5E8C]' : ($done ? 'bg-[#DDF0E4] text-[#1E7A46]' : ($cur ? 'bg-maroon text-white' : 'bg-[#F1E4EB] text-muted'))) ?>">
             <?= $done ? '✔ ' : ($bad ? '✖ ' : ($i + 1) . '. ') ?><?= e($bad ? 'ไม่ผ่านคุณสมบัติ' : ($fix ? 'ต้องแก้ไขเอกสาร' : $label)) ?>
           </li>
         <?php endforeach; ?>
       </ol>
 
       <p class="mt-5"><?= e(STATUS_HELP[$status]) ?></p>
+      <div class="mt-4"><a href="<?= e(href('print.php')) ?>" target="_blank" class="<?= BTN2_CLS ?>">🖨 พิมพ์ใบสมัคร / บันทึก PDF / PNG</a>
+        <span class="block text-sm text-muted mt-1">ใบสมัครแทรกรูปถ่ายของท่านให้อัตโนมัติ พร้อมช่องลงนาม</span></div>
       <?php if ($status === 'revision'): ?>
         <?php $n = array_values(array_filter($history, fn($h) => $h['status'] === 'revision'))[0]['note'] ?? ''; ?>
         <?php if ($n): ?><div class="mt-3 rounded-lg border border-[#F0D9A0] bg-[#FFF8E6] p-4 whitespace-pre-line"><b>ข้อความจากเจ้าหน้าที่:</b><br><?= e($n) ?></div><?php endif; ?>

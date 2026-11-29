@@ -11,29 +11,29 @@ function mail_layout(string $preheader, string $title, string $inner, ?array $bu
     $contact = cfg('contact');
     $btn = '';
     if ($button) {
-        $btn = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px auto 8px"><tr><td align="center" bgcolor="#7A1F2B" style="border-radius:8px">'
-            . '<a href="' . e($button['url']) . '" style="display:inline-block;padding:14px 34px;font-family:Sarabun,Tahoma,Arial,sans-serif;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:8px;border:2px solid #7A1F2B">'
+        $btn = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px auto 8px"><tr><td align="center" bgcolor="#B0006A" style="border-radius:8px">'
+            . '<a href="' . e($button['url']) . '" style="display:inline-block;padding:14px 34px;font-family:Sarabun,Tahoma,Arial,sans-serif;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:8px;border:2px solid #B0006A">'
             . e($button['label']) . '</a></td></tr></table>'
-            . '<p style="margin:12px 0 0;font-size:12px;color:#8a7f82;text-align:center;word-break:break-all">หากปุ่มกดไม่ได้ ให้คัดลอกลิงก์นี้ไปเปิดในเบราว์เซอร์:<br><a href="' . e($button['url']) . '" style="color:#7A1F2B">' . e($button['url']) . '</a></p>';
+            . '<p style="margin:12px 0 0;font-size:12px;color:#8a7f82;text-align:center;word-break:break-all">หากปุ่มกดไม่ได้ ให้คัดลอกลิงก์นี้ไปเปิดในเบราว์เซอร์:<br><a href="' . e($button['url']) . '" style="color:#B0006A">' . e($button['url']) . '</a></p>';
     }
     return '<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
         . '<title>' . e($title) . '</title></head>'
-        . '<body style="margin:0;padding:0;background:#F4EFE4;font-family:Sarabun,Tahoma,Arial,sans-serif;color:#2A2024">'
+        . '<body style="margin:0;padding:0;background:#F7EEF2;font-family:Sarabun,Tahoma,Arial,sans-serif;color:#2A2024">'
         . '<div style="display:none;max-height:0;overflow:hidden;opacity:0">' . e($preheader) . '</div>'
-        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#F4EFE4"><tr><td align="center" style="padding:24px 12px">'
-        . '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #E6DccB">'
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#F7EEF2"><tr><td align="center" style="padding:24px 12px">'
+        . '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #EBDCE3">'
         // header
-        . '<tr><td bgcolor="#7A1F2B" style="padding:22px 28px;border-bottom:5px solid #F2B632"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
-        . '<td width="60" valign="middle"><div style="width:52px;height:52px;line-height:52px;border-radius:50%;background:#5A1520;border:2px solid #F2B632;color:#F2B632;text-align:center;font-weight:bold;font-size:18px">มจร</div></td>'
+        . '<tr><td bgcolor="#B0006A" style="padding:22px 28px;border-bottom:5px solid #C99D21"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
+        . '<td width="64" valign="middle"><div style="width:56px;height:56px;border-radius:50%;background:#ffffff;text-align:center;line-height:56px"><img src="' . e(url('assets/logo-crest.png')) . '" alt="มจร" width="34" style="width:34px;height:auto;vertical-align:middle;border:0"></div></td>'
         . '<td valign="middle" style="padding-left:14px;color:#ffffff"><div style="font-size:17px;font-weight:bold;line-height:1.3">มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย</div>'
         . '<div style="font-size:13px;color:#F5DDB0">วิทยาเขตแพร่ · งานรับสมัครนิสิต ปีการศึกษา ๒๕๗๐</div></td></tr></table></td></tr>'
         // body
-        . '<tr><td style="padding:32px 32px 24px;font-size:16px;line-height:1.75"><h1 style="margin:0 0 18px;font-size:21px;color:#7A1F2B;line-height:1.35">' . e($title) . '</h1>'
+        . '<tr><td style="padding:32px 32px 24px;font-size:16px;line-height:1.75"><h1 style="margin:0 0 18px;font-size:21px;color:#B0006A;line-height:1.35">' . e($title) . '</h1>'
         . $inner . $btn . '</td></tr>'
         // signature
         . '<tr><td style="padding:0 32px 28px;font-size:15px;line-height:1.7"><p style="margin:0">จึงเรียนมาเพื่อโปรดทราบ</p><p style="margin:14px 0 0">ขอแสดงความนับถือ<br><b>' . e($contact['office']) . '</b></p></td></tr>'
         // footer
-        . '<tr><td bgcolor="#FBF6EC" style="padding:18px 32px;font-size:12px;line-height:1.7;color:#6B5F63;border-top:1px solid #E6DccB">'
+        . '<tr><td bgcolor="#FDF6F9" style="padding:18px 32px;font-size:12px;line-height:1.7;color:#6B5F63;border-top:1px solid #EBDCE3">'
         . ($footerNote !== '' ? '<p style="margin:0 0 8px">' . $footerNote . '</p>' : '')
         . '<p style="margin:0">โทร. ' . e($contact['phone']) . ' · อีเมล ' . e($contact['email']) . '</p>'
         . '<p style="margin:8px 0 0">อีเมลฉบับนี้ส่งโดยระบบอัตโนมัติ กรุณาอย่าตอบกลับโดยตรง หากท่านไม่ได้เป็นผู้ดำเนินการ โปรดละเว้นอีเมลนี้ ทางมหาวิทยาลัยจะไม่ขอรหัสผ่านของท่านทางอีเมลหรือโทรศัพท์</p>'
@@ -44,9 +44,9 @@ function mail_p(string $s): string
 {
     return '<p style="margin:0 0 14px">' . $s . '</p>';
 }
-function mail_box(array $rows, string $accent = '#F2B632'): string
+function mail_box(array $rows, string $accent = '#C99D21'): string
 {
-    $h = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 16px;background:#FBF6EC;border-left:5px solid ' . $accent . ';border-radius:6px">';
+    $h = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 16px;background:#FDF6F9;border-left:5px solid ' . $accent . ';border-radius:6px">';
     foreach ($rows as $k => $v) {
         $h .= '<tr><td style="padding:9px 16px 9px;font-size:14px;color:#6B5F63;width:38%;vertical-align:top">' . e($k) . '</td><td style="padding:9px 16px;font-size:15px;color:#2A2024;font-weight:bold;vertical-align:top">' . $v . '</td></tr>';
     }
@@ -77,7 +77,7 @@ function mail_submitted(array $user, array $app, ?string $programName): array
     $inner = mail_p('เรียน คุณ' . e($name))
         . mail_p('มหาวิทยาลัยฯ ได้รับใบสมัครเข้าศึกษาต่อของท่านเรียบร้อยแล้ว โดยมีรายละเอียดดังนี้')
         . mail_box([
-            'เลขที่ใบสมัคร' => '<span style="font-size:18px;color:#7A1F2B">' . e($app['app_no']) . '</span>',
+            'เลขที่ใบสมัคร' => '<span style="font-size:18px;color:#B0006A">' . e($app['app_no']) . '</span>',
             'สาขาวิชา' => e($programName ?? '-'),
             'วันที่ส่งใบสมัคร' => e(thai_date($app['submitted_at'], true)),
             'สถานะปัจจุบัน' => e(STATUS_LABELS['pending']),

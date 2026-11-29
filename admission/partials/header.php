@@ -13,19 +13,20 @@ $navItem = function (string $file, string $label) use ($cur) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= e($pageTitle ?? 'ระบบรับสมัครนิสิต') ?> | รับสมัครนิสิต ๒๕๗๐ มจร.แพร่</title>
+<link rel="icon" type="image/png" href="<?= e(href('assets/favicon.png')) ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.16"></script>
 <script>
 tailwind.config = { theme: { extend: {
   fontFamily: { sans: ['Sarabun','Noto Sans Thai','system-ui','sans-serif'] },
-  colors: { maroon: { DEFAULT:'#7A1F2B', dk:'#5A1520' }, saffron:'#F2B632', gold:'#C9922B', cream:'#FBF6EC', line:'#E6DccB', ink:'#2A2024', muted:'#6B5F63' }
+  colors: { maroon: { DEFAULT:'#B0006A', dk:'#7E004B' }, saffron:'#C99D21', gold:'#C9922B', cream:'#FDF6F9', line:'#EBDCE3', ink:'#2A2024', muted:'#6B5F63' }
 }}};
 </script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
 <style>
   html{font-size:var(--fs,16px)}
-  input:focus,select:focus,textarea:focus{outline:3px solid #F2B632;outline-offset:0;border-color:#7A1F2B}
+  input:focus,select:focus,textarea:focus{outline:3px solid #C99D21;outline-offset:0;border-color:#B0006A}
   .swal2-popup{font-family:Sarabun,system-ui,sans-serif}
 </style>
 </head>
@@ -46,7 +47,7 @@ tailwind.config = { theme: { extend: {
 </div>
 <header class="bg-white border-b-4 border-saffron">
   <div class="max-w-6xl mx-auto px-4 py-3 flex items-center gap-4">
-    <div class="shrink-0 w-16 h-16 rounded-full bg-maroon text-saffron border-[3px] border-saffron grid place-items-center font-extrabold text-xl">มจร</div>
+    <img src="<?= e(href('assets/logo-crest.png')) ?>" alt="ตราสัญลักษณ์ มจร." class="h-16 w-auto shrink-0">
     <div>
       <h1 class="text-xl font-bold text-maroon leading-tight"><?= $isAdminArea ? 'ระบบจัดการรับสมัครนิสิต (เจ้าหน้าที่)' : 'ระบบรับสมัครนิสิตใหม่ ปีการศึกษา ๒๕๗๐' ?></h1>
       <p class="text-sm text-muted">มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย วิทยาเขตแพร่</p>

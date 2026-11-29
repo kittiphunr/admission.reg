@@ -69,7 +69,7 @@ require dirname(__DIR__) . '/partials/header.php';
 
   <div class="overflow-x-auto bg-white border border-line rounded-2xl">
     <table class="w-full min-w-[720px] text-left">
-      <thead class="bg-[#F3ECDD] text-maroon"><tr>
+      <thead class="bg-[#F6E9EF] text-maroon"><tr>
         <th class="p-3">เลขที่</th><th class="p-3">ชื่อ-นามสกุล</th><th class="p-3">สาขา</th><th class="p-3">สถานะ</th><th class="p-3">ส่งเมื่อ</th><th class="p-3"></th></tr></thead>
       <tbody>
       <?php foreach ($list as $r): ?>

@@ -172,7 +172,7 @@ $req = '<span class="text-[#B3261E]">*</span>';
         <div><label class="font-semibold" for="phone">โทรศัพท์มือถือ <?= $req ?></label>
           <input class="<?= INPUT_CLS ?>" type="tel" id="phone" name="phone" value="<?= e($f['phone']) ?>" placeholder="0xx-xxx-xxxx"><?= $err('phone') ?></div>
         <div><label class="font-semibold">อีเมล</label>
-          <input class="<?= INPUT_CLS ?> bg-[#F3ECDD] font-bold text-maroon" value="<?= e($user['email']) ?>" readonly></div>
+          <input class="<?= INPUT_CLS ?> bg-[#F6E9EF] font-bold text-maroon" value="<?= e($user['email']) ?>" readonly></div>
       </div>
       <div class="mt-4"><label class="font-semibold" for="address">ที่อยู่ปัจจุบัน <?= $req ?></label>
         <textarea class="<?= INPUT_CLS ?>" rows="3" id="address" name="address"><?= e($f['address']) ?></textarea><?= $err('address') ?></div>
@@ -212,7 +212,7 @@ $req = '<span class="text-[#B3261E]">*</span>';
 
     <section class="<?= CARD_CLS ?>">
       <label class="flex gap-3 items-start">
-        <input type="checkbox" name="consent" value="1" class="mt-1.5 h-5 w-5 accent-[#7A1F2B]" <?= !empty($_POST['consent']) ? 'checked' : '' ?>>
+        <input type="checkbox" name="consent" value="1" class="mt-1.5 h-5 w-5 accent-[#B0006A]" <?= !empty($_POST['consent']) ? 'checked' : '' ?>>
         <span>ข้าพเจ้ายินยอมให้มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย วิทยาเขตแพร่ เก็บรวบรวม ใช้ และเปิดเผยข้อมูลส่วนบุคคลของข้าพเจ้า เพื่อวัตถุประสงค์ในการรับสมัครและคัดเลือกนิสิต ตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. ๒๕๖๒ และข้าพเจ้ารับรองว่าข้อมูลที่กรอกเป็นความจริงทุกประการ <?= $req ?></span>
       </label>
       <?= $err('consent') ?>

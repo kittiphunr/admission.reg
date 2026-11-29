@@ -1,0 +1,422 @@
+<?php
+/**
+ * ตัวช่วยติดตั้งระบบรับสมัครนิสิต บนโฮสต์จริง (Installation Wizard)
+ *  1) ยืนยันสิทธิ์ด้วยรหัสในไฟล์ storage/install_code.txt   2) ตรวจความพร้อมของโฮสต์
+ *  3) ตั้งค่าฐานข้อมูล   4) ตั้งค่าเว็บ/ช่วงรับสมัคร/อีเมล (ทดสอบส่งเมลได้)   5) สร้างผู้ดูแลระบบ   6) ติดตั้ง
+ * เมื่อติดตั้งเสร็จ ระบบจะสร้าง storage/install.lock และ config/config.php — ควรลบไฟล์ install.php ทิ้งทันที
+ */
+declare(strict_types=1);
+
+define('APP_ROOT', __DIR__);
+const MIN_PHP = '8.1.0';
+$CONFIG_FILE = APP_ROOT . '/config/config.php';
+$LOCK_FILE = APP_ROOT . '/storage/install.lock';
+$CODE_FILE = APP_ROOT . '/storage/install_code.txt';
+
+header('X-Frame-Options: DENY');
+header('X-Robots-Tag: noindex');
+header('Cache-Control: no-store');
+
+// ---------- ฟังก์ชันเสริม (ใช้ร่วมกับไลบรารีส่งอีเมลของระบบ) ----------
+$GLOBALS['CFG'] = ['timezone' => 'Asia/Bangkok'];
+date_default_timezone_set('Asia/Bangkok');
+function cfg(string $path, $default = null)
+{
+    $v = $GLOBALS['CFG'];
+    foreach (explode('.', $path) as $k) {
+        if (!is_array($v) || !array_key_exists($k, $v)) return $default;
+        $v = $v[$k];
+    }
+    return $v;
+}
+require APP_ROOT . '/app/db.php';
+require APP_ROOT . '/app/helpers.php';
+require APP_ROOT . '/app/mailer.php';
+require APP_ROOT . '/app/mail_templates.php';
+
+function ie($s): string { return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
+function self_url(array $q = []): string { return basename(__FILE__) . ($q ? '?' . http_build_query($q) : ''); }
+
+ini_set('display_errors', '0');
+session_name('mcupr_inst');
+session_set_cookie_params(['path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off']);
+session_start();
+$S = &$_SESSION['inst'];
+$S = $S ?? ['auth' => false, 'db' => [], 'site' => [], 'admin' => []];
+
+function csrf(): string { return $_SESSION['csrf'] = $_SESSION['csrf'] ?? bin2hex(random_bytes(16)); }
+function csrf_ok(): bool { return isset($_POST['_csrf']) && hash_equals((string)($_SESSION['csrf'] ?? ''), (string)$_POST['_csrf']); }
+
+// ---------- หน้าสรุปหลังติดตั้งเสร็จ (แสดงครั้งเดียว) ----------
+if (isset($_GET['done']) && !empty($_SESSION['inst_done'])) {
+    $D = $_SESSION['inst_done'];
+    if (is_post() && csrf_ok() && ($_POST['act'] ?? '') === 'delete') {
+        $ok = @unlink(__FILE__);
+        unset($_SESSION['inst_done'], $_SESSION['inst_manual_config']);
+        header('Location: ' . $D['url'] . '/' . ($ok ? '' : '?install_php_not_deleted=1')); exit;
+    }
+    $body = '<div class="text-center"><div class="text-6xl">🎉</div><h2 class="text-2xl font-bold text-maroon mt-2">ติดตั้งระบบเสร็จเรียบร้อย</h2></div><ul class="mt-5 space-y-1">';
+    foreach ($D['log'] as $l) $body .= '<li>✔ ' . ie($l) . '</li>';
+    $body .= '</ul>';
+    if (!$D['written']) {
+        $body .= '<div class="mt-5 rounded-lg border-l-8 border-[#C99D21] bg-[#FFF5DB] p-4"><b>ต้องทำเอง:</b> สร้างไฟล์ <code>config/config.php</code> แล้ววางเนื้อหานี้ (แสดงครั้งเดียว — คัดลอกเก็บไว้ทันที)
+          <textarea readonly rows="12" class="w-full mt-2 font-mono text-xs border rounded p-2" onclick="this.select()">' . ie($_SESSION['inst_manual_config'] ?? '') . '</textarea></div>';
+    }
+    $body .= '<div class="mt-5 rounded-lg border-l-8 border-red-600 bg-red-50 p-4"><b>สำคัญ:</b> ลบไฟล์ <code>install.php</code> ออกจากเซิร์ฟเวอร์ทันที และสำรองค่า <code>app_key</code> ใน <code>config/config.php</code> ไว้ที่ปลอดภัย
+        <form method="post" class="mt-3"><input type="hidden" name="_csrf" value="' . csrf() . '"><input type="hidden" name="act" value="delete">
+        <button class="' . 'inline-block rounded-lg bg-red-700 px-5 py-2.5 font-bold text-white' . '" onclick="return confirm(\'ลบ install.php และไปที่หน้าเว็บ?\')">🗑 ลบ install.php แล้วไปที่เว็บไซต์</button></form></div>
+      <p class="mt-5 flex flex-wrap gap-3"><a class="inline-block rounded-lg bg-maroon px-6 py-3 font-bold text-white" href="' . ie($D['url']) . '/admin/login.php">เข้าหลังบ้านเจ้าหน้าที่ (' . ie($D['user']) . ')</a>
+      <a class="inline-block rounded-lg bg-saffron px-6 py-3 font-bold text-[#3b0024]" href="' . ie($D['url']) . '/">เปิดหน้าเว็บผู้สมัคร</a></p>';
+    page('ติดตั้งเสร็จ', $body, 0, false);
+    exit;
+}
+
+// ---------- ล็อกหลังติดตั้ง ----------
+if (is_file($CONFIG_FILE) || is_file($LOCK_FILE)) {
+    http_response_code(403);
+    page('ติดตั้งเสร็จแล้ว', '<div class="text-center"><div class="text-6xl">🔒</div>
+      <h2 class="text-2xl font-bold text-maroon mt-2">ระบบนี้ติดตั้งเรียบร้อยแล้ว</h2>
+      <p class="mt-3">เพื่อความปลอดภัย กรุณา<b>ลบไฟล์ <code>install.php</code></b> ออกจากเซิร์ฟเวอร์</p>
+      <p class="text-muted text-sm mt-3">หากต้องการติดตั้งใหม่ ให้ลบ <code>config/config.php</code> และ <code>storage/install.lock</code> ก่อน (ข้อมูลในฐานข้อมูลจะไม่ถูกลบ)</p></div>', 0, false);
+    exit;
+}
+
+
+function go(int $step): never { header('Location: ' . self_url(['step' => $step])); exit; }
+function notice(string $type, string $msg): void { $_SESSION['inst_flash'] = [$type, $msg]; }
+
+// ---------- ตรวจความพร้อมของโฮสต์ ----------
+function requirements(): array
+{
+    $R = [];
+    $add = function (string $label, bool $ok, string $detail, bool $blocker = true) use (&$R) { $R[] = compact('label', 'ok', 'detail', 'blocker'); };
+    $add('PHP เวอร์ชัน ≥ ' . MIN_PHP, version_compare(PHP_VERSION, MIN_PHP, '>='), 'ตรวจพบ ' . PHP_VERSION);
+    foreach (['pdo_mysql' => 'PDO MySQL', 'openssl' => 'OpenSSL (เข้ารหัสเลขบัตร)', 'mbstring' => 'mbstring (ภาษาไทย)', 'fileinfo' => 'fileinfo (ตรวจชนิดไฟล์)', 'json' => 'JSON', 'ctype' => 'ctype'] as $ext => $name) {
+        $add("ส่วนขยาย $name", extension_loaded($ext), extension_loaded($ext) ? 'พร้อมใช้งาน' : "ไม่พบ ext-$ext — ขอให้ผู้ดูแลโฮสต์เปิดใช้ (cPanel → Select PHP Version)");
+    }
+    $add('ฟังก์ชัน random_bytes / password_hash', function_exists('random_bytes') && function_exists('password_hash'), 'ใช้สร้างรหัส/คีย์ที่ปลอดภัย');
+    $add('AES-256-GCM', extension_loaded('openssl') && in_array('aes-256-gcm', openssl_get_cipher_methods(), true), 'ใช้เข้ารหัสเลขบัตรประชาชน');
+    foreach (['storage' => 'storage/ (เก็บไฟล์แนบ/บันทึก)', 'storage/uploads' => 'storage/uploads/ (ไฟล์เอกสารผู้สมัคร)'] as $d => $name) {
+        $p = APP_ROOT . '/' . $d;
+        if (!is_dir($p)) @mkdir($p, 0750, true);
+        $add("เขียนไฟล์ได้: $name", is_dir($p) && is_writable($p), is_writable($p) ? 'เขียนได้' : "สั่ง chmod 750 (หรือ 775) ให้โฟลเดอร์ $d แล้วโหลดหน้านี้ใหม่");
+    }
+    $add('เขียนไฟล์ได้: config/ (สร้าง config.php อัตโนมัติ)', is_writable(APP_ROOT . '/config'), is_writable(APP_ROOT . '/config') ? 'เขียนได้' : 'เขียนไม่ได้ — ตัวติดตั้งจะแสดงเนื้อหาให้คัดลอกไปวางเอง', false);
+    $add('พบไฟล์ database/schema.sql', is_file(APP_ROOT . '/database/schema.sql'), 'ใช้สร้างตาราง');
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    $add('เปิดผ่าน HTTPS', $https, $https ? 'ใช้งาน HTTPS' : 'ควรเปิดใช้ HTTPS (ระบบมีข้อมูลส่วนบุคคล) — ติดตั้งต่อได้แต่ไม่แนะนำ', false);
+    $mb = fn(string $v) => (int)$v * (stripos($v, 'g') !== false ? 1024 : (stripos($v, 'k') !== false ? 1 / 1024 : 1));
+    $up = $mb((string)ini_get('upload_max_filesize')); $pm = $mb((string)ini_get('post_max_size'));
+    $add('ขนาดอัปโหลด ≥ 6 MB', $up >= 6 && $pm >= 16, 'upload_max_filesize=' . ini_get('upload_max_filesize') . ', post_max_size=' . ini_get('post_max_size') . ($up >= 6 && $pm >= 16 ? '' : ' — ควรเพิ่ม (ผู้สมัครแนบไฟล์ 3 ไฟล์ ไฟล์ละไม่เกิน 5 MB)'), false);
+    $add('ฟังก์ชัน mail() (ถ้าจะไม่ใช้ SMTP)', function_exists('mail'), 'แนะนำใช้ SMTP ของมหาวิทยาลัยแทน', false);
+    $add('โฮสต์เป็น Apache (.htaccess ป้องกันโฟลเดอร์ภายใน)', stripos((string)($_SERVER['SERVER_SOFTWARE'] ?? ''), 'apache') !== false || stripos((string)($_SERVER['SERVER_SOFTWARE'] ?? ''), 'litespeed') !== false,
+        (string)($_SERVER['SERVER_SOFTWARE'] ?? 'ไม่ทราบ') . ' — ถ้าเป็น Nginx ต้องตั้ง deny โฟลเดอร์ app/ config/ storage/ database/ bin/ partials/ เอง', false);
+    return $R;
+}
+
+// ---------- หน้า (layout) ----------
+function page(string $title, string $body, int $step = 0, bool $stepper = true): void
+{
+    $labels = ['ยืนยันสิทธิ์', 'ตรวจความพร้อม', 'ฐานข้อมูล', 'เว็บและอีเมล', 'ผู้ดูแลระบบ', 'ติดตั้ง'];
+    $flash = $_SESSION['inst_flash'] ?? null; unset($_SESSION['inst_flash']);
+    echo '<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>' . ie($title) . ' | ติดตั้งระบบรับสมัครนิสิต</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script>tailwind.config={theme:{extend:{fontFamily:{sans:["Sarabun","system-ui","sans-serif"]},colors:{maroon:{DEFAULT:"#B0006A",dk:"#7E004B"},saffron:"#C99D21",cream:"#FDF6F9",line:"#EBDCE3",muted:"#6B5F63"}}}}</script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
+<style>input:focus,select:focus,textarea:focus{outline:3px solid #C99D21;border-color:#B0006A}.swal2-popup{font-family:Sarabun,sans-serif}</style></head>
+<body class="bg-cream text-[#2A2024] font-sans min-h-screen">
+<header class="bg-white border-b-4 border-saffron"><div class="max-w-3xl mx-auto px-4 py-3 flex items-center gap-4">
+<img src="assets/logo-crest.png" alt="" class="h-14"><div><h1 class="text-xl font-bold text-maroon leading-tight">ตัวช่วยติดตั้งระบบรับสมัครนิสิต</h1><p class="text-sm text-muted">มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย วิทยาเขตแพร่ · ปีการศึกษา ๒๕๗๐</p></div></div></header>
+<main class="max-w-3xl mx-auto px-4 py-8">';
+    if ($stepper) {
+        echo '<ol class="flex flex-wrap gap-2 mb-6 text-sm">';
+        foreach ($labels as $i => $l) {
+            $cls = $i < $step ? 'bg-[#DDF0E4] text-[#1E7A46]' : ($i === $step ? 'bg-maroon text-white' : 'bg-[#F1E4EB] text-muted');
+            echo '<li class="rounded-full px-3 py-1 font-semibold ' . $cls . '">' . ($i < $step ? '✔' : $i) . ' ' . ie($l) . '</li>';
+        }
+        echo '</ol>';
+    }
+    echo '<div class="bg-white border border-line rounded-2xl p-6 shadow-sm">' . $body . '</div></main>';
+    if ($flash) {
+        echo '<script>Swal.fire({icon:' . json_encode($flash[0]) . ',title:' . json_encode($flash[0] === 'error' ? 'ไม่สำเร็จ' : ($flash[0] === 'success' ? 'สำเร็จ' : 'โปรดทราบ')) . ',text:' . json_encode($flash[1], JSON_UNESCAPED_UNICODE) . ',confirmButtonColor:"#B0006A"})</script>';
+    }
+    echo '</body></html>';
+}
+function field(string $label, string $name, string $val = '', string $type = 'text', string $hint = '', bool $req = true): string
+{
+    return '<div><label class="font-semibold" for="' . $name . '">' . ie($label) . ($req ? ' <span class="text-red-600">*</span>' : '') . '</label>
+      <input class="w-full rounded-lg border-[1.5px] border-[#D3BCC9] px-3 py-2.5" id="' . $name . '" name="' . $name . '" type="' . $type . '" value="' . ie($val) . '"' . ($req ? ' required' : '') . ' autocomplete="off">'
+        . ($hint ? '<p class="text-sm text-muted mt-1">' . ie($hint) . '</p>' : '') . '</div>';
+}
+const BTN = 'inline-block rounded-lg bg-maroon px-6 py-3 font-bold text-white hover:bg-maroon-dk cursor-pointer';
+const BTN2 = 'inline-block rounded-lg bg-saffron px-6 py-3 font-bold text-[#3b0024] hover:brightness-95 cursor-pointer';
+
+// ================= ขั้นตอนที่ 0: ยืนยันสิทธิ์ =================
+$step = (int)($_GET['step'] ?? 0);
+if (!$S['auth'] && $step !== 0) go(0);
+
+if ($step === 0) {
+    $canWrite = is_dir(APP_ROOT . '/storage') && is_writable(APP_ROOT . '/storage');
+    if ($canWrite && !is_file($CODE_FILE)) file_put_contents($CODE_FILE, strtoupper(bin2hex(random_bytes(4))) . "\n", LOCK_EX);
+}
+
+if ($step === 0) {
+    if (is_post()) {
+        if (!csrf_ok()) { notice('error', 'หน้าหมดอายุ ลองใหม่'); go(0); }
+        $code = is_file($CODE_FILE) ? trim((string)file_get_contents($CODE_FILE)) : '';
+        usleep(400000);
+        if ($code !== '' && hash_equals($code, strtoupper(trim((string)($_POST['code'] ?? ''))))) { $S['auth'] = true; session_regenerate_id(true); go(1); }
+        notice('error', 'รหัสไม่ถูกต้อง');
+        go(0);
+    }
+    $body = '<h2 class="text-xl font-bold text-maroon">ยืนยันว่าท่านเป็นผู้ดูแลเซิร์ฟเวอร์</h2>';
+    if (!$canWrite) {
+        $body .= '<div class="mt-4 rounded-lg border-l-8 border-red-600 bg-red-50 p-4">โฟลเดอร์ <code>storage/</code> เขียนไม่ได้ จึงสร้างรหัสยืนยันไม่ได้<br>กรุณาตั้งสิทธิ์โฟลเดอร์ <code>storage</code> ให้ PHP เขียนได้ (chmod 750/775) แล้ว <a class="underline text-maroon" href="install.php">โหลดหน้านี้ใหม่</a></div>';
+    } else {
+        $body .= '<p class="mt-3">เพื่อป้องกันบุคคลอื่นเข้ามาติดตั้งระบบแทนท่าน กรุณาเปิดไฟล์ <code class="bg-cream px-2 py-0.5 rounded">storage/install_code.txt</code> ผ่าน File Manager / FTP แล้วนำรหัส 8 ตัวอักษรมากรอกด้านล่าง</p>
+        <form method="post" class="mt-5 space-y-4"><input type="hidden" name="_csrf" value="' . csrf() . '">' . field('รหัสยืนยัน', 'code', '', 'text', 'ตัวอย่าง: 9F3A1C7B') . '<button class="' . BTN . '">ตรวจสอบรหัส</button></form>';
+    }
+    page('ยืนยันสิทธิ์', $body, 0);
+    exit;
+}
+
+// ================= ขั้นตอนที่ 1: ตรวจความพร้อม =================
+if ($step === 1) {
+    $R = requirements();
+    $blockers = array_filter($R, fn($r) => !$r['ok'] && $r['blocker']);
+    $warn = array_filter($R, fn($r) => !$r['ok'] && !$r['blocker']);
+    $body = '<h2 class="text-xl font-bold text-maroon mb-3">ตรวจความพร้อมของโฮสต์</h2><div class="overflow-x-auto"><table class="w-full text-left">';
+    foreach ($R as $r) {
+        $icon = $r['ok'] ? '<span class="text-[#1E7A46]">✔</span>' : ($r['blocker'] ? '<span class="text-red-600">✖</span>' : '<span class="text-[#9A6200]">⚠</span>');
+        $body .= '<tr class="border-t border-line align-top"><td class="py-2 pr-2 w-8">' . $icon . '</td><td class="py-2 font-semibold">' . ie($r['label']) . '<div class="font-normal text-sm text-muted">' . ie($r['detail']) . '</div></td></tr>';
+    }
+    $body .= '</table></div>';
+    if ($blockers) $body .= '<div class="mt-5 rounded-lg border-l-8 border-red-600 bg-red-50 p-4">พบ ' . count($blockers) . ' รายการที่ต้องแก้ไขก่อน แล้ว <a class="underline text-maroon font-bold" href="install.php?step=1">ตรวจอีกครั้ง</a></div>';
+    else $body .= '<div class="mt-5 rounded-lg border-l-8 border-[#1E7A46] bg-[#DDF0E4] p-4">โฮสต์พร้อมติดตั้ง' . ($warn ? ' (มีคำเตือน ' . count($warn) . ' รายการ ติดตั้งต่อได้)' : '') . '</div>
+      <p class="mt-5"><a class="' . BTN . '" href="install.php?step=2">ถัดไป: ตั้งค่าฐานข้อมูล →</a></p>';
+    page('ตรวจความพร้อม', $body, 1);
+    exit;
+}
+
+// ================= ขั้นตอนที่ 2: ฐานข้อมูล =================
+function db_connect(array $d): PDO
+{
+    mysqli_report(MYSQLI_REPORT_OFF);
+    return new PDO("mysql:host={$d['host']};port={$d['port']};dbname={$d['name']};charset=utf8mb4", $d['user'], $d['pass'],
+        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 8]);
+}
+function friendly_db_error(Throwable $e): string
+{
+    $m = $e->getMessage();
+    if (str_contains($m, '1045')) return 'ชื่อผู้ใช้หรือรหัสผ่านฐานข้อมูลไม่ถูกต้อง';
+    if (str_contains($m, '1049')) return 'ไม่พบฐานข้อมูลชื่อนี้ — สร้างฐานข้อมูลใน cPanel (MySQL Databases) ก่อน แล้วกรอกชื่อให้ตรง';
+    if (str_contains($m, '2002') || str_contains($m, '2006')) return 'เชื่อมต่อเซิร์ฟเวอร์ฐานข้อมูลไม่ได้ ตรวจสอบ Host/Port (ส่วนใหญ่ใช้ localhost)';
+    if (str_contains($m, '1044')) return 'ผู้ใช้นี้ไม่มีสิทธิ์ในฐานข้อมูลดังกล่าว — เพิ่มผู้ใช้เข้าฐานข้อมูล (Add User To Database) แบบ ALL PRIVILEGES';
+    return 'เชื่อมต่อไม่สำเร็จ: ' . mb_substr($m, 0, 160);
+}
+if ($step === 2) {
+    $d = $S['db'] + ['host' => 'localhost', 'port' => '3306', 'name' => '', 'user' => '', 'pass' => ''];
+    if (is_post()) {
+        if (!csrf_ok()) { notice('error', 'หน้าหมดอายุ ลองใหม่'); go(2); }
+        $in = ['host' => trim($_POST['host'] ?? ''), 'port' => trim($_POST['port'] ?? '3306'), 'name' => trim($_POST['name'] ?? ''), 'user' => trim($_POST['user'] ?? ''),
+               'pass' => ($_POST['pass'] ?? '') !== '' ? (string)$_POST['pass'] : $d['pass']];
+        if (!preg_match('/^[A-Za-z0-9_.\-]+$/', $in['host']) || !ctype_digit($in['port']) || !preg_match('/^[A-Za-z0-9_$\-]+$/', $in['name']) || $in['user'] === '') {
+            notice('error', 'กรุณากรอกข้อมูลให้ถูกต้อง'); $S['db'] = $in; go(2);
+        }
+        try {
+            $pdo = db_connect($in);
+            $S['db'] = $in;
+            $has = $pdo->query("SHOW TABLES LIKE 'applications'")->fetch();
+            $S['db_has_tables'] = (bool)$has;
+            notice('success', 'เชื่อมต่อฐานข้อมูลสำเร็จ' . ($has ? ' (พบตารางเดิมอยู่แล้ว — ระบบจะไม่ลบข้อมูลเดิม)' : ''));
+            go(3);
+        } catch (Throwable $e) {
+            $S['db'] = $in;
+            notice('error', friendly_db_error($e));
+            go(2);
+        }
+    }
+    $body = '<h2 class="text-xl font-bold text-maroon">ตั้งค่าฐานข้อมูล MySQL / MariaDB</h2>
+      <p class="text-muted mt-1">สร้างฐานข้อมูล (ชุดอักขระ utf8mb4) และผู้ใช้ใน cPanel → MySQL Databases ก่อน แล้วนำข้อมูลมากรอก</p>
+      <form method="post" class="mt-5 grid sm:grid-cols-2 gap-4"><input type="hidden" name="_csrf" value="' . csrf() . '">'
+        . field('โฮสต์ฐานข้อมูล', 'host', $d['host']) . field('พอร์ต', 'port', $d['port'])
+        . field('ชื่อฐานข้อมูล', 'name', $d['name']) . field('ชื่อผู้ใช้', 'user', $d['user'])
+        . '<div class="sm:col-span-2">' . field('รหัสผ่านฐานข้อมูล', 'pass', '', 'password', $d['pass'] !== '' ? 'เว้นว่างเพื่อใช้รหัสผ่านที่กรอกไว้ก่อนหน้า' : '', $d['pass'] === '') . '</div>
+        <div class="sm:col-span-2 flex gap-3"><a class="' . BTN2 . '" href="install.php?step=1">← ย้อนกลับ</a><button class="' . BTN . '">ทดสอบการเชื่อมต่อและถัดไป →</button></div></form>';
+    page('ฐานข้อมูล', $body, 2);
+    exit;
+}
+
+// ================= ขั้นตอนที่ 3: เว็บ อีเมล ช่วงรับสมัคร =================
+if (!$S['db']) go(2);
+function detect_base(): string
+{
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    return ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
+}
+if ($step === 3) {
+    $s = $S['site'] + [
+        'base_url' => detect_base(), 'office' => 'งานรับสมัครนิสิต มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย วิทยาเขตแพร่', 'phone' => '', 'email' => '',
+        'open' => '2026-12-01', 'close' => '2027-03-31',
+        'driver' => 'smtp', 'host' => '', 'port' => '587', 'enc' => 'tls', 'user' => '', 'pass' => '', 'from_email' => '', 'from_name' => 'งานรับสมัครนิสิต มจร.วิทยาเขตแพร่',
+    ];
+    $collect = function () use ($s): array {
+        $g = fn($k, $d = '') => trim((string)($_POST[$k] ?? $d));
+        $in = ['base_url' => rtrim($g('base_url'), '/'), 'office' => $g('office'), 'phone' => $g('phone'), 'email' => $g('email'), 'open' => $g('open'), 'close' => $g('close'),
+               'driver' => $g('driver', 'smtp'), 'host' => $g('host'), 'port' => $g('port', '587'), 'enc' => $g('enc', 'tls'), 'user' => $g('user'),
+               'pass' => $g('pass') !== '' ? (string)$_POST['pass'] : $s['pass'], 'from_email' => $g('from_email'), 'from_name' => $g('from_name')];
+        return $in;
+    };
+    if (is_post()) {
+        if (!csrf_ok()) { notice('error', 'หน้าหมดอายุ ลองใหม่'); go(3); }
+        $in = $collect();
+        $S['site'] = $in;
+        $act = $_POST['act'] ?? 'next';
+        if ($act === 'testmail') {
+            $to = trim((string)($_POST['test_to'] ?? ''));
+            if (!filter_var($to, FILTER_VALIDATE_EMAIL)) { notice('error', 'กรอกอีเมลปลายทางสำหรับทดสอบให้ถูกต้อง'); go(3); }
+            $GLOBALS['CFG'] = ['timezone' => 'Asia/Bangkok', 'base_url' => $in['base_url'], 'db' => $S['db'] + ['charset' => 'utf8mb4'],
+                'contact' => ['office' => $in['office'], 'phone' => $in['phone'], 'email' => $in['email']],
+                'mail' => ['driver' => $in['driver'], 'host' => $in['host'], 'port' => (int)$in['port'], 'encryption' => $in['enc'], 'username' => $in['user'], 'password' => $in['pass'],
+                           'from_email' => $in['from_email'], 'from_name' => $in['from_name'], 'reply_to' => $in['from_email']]];
+            $html = mail_layout('อีเมลทดสอบจากตัวช่วยติดตั้ง', 'ทดสอบการส่งอีเมล', mail_p('เรียน ผู้ดูแลระบบ') . mail_p('หากท่านได้รับอีเมลฉบับนี้ แสดงว่าการตั้งค่าอีเมลของระบบรับสมัครนิสิตถูกต้อง และอีเมลแจ้งผู้สมัครจะมีหน้าตาเช่นนี้'),
+                ['url' => $in['base_url'] . '/', 'label' => 'เปิดเว็บไซต์ระบบรับสมัคร']);
+            $ok = send_mail($to, 'ผู้ดูแลระบบ', 'ทดสอบอีเมลระบบรับสมัครนิสิต มจร.วิทยาเขตแพร่', $html, "ทดสอบการส่งอีเมลจากตัวช่วยติดตั้ง\nหากได้รับอีเมลนี้ แสดงว่าตั้งค่าถูกต้อง");
+            if ($ok) notice('success', "ส่งอีเมลทดสอบไปที่ $to แล้ว กรุณาตรวจกล่องจดหมาย (และอีเมลขยะ)");
+            else notice('error', 'ส่งไม่สำเร็จ: ' . ($GLOBALS['MAIL_LAST_ERROR'] ?? 'ไม่ทราบสาเหตุ'));
+            go(3);
+        }
+        $err = [];
+        if (!preg_match('#^https?://[^\s/]+(/[^\s]*)?$#', $in['base_url'])) $err[] = 'ที่อยู่เว็บ (URL) ไม่ถูกต้อง';
+        if (!strtotime($in['open']) || !strtotime($in['close']) || strtotime($in['close']) < strtotime($in['open'])) $err[] = 'ช่วงวันรับสมัครไม่ถูกต้อง';
+        if (!in_array($in['driver'], ['smtp', 'mail', 'log'], true)) $err[] = 'เลือกวิธีส่งอีเมลไม่ถูกต้อง';
+        if ($in['driver'] !== 'log' && !filter_var($in['from_email'], FILTER_VALIDATE_EMAIL)) $err[] = 'อีเมลผู้ส่งไม่ถูกต้อง';
+        if ($in['driver'] === 'smtp' && ($in['host'] === '' || !ctype_digit($in['port']))) $err[] = 'กรอกโฮสต์และพอร์ต SMTP';
+        if ($err) { notice('error', implode(' · ', $err)); go(3); }
+        go(4);
+    }
+    $sel = fn($k, $v) => $s[$k] === $v ? 'selected' : '';
+    $inp = 'w-full rounded-lg border-[1.5px] border-[#D3BCC9] px-3 py-2.5';
+    $body = '<h2 class="text-xl font-bold text-maroon">ตั้งค่าเว็บไซต์ ช่วงรับสมัคร และอีเมล</h2>
+    <form method="post" class="mt-4 space-y-6"><input type="hidden" name="_csrf" value="' . csrf() . '">
+      <section class="grid sm:grid-cols-2 gap-4"><h3 class="sm:col-span-2 font-bold">เว็บไซต์และการติดต่อ</h3>'
+        . '<div class="sm:col-span-2">' . field('ที่อยู่เว็บของระบบ (URL)', 'base_url', $s['base_url'], 'url', 'ใช้ในลิงก์ที่ส่งทางอีเมล — ตรวจให้ตรง เช่น https://phrae.mcu.ac.th/admission') . '</div>'
+        . '<div class="sm:col-span-2">' . field('ชื่อหน่วยงาน (ท้ายอีเมล/ใบสมัคร)', 'office', $s['office']) . '</div>'
+        . field('โทรศัพท์ติดต่อ', 'phone', $s['phone'], 'text', '', false) . field('อีเมลติดต่อ', 'email', $s['email'], 'email', '', false)
+        . field('เปิดรับสมัคร', 'open', $s['open'], 'date') . field('ปิดรับสมัคร', 'close', $s['close'], 'date') . '</section>
+      <section class="grid sm:grid-cols-2 gap-4"><h3 class="sm:col-span-2 font-bold">การส่งอีเมล</h3>
+        <div class="sm:col-span-2"><label class="font-semibold" for="driver">วิธีส่ง</label><select class="' . $inp . '" id="driver" name="driver">
+          <option value="smtp" ' . $sel('driver', 'smtp') . '>SMTP (แนะนำ)</option><option value="mail" ' . $sel('driver', 'mail') . '>ฟังก์ชัน mail() ของเซิร์ฟเวอร์</option><option value="log" ' . $sel('driver', 'log') . '>ไม่ส่งจริง (บันทึกลงไฟล์ — ใช้ทดสอบเท่านั้น)</option></select></div>'
+        . field('SMTP โฮสต์', 'host', $s['host'], 'text', 'เช่น smtp.gmail.com / mail.mcu.ac.th', false) . field('พอร์ต', 'port', $s['port'], 'text', '587 (TLS) · 465 (SSL)', false)
+        . '<div><label class="font-semibold" for="enc">การเข้ารหัส</label><select class="' . $inp . '" id="enc" name="enc"><option value="tls" ' . $sel('enc', 'tls') . '>TLS / STARTTLS (587)</option><option value="ssl" ' . $sel('enc', 'ssl') . '>SSL (465)</option><option value="none" ' . $sel('enc', 'none') . '>ไม่เข้ารหัส</option></select></div>'
+        . field('ผู้ใช้ SMTP', 'user', $s['user'], 'text', '', false) . field('รหัสผ่าน SMTP', 'pass', '', 'password', $s['pass'] !== '' ? 'เว้นว่างเพื่อใช้ค่าเดิม' : 'Gmail ใช้ “รหัสผ่านแอป (App Password)”', false)
+        . field('อีเมลผู้ส่ง (From)', 'from_email', $s['from_email'], 'email', 'ควรเป็นอีเมลโดเมนเดียวกับ SMTP', false) . field('ชื่อผู้ส่ง', 'from_name', $s['from_name'], 'text', '', false) . '</section>
+      <section class="rounded-xl bg-cream border border-line p-4"><h3 class="font-bold mb-2">ทดสอบส่งอีเมล</h3>
+        <div class="flex flex-wrap gap-2 items-end"><div class="flex-1 min-w-[220px]">' . field('ส่งอีเมลทดสอบไปที่', 'test_to', '', 'email', '', false) . '</div>
+        <button name="act" value="testmail" formnovalidate class="' . BTN2 . '">✉ ส่งอีเมลทดสอบ</button></div>
+        <p class="text-sm text-muted mt-2">ระบบจะบันทึกค่าที่กรอกไว้ แล้วส่งอีเมลทดสอบด้วยเทมเพลตจริง (ยังไม่ติดตั้งจนกว่าจะถึงขั้นตอนสุดท้าย)</p></section>
+      <div class="flex gap-3"><a class="' . BTN2 . '" href="install.php?step=2">← ย้อนกลับ</a><button name="act" value="next" class="' . BTN . '">ถัดไป: ผู้ดูแลระบบ →</button></div></form>';
+    page('เว็บและอีเมล', $body, 3);
+    exit;
+}
+
+// ================= ขั้นตอนที่ 4: ผู้ดูแลระบบ =================
+if (!$S['site']) go(3);
+if ($step === 4) {
+    $a = $S['admin'] + ['username' => 'admin', 'name' => ''];
+    if (is_post()) {
+        if (!csrf_ok()) { notice('error', 'หน้าหมดอายุ ลองใหม่'); go(4); }
+        $u = trim((string)($_POST['username'] ?? '')); $n = trim((string)($_POST['name'] ?? '')); $p = (string)($_POST['password'] ?? '');
+        $S['admin'] = ['username' => $u, 'name' => $n];
+        $err = null;
+        if (!preg_match('/^[A-Za-z0-9_.\-]{3,40}$/', $u)) $err = 'ชื่อผู้ใช้ใช้ได้เฉพาะ a-z 0-9 _ . - (3–40 ตัว)';
+        elseif (mb_strlen($n) < 2) $err = 'กรอกชื่อที่แสดง';
+        elseif (mb_strlen($p) < 10 || !preg_match('/[A-Za-z]/', $p) || !preg_match('/\d/', $p)) $err = 'รหัสผ่านผู้ดูแลต้องยาวอย่างน้อย 10 ตัว และมีทั้งตัวอักษรและตัวเลข';
+        elseif ($p !== (string)($_POST['password2'] ?? '')) $err = 'รหัสผ่านทั้งสองช่องไม่ตรงกัน';
+        if ($err) { notice('error', $err); go(4); }
+        $S['admin']['hash'] = password_hash($p, PASSWORD_DEFAULT);
+        go(5);
+    }
+    $body = '<h2 class="text-xl font-bold text-maroon">สร้างบัญชีผู้ดูแลระบบ</h2><p class="text-muted mt-1">ใช้เข้าหลังบ้านที่ <code>/admin/</code> เพื่อตรวจใบสมัครและเปลี่ยนสถานะ</p>
+      <form method="post" class="mt-5 grid sm:grid-cols-2 gap-4"><input type="hidden" name="_csrf" value="' . csrf() . '">'
+        . field('ชื่อผู้ใช้', 'username', $a['username']) . field('ชื่อที่แสดง', 'name', $a['name'])
+        . field('รหัสผ่าน', 'password', '', 'password', 'อย่างน้อย 10 ตัว มีตัวอักษรและตัวเลข') . field('ยืนยันรหัสผ่าน', 'password2', '', 'password')
+        . '<div class="sm:col-span-2 flex gap-3"><a class="' . BTN2 . '" href="install.php?step=3">← ย้อนกลับ</a><button class="' . BTN . '">ถัดไป: ตรวจสอบและติดตั้ง →</button></div></form>';
+    page('ผู้ดูแลระบบ', $body, 4);
+    exit;
+}
+
+// ================= ขั้นตอนที่ 5: ติดตั้ง =================
+if (empty($S['admin']['hash'])) go(4);
+$d = $S['db']; $s = $S['site']; $a = $S['admin'];
+
+if ($step === 5 && is_post()) {
+    if (!csrf_ok()) { notice('error', 'หน้าหมดอายุ ลองใหม่'); go(5); }
+    $log = [];
+    try {
+        $pdo = db_connect($d);
+        // 1) สร้างตาราง
+        $sql = (string)file_get_contents(APP_ROOT . '/database/schema.sql');
+        $sql = preg_replace('/^\s*--.*$/m', '', $sql);
+        $n = 0;
+        foreach (preg_split('/;\s*[\r\n]+/', $sql) as $stmt) {
+            if (trim($stmt) === '') continue;
+            $pdo->exec($stmt); $n++;
+        }
+        $log[] = "สร้าง/ตรวจสอบตารางฐานข้อมูลแล้ว ($n คำสั่ง)";
+        // 2) ผู้ดูแล
+        $ex = $pdo->prepare('SELECT id FROM admin_users WHERE username=?'); $ex->execute([$a['username']]);
+        if ($ex->fetch()) {
+            $pdo->prepare('UPDATE admin_users SET name=?, password_hash=?, failed_logins=0, locked_until=NULL WHERE username=?')->execute([$a['name'], $a['hash'], $a['username']]);
+            $log[] = 'อัปเดตรหัสผ่านผู้ดูแล ' . $a['username'];
+        } else {
+            $pdo->prepare('INSERT INTO admin_users (username,name,password_hash,created_at) VALUES (?,?,?,NOW())')->execute([$a['username'], $a['name'], $a['hash']]);
+            $log[] = 'สร้างบัญชีผู้ดูแล ' . $a['username'];
+        }
+        // 3) คีย์เข้ารหัส + config
+        $cfgArr = [
+            'app_name' => 'ระบบรับสมัครนิสิต มจร.วิทยาเขตแพร่', 'base_url' => $s['base_url'], 'timezone' => 'Asia/Bangkok', 'debug' => false,
+            'db' => ['host' => $d['host'], 'port' => (int)$d['port'], 'name' => $d['name'], 'user' => $d['user'], 'pass' => $d['pass'], 'charset' => 'utf8mb4'],
+            'app_key' => bin2hex(random_bytes(32)),
+            'cycle' => ['year_be' => (int)date('Y', strtotime($s['close'])) + 543, 'code' => substr((string)((int)date('Y', strtotime($s['close'])) + 543), -2),
+                        'open' => date('Y-m-d 00:00:00', strtotime($s['open'])), 'close' => date('Y-m-d 23:59:59', strtotime($s['close']))],
+            'upload' => ['max_mb' => 5],
+            'mail' => ['driver' => $s['driver'], 'host' => $s['host'], 'port' => (int)$s['port'], 'encryption' => $s['enc'], 'username' => $s['user'], 'password' => $s['pass'],
+                       'from_email' => $s['from_email'], 'from_name' => $s['from_name'], 'reply_to' => $s['from_email']],
+            'contact' => ['phone' => $s['phone'], 'email' => $s['email'], 'office' => $s['office']],
+        ];
+        $php = "<?php\n// สร้างโดยตัวช่วยติดตั้งเมื่อ " . date('Y-m-d H:i') . "\n// *** สำรองค่า app_key ไว้ที่ปลอดภัย: หากทำหายจะถอดรหัสเลขบัตรประชาชนเดิมไม่ได้ ***\nreturn " . var_export($cfgArr, true) . ";\n";
+        $written = @file_put_contents($CONFIG_FILE, $php, LOCK_EX) !== false;
+        if ($written) { @chmod($CONFIG_FILE, 0640); $log[] = 'เขียนไฟล์ config/config.php แล้ว'; }
+        else { $_SESSION['inst_manual_config'] = $php; $log[] = 'เขียน config/config.php ไม่ได้ — ดูวิธีทำด้วยตนเองด้านล่าง'; }
+        // 4) โฟลเดอร์ และล็อก
+        @mkdir(APP_ROOT . '/storage/uploads', 0750, true);
+        file_put_contents($LOCK_FILE, date('c') . "\n", LOCK_EX);
+        @unlink($CODE_FILE);
+        $log[] = 'สร้าง storage/install.lock แล้ว (ป้องกันการติดตั้งซ้ำ)';
+        $_SESSION['inst_done'] = ['log' => $log, 'written' => $written, 'url' => $s['base_url'], 'user' => $a['username']];
+        $S = ['auth' => false, 'db' => [], 'site' => [], 'admin' => []];
+        header('Location: install.php?done=1'); exit;
+    } catch (Throwable $e) {
+        notice('error', 'ติดตั้งไม่สำเร็จ: ' . mb_substr($e->getMessage(), 0, 200));
+        go(5);
+    }
+}
+
+if ($step === 5) {
+    $body = '<h2 class="text-xl font-bold text-maroon">ตรวจสอบก่อนติดตั้ง</h2>
+    <dl class="mt-4 grid grid-cols-[auto,1fr] gap-x-5 gap-y-2">
+      <dt class="text-muted">ฐานข้อมูล</dt><dd class="font-semibold">' . ie($d['name']) . ' @ ' . ie($d['host']) . ':' . ie($d['port']) . ' (ผู้ใช้ ' . ie($d['user']) . ')' . (!empty($S['db_has_tables']) ? ' <span class="text-[#9A6200]">— มีตารางเดิม จะไม่ลบข้อมูล</span>' : '') . '</dd>
+      <dt class="text-muted">ที่อยู่เว็บ</dt><dd class="font-semibold">' . ie($s['base_url']) . '</dd>
+      <dt class="text-muted">ช่วงรับสมัคร</dt><dd class="font-semibold">' . ie($s['open']) . ' ถึง ' . ie($s['close']) . '</dd>
+      <dt class="text-muted">การส่งอีเมล</dt><dd class="font-semibold">' . ie(['smtp' => 'SMTP ' . $s['host'] . ':' . $s['port'], 'mail' => 'mail()', 'log' => 'ไม่ส่งจริง (ทดสอบ)'][$s['driver']]) . '</dd>
+      <dt class="text-muted">ผู้ดูแลระบบ</dt><dd class="font-semibold">' . ie($a['username']) . ' (' . ie($a['name']) . ')</dd></dl>
+    <form method="post" class="mt-6 flex gap-3"><input type="hidden" name="_csrf" value="' . csrf() . '">
+      <a class="' . BTN2 . '" href="install.php?step=4">← ย้อนกลับ</a><button class="' . BTN . '" onclick="this.disabled=true;this.form.submit();this.textContent=\'กำลังติดตั้ง…\'">🚀 เริ่มติดตั้ง</button></form>';
+    page('ติดตั้ง', $body, 5);
+    exit;
+}
+go(0);
