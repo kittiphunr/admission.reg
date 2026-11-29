@@ -15,7 +15,7 @@ function send_mail(string $to, string $toName, string $subject, string $html, st
     try {
         if (!mail_valid_address($to)) throw new RuntimeException('อีเมลปลายทางไม่ถูกต้อง');
         $driver = (string)($c['driver'] ?? 'log');
-        $msg = build_mime($to, $toName, $subject, $html, $text);
+        $msg = build_mime($to, $toName, $subject, $html, $text, $driver === 'mail');
         switch ($driver) {
             case 'smtp': smtp_send($c, $to, $msg['data']); break;
             case 'mail': mail_native($to, $msg); break;
@@ -87,7 +87,11 @@ function mail_from_domain(): string
     return preg_match('/^[a-z0-9.-]+$/', $d) ? $d : 'localhost';
 }
 
-function build_mime(string $to, string $toName, string $subject, string $html, string $text): array
+/**
+ * ประกอบข้อความอีเมล · $forMail = true (โหมด mail()): ไม่ใส่ Date/Message-ID/Auto-* ให้เซิร์ฟเวอร์ (MTA) เติมเอง
+ * ตามที่ระบบเงินเดือนใช้ได้ผลจริง — ส่วนหัวเพิ่มเคยทำให้อีเมลหยุดถึงผู้รับบนบางโฮสต์ (โหมด smtp/log ใส่ครบ)
+ */
+function build_mime(string $to, string $toName, string $subject, string $html, string $text, bool $forMail = false): array
 {
     $c = cfg('mail');
     $from = clean_addr(mail_effective_from());
@@ -96,15 +100,14 @@ function build_mime(string $to, string $toName, string $subject, string $html, s
     $subj = mime_header_text($subject);
 
     $h = [];
-    $h[] = 'Date: ' . date('r');
+    if (!$forMail) $h[] = 'Date: ' . date('r');
     $h[] = 'From: ' . mime_header_text((string)($c['from_name'] ?? '')) . " <{$from}>";
     $h[] = 'To: ' . ($toName !== '' ? mime_header_text($toName) . ' ' : '') . '<' . clean_addr($to) . '>';
     if (!empty($c['reply_to'])) $h[] = 'Reply-To: <' . clean_addr((string)$c['reply_to']) . '>';
     $h[] = 'Subject: ' . $subj;
-    $h[] = 'Message-ID: <' . bin2hex(random_bytes(10)) . '@' . $domain . '>';
+    if (!$forMail) $h[] = 'Message-ID: <' . bin2hex(random_bytes(10)) . '@' . $domain . '>';
     $h[] = 'MIME-Version: 1.0';
-    $h[] = 'Auto-Submitted: auto-generated';
-    $h[] = 'X-Auto-Response-Suppress: All';
+    if (!$forMail) { $h[] = 'Auto-Submitted: auto-generated'; $h[] = 'X-Auto-Response-Suppress: All'; }
     $h[] = "Content-Type: multipart/alternative; boundary=\"{$b}\"";
 
     $part = fn(string $type, string $content) =>
