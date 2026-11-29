@@ -89,8 +89,8 @@ const PROGRAM_EN = [
 function schema_pending(): array
 {
     $todo = [];
-    $has = fn(string $t, string $c) => (bool)row('SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?', [$t, $c]);
-    $tbl = fn(string $t) => (bool)row('SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?', [$t]);
+    $has = fn(string $t, string $c) => (bool)row('SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?', [db_table($t), $c]);
+    $tbl = fn(string $t) => (bool)row('SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?', [db_table($t)]);
     if (!$tbl('exam_sessions')) $todo[] = 'table:exam_sessions';
     if (!$tbl('payments')) $todo[] = 'table:payments';
     if (!$tbl('reportins')) $todo[] = 'table:reportins';
@@ -110,21 +110,20 @@ function schema_pending(): array
 function schema_migrate(): array
 {
     $done = [];
-    $pdo = db();
     foreach (schema_pending() as $item) {
         [$tb0, $col0] = array_pad(explode('.', $item, 2), 2, '');
         if (isset(EXTRA_COLS[$tb0][$col0])) {
-            $pdo->exec("ALTER TABLE $tb0 ADD COLUMN $col0 " . EXTRA_COLS[$tb0][$col0]);
-            if ($item === 'programs.name_en') foreach (PROGRAM_EN as $k => [$ne, $fe]) { [$nm, $lv] = explode('|', $k); $pdo->prepare('UPDATE programs SET name_en=?, faculty_en=? WHERE name=? AND level=? AND name_en=\'\'')->execute([$ne, $fe, $nm, $lv]); }
+            db_exec("ALTER TABLE $tb0 ADD COLUMN $col0 " . EXTRA_COLS[$tb0][$col0]);
+            if ($item === 'programs.name_en') foreach (PROGRAM_EN as $k => [$ne, $fe]) { [$nm, $lv] = explode('|', $k); q('UPDATE programs SET name_en=?, faculty_en=? WHERE name=? AND level=? AND name_en=\'\'', [$ne, $fe, $nm, $lv]); }
             $done[] = $item; continue;
         }
         if (str_starts_with($item, 'applications.') && isset(PERSONAL_COLS[substr($item, 13)])) {
-            $pdo->exec('ALTER TABLE applications ADD COLUMN ' . substr($item, 13) . ' ' . PERSONAL_COLS[substr($item, 13)]);
+            db_exec('ALTER TABLE applications ADD COLUMN ' . substr($item, 13) . ' ' . PERSONAL_COLS[substr($item, 13)]);
             $done[] = $item; continue;
         }
         switch ($item) {
             case 'table:exam_sessions':
-                $pdo->exec("CREATE TABLE IF NOT EXISTS exam_sessions (
+                db_exec("CREATE TABLE IF NOT EXISTS exam_sessions (
                   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, title VARCHAR(190) NOT NULL,
                   kind ENUM('written','interview','both') NOT NULL DEFAULT 'both', exam_date DATE NOT NULL, start_time TIME NOT NULL, end_time TIME NULL,
                   venue VARCHAR(190) NOT NULL, room VARCHAR(100) NOT NULL DEFAULT '', program_id INT UNSIGNED NULL, capacity INT UNSIGNED NULL,
@@ -132,7 +131,7 @@ function schema_migrate(): array
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
                 break;
             case 'table:payments':
-                $pdo->exec("CREATE TABLE IF NOT EXISTS payments (
+                db_exec("CREATE TABLE IF NOT EXISTS payments (
                   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, application_id INT UNSIGNED NOT NULL,
                   kind ENUM('application','enrollment') NOT NULL DEFAULT 'application', amount DECIMAL(10,2) NOT NULL, paid_at DATETIME NOT NULL,
                   bank VARCHAR(60) NOT NULL DEFAULT '', slip_file VARCHAR(190) NOT NULL, note VARCHAR(255) NULL,
@@ -141,7 +140,7 @@ function schema_migrate(): array
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
                 break;
             case 'table:reportins':
-                $pdo->exec("CREATE TABLE IF NOT EXISTS reportins (
+                db_exec("CREATE TABLE IF NOT EXISTS reportins (
                   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, application_id INT UNSIGNED NOT NULL UNIQUE, decision ENUM('confirm','waive') NOT NULL,
                   emergency_name VARCHAR(190) NOT NULL DEFAULT '', emergency_phone VARCHAR(30) NOT NULL DEFAULT '', emergency_relation VARCHAR(60) NOT NULL DEFAULT '',
                   health_note VARCHAR(255) NULL, doc_house_reg VARCHAR(190) NULL, doc_grad_proof VARCHAR(190) NULL,
@@ -150,31 +149,31 @@ function schema_migrate(): array
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
                 break;
             case 'table:fee_revisions':
-                $pdo->exec("CREATE TABLE IF NOT EXISTS fee_revisions (
+                db_exec("CREATE TABLE IF NOT EXISTS fee_revisions (
                   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, data MEDIUMTEXT NOT NULL, note VARCHAR(190) NULL, admin_id INT UNSIGNED NULL, created_at DATETIME NOT NULL
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
                 break;
             case 'table:settings':
-                $pdo->exec("CREATE TABLE IF NOT EXISTS settings (
+                db_exec("CREATE TABLE IF NOT EXISTS settings (
                   k VARCHAR(60) NOT NULL PRIMARY KEY, v MEDIUMTEXT NOT NULL, admin_id INT UNSIGNED NULL, updated_at DATETIME NOT NULL
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
                 break;
-            case 'programs.seats': $pdo->exec('ALTER TABLE programs ADD COLUMN seats INT UNSIGNED NULL'); break;
-            case 'programs.report_open': $pdo->exec('ALTER TABLE programs ADD COLUMN report_open DATE NULL'); break;
-            case 'programs.report_close': $pdo->exec('ALTER TABLE programs ADD COLUMN report_close DATE NULL'); break;
-            case 'programs.report_note': $pdo->exec('ALTER TABLE programs ADD COLUMN report_note TEXT NULL'); break;
-            case 'programs.results_published_at': $pdo->exec('ALTER TABLE programs ADD COLUMN results_published_at DATETIME NULL'); break;
+            case 'programs.seats': db_exec('ALTER TABLE programs ADD COLUMN seats INT UNSIGNED NULL'); break;
+            case 'programs.report_open': db_exec('ALTER TABLE programs ADD COLUMN report_open DATE NULL'); break;
+            case 'programs.report_close': db_exec('ALTER TABLE programs ADD COLUMN report_close DATE NULL'); break;
+            case 'programs.report_note': db_exec('ALTER TABLE programs ADD COLUMN report_note TEXT NULL'); break;
+            case 'programs.results_published_at': db_exec('ALTER TABLE programs ADD COLUMN results_published_at DATETIME NULL'); break;
             case 'applications.doc_housereg': case 'applications.doc_qualification': case 'applications.doc_monk': case 'applications.doc_namechange':
-                $pdo->exec('ALTER TABLE applications ADD COLUMN ' . substr($item, 13) . ' VARCHAR(190) NULL'); break;
-            case 'applications.name_changed': $pdo->exec('ALTER TABLE applications ADD COLUMN name_changed TINYINT(1) NOT NULL DEFAULT 0'); break;
-            case 'applications.exam_session_id': $pdo->exec('ALTER TABLE applications ADD COLUMN exam_session_id INT UNSIGNED NULL, ADD INDEX (exam_session_id)'); break;
-            case 'applications.exam_seat': $pdo->exec('ALTER TABLE applications ADD COLUMN exam_seat INT UNSIGNED NULL'); break;
-            case 'applications.exam_notified_at': $pdo->exec('ALTER TABLE applications ADD COLUMN exam_notified_at DATETIME NULL'); break;
-            case 'applications.result': $pdo->exec("ALTER TABLE applications ADD COLUMN result ENUM('passed','reserve','failed') NULL"); break;
-            case 'applications.result_score': $pdo->exec('ALTER TABLE applications ADD COLUMN result_score DECIMAL(6,2) NULL'); break;
-            case 'applications.result_rank': $pdo->exec('ALTER TABLE applications ADD COLUMN result_rank INT UNSIGNED NULL'); break;
-            case 'applications.result_note': $pdo->exec('ALTER TABLE applications ADD COLUMN result_note VARCHAR(255) NULL'); break;
-            case 'applications.result_notified_at': $pdo->exec('ALTER TABLE applications ADD COLUMN result_notified_at DATETIME NULL'); break;
+                db_exec('ALTER TABLE applications ADD COLUMN ' . substr($item, 13) . ' VARCHAR(190) NULL'); break;
+            case 'applications.name_changed': db_exec('ALTER TABLE applications ADD COLUMN name_changed TINYINT(1) NOT NULL DEFAULT 0'); break;
+            case 'applications.exam_session_id': db_exec('ALTER TABLE applications ADD COLUMN exam_session_id INT UNSIGNED NULL, ADD INDEX (exam_session_id)'); break;
+            case 'applications.exam_seat': db_exec('ALTER TABLE applications ADD COLUMN exam_seat INT UNSIGNED NULL'); break;
+            case 'applications.exam_notified_at': db_exec('ALTER TABLE applications ADD COLUMN exam_notified_at DATETIME NULL'); break;
+            case 'applications.result': db_exec("ALTER TABLE applications ADD COLUMN result ENUM('passed','reserve','failed') NULL"); break;
+            case 'applications.result_score': db_exec('ALTER TABLE applications ADD COLUMN result_score DECIMAL(6,2) NULL'); break;
+            case 'applications.result_rank': db_exec('ALTER TABLE applications ADD COLUMN result_rank INT UNSIGNED NULL'); break;
+            case 'applications.result_note': db_exec('ALTER TABLE applications ADD COLUMN result_note VARCHAR(255) NULL'); break;
+            case 'applications.result_notified_at': db_exec('ALTER TABLE applications ADD COLUMN result_notified_at DATETIME NULL'); break;
         }
         $done[] = $item;
     }

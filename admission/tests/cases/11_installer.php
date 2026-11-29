@@ -11,6 +11,7 @@ return function (Suite $s) {
 
     $s->test('ติดตั้งใหม่ครบทุกขั้นตอน → ระบบใช้งานได้ + ล็อกไม่ให้ติดตั้งซ้ำ + ลบ install.php', function (T $t) use ($copy) {
         $aux = $t->auxPdo(); if (!$aux) $t->skip('ไม่มีฐานข้อมูลเสริม ' . $t->auxName() . ' สำหรับทดสอบติดตั้ง');
+        $pfx = ($t->env->dbConf['prefix'] ?? '') ?: 'ams_'; $aux->pfx = $pfx;   // ตัวติดตั้งทดสอบด้วยคำนำหน้าตารางเสมอ
         $dir = $t->env->tmp . '/installer_site'; $t->rmtree($dir);
         $copy($t->env->root, $dir, ['tests', '.git']); @unlink("$dir/config/config.php"); $t->rmtree("$dir/storage"); mkdir("$dir/storage/uploads", 0777, true);
         $aux->exec('SET FOREIGN_KEY_CHECKS=0'); foreach ($aux->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $tb) $aux->exec("DROP TABLE `$tb`"); $aux->exec('SET FOREIGN_KEY_CHECKS=1');
@@ -27,9 +28,10 @@ return function (Suite $s) {
             $r = $post('/install.php', ['code' => 'WRONG000']); $t->redirect('รหัสผิด → กลับขั้น 0', $r, 'step=0'); $t->has('แจ้งรหัสไม่ถูกต้อง', $go('/install.php')->text(), 'รหัสไม่ถูกต้อง');
             $t->redirect('รหัสถูก (พิมพ์เล็กก็ได้) → ขั้น 1', $post('/install.php', ['code' => strtolower($code)]), 'step=1');
             $r = $go('/install.php?step=1'); $t->has('ตรวจความพร้อมโฮสต์', $r->text(), 'ตรวจความพร้อมของโฮสต์'); $t->has('โฮสต์พร้อมติดตั้ง', $r->text(), 'โฮสต์พร้อมติดตั้ง'); $t->has('ตรวจ zlib', $r->text(), 'zlib');
-            $db = ['host' => $c2['host'], 'port' => (string)$c2['port'], 'name' => $name, 'user' => $c2['user'], 'pass' => $c2['pass']];
+            $db = ['host' => $c2['host'], 'port' => (string)$c2['port'], 'name' => $name, 'user' => $c2['user'], 'pass' => $c2['pass'], 'prefix' => $pfx];
             $post('/install.php?step=2', ['pass' => 'wrong-password'] + $db); $t->has('รหัสผ่านฐานข้อมูลผิด → ข้อความไทย', $go('/install.php?step=2')->text(), 'ชื่อผู้ใช้หรือรหัสผ่านฐานข้อมูลไม่ถูกต้อง');
             $post('/install.php?step=2', ['name' => 'no_such_db_zz'] + $db); $t->has('ไม่พบฐานข้อมูล → ข้อความไทย', $go('/install.php?step=2')->text(), 'ไม่พบฐานข้อมูล');
+            $post('/install.php?step=2', ['prefix' => 'bad-prefix;x'] + $db); $t->has('คำนำหน้าตารางผิดรูปแบบ → แจ้งเหตุผล', $go('/install.php?step=2')->text(), 'ข้อความนำหน้าตาราง');
             $post('/install.php?step=2', ['name' => 'bad name;drop'] + $db); $t->has('ชื่อฐานข้อมูลแปลก → ตรวจรูปแบบ', $go('/install.php?step=2')->text(), 'กรุณากรอกข้อมูลให้ถูกต้อง');
             $t->redirect('เชื่อมต่อสำเร็จ → ขั้น 3', $post('/install.php?step=2', $db), 'step=3');
             $site = ['base_url' => $base, 'office' => 'งานรับสมัครนิสิตทดสอบ', 'person' => 'นายผู้รับผิดชอบ ทดสอบ', 'person_en' => 'Mr. Responsible Test', 'person_phone' => '054-222222', 'person_email' => 'person@example.com', 'phone' => '054-111111', 'email' => 'office@example.com', 'open' => '2026-12-01', 'close' => '2027-03-31', 'driver' => 'log', 'host' => '', 'port' => '587', 'enc' => 'tls', 'user' => '', 'pass' => '', 'from_email' => 'admission@example.com', 'from_name' => 'ทดสอบ',
@@ -55,7 +57,8 @@ return function (Suite $s) {
             $t->eq('ผู้รับผิดชอบการรับสมัครถูกบันทึกใน config', ['นายผู้รับผิดชอบ ทดสอบ', 'Mr. Responsible Test', '054-222222', 'person@example.com'], [$cfg['contact']['person'], $cfg['contact']['person_en'], $cfg['contact']['person_phone'], $cfg['contact']['person_email']]);
             $t->eq('อีเมลแจ้งเตือนสำรอง = อีเมลติดต่อ', 'office@example.com', $cfg['backup']['notify_email']); $t->lacks('config ไม่มีรหัสผ่านผู้ดูแล', (string)file_get_contents("$dir/config/config.php"), 'StrongPass2026');
             $t->ok('สร้างไฟล์ล็อกและลบรหัสยืนยัน', is_file("$dir/storage/install.lock") && !is_file("$dir/storage/install_code.txt")); $t->ok('config ไม่เปิดอ่านได้โดยทุกคน (สิทธิ์ไฟล์)', (fileperms("$dir/config/config.php") & 0007) === 0);
-            $tables = $aux->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN); foreach (['users', 'applications', 'payments', 'reportins', 'exam_sessions', 'programs', 'admin_users', 'status_history', 'email_log', 'audit_log'] as $tb) $t->ok("สร้างตาราง $tb", in_array($tb, $tables, true));
+            $tables = $aux->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN); foreach (DB_TABLES as $tb) { $t->ok("สร้างตาราง $pfx$tb", in_array($pfx . $tb, $tables, true)); $t->ok("ไม่มีตารางที่ไม่ใส่คำนำหน้า: $tb", !in_array($tb, $tables, true)); }
+            $t->eq('config เก็บคำนำหน้าตาราง', $pfx, $cfg['db']['prefix'] ?? null); $t->eq('ตารางทั้งหมดมีคำนำหน้า (ไม่มีตารางแปลกปลอม)', count(DB_TABLES), count($tables));
             $t->eq('มีสาขาเริ่มต้น 9 หลักสูตร', 9, (int)$aux->query('SELECT COUNT(*) c FROM programs')->fetch()['c']); $pb = $aux->query("SELECT * FROM programs WHERE name='ป.บัณฑิต (วิชาชีพครู)'")->fetch(); $t->eq('ป.บัณฑิต วิชาชีพครู: ระดับ/คณะ/ชื่ออังกฤษ', ['ประกาศนียบัตรบัณฑิต', 'คณะครุศาสตร์', 'Graduate Diploma in Teaching Profession', 'Faculty of Education', 1], [$pb['level'] ?? null, $pb['faculty'] ?? null, $pb['name_en'] ?? null, $pb['faculty_en'] ?? null, (int)($pb['active'] ?? 0)]); $ah = $aux->query('SELECT * FROM admin_users')->fetch(); $t->ok('สร้างผู้ดูแล + hash รหัสผ่าน', $ah['username'] === 'admin' && password_verify('StrongPass2026', $ah['password_hash']));
             // ติดตั้งแล้ว: ล็อกซ้ำ ระบบใช้งานได้ ผู้ดูแลล็อกอินได้ สำรองข้อมูลได้
             $fresh = new Http($base); $t->status('ติดตั้งซ้ำไม่ได้ (403)', $fresh->get('/install.php'), 403); $t->status('ข้ามขั้นตอนหลังติดตั้งไม่ได้', $fresh->get('/install.php?step=2'), 403); $t->has('บอกให้ลบ install.php', $fresh->get('/install.php')->text(), 'ติดตั้งเสร็จแล้ว');

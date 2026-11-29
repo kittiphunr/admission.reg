@@ -53,7 +53,7 @@ return function (Suite $s) {
         $r = $a->submit('/admin/backups.php', ['act' => 'run'], [], '/admin/backups.php'); $t->has('สำรองสำเร็จ', $t->followFlash($a, $r), 'สำรองข้อมูลสำเร็จ');
         $dirs = glob($t->env->tmp . '/backups/2*', GLOB_ONLYDIR); $t->eq('มีชุดสำรอง 1 ชุด', 1, count($dirs)); $id1 = basename($dirs[0]);
         $mf = json_decode(file_get_contents("{$dirs[0]}/manifest.json"), true);
-        $t->ok('manifest ครบ', isset($mf['artifacts']['db.sql.gz'], $mf['artifacts']['files.tar.gz']) && $mf['tables']['users'] === 1 && $mf['files']['count'] === 5);
+        $t->ok('manifest ครบ', isset($mf['artifacts']['db.sql.gz'], $mf['artifacts']['files.tar.gz']) && $mf['tables'][$t->env->dbConf['prefix'] . 'users'] === 1 && $mf['files']['count'] === 5);
         $t->ok('ไม่มีไฟล์ .incomplete ค้าง', !is_file("{$dirs[0]}/.incomplete")); $t->ok('มี .htaccess/index.php กันเว็บ', is_file($t->env->tmp . '/backups/.htaccess') && is_file($t->env->tmp . '/backups/index.php'));
         $page = $a->get('/admin/backups.php'); $t->has('แสดงชุดสำรอง', $page->text(), $id1); $t->lacks('ไม่เคยสำรอง → หายไป', $page->text(), 'ยังไม่เคยสำรอง'); $t->lacks('แถบเตือนหายไป', $a->get('/admin/stats.php')->text(), 'ยังไม่เคยมีการสำรองข้อมูล');
         $t->has('โทเคนถูกปิดบังตามค่าเริ่มต้น', $page->body, 'token=••••'); $t->has('มีคำสั่ง cron', $page->text(), 'bin/backup.php --quiet'); $t->has('เตือนต้องสำรอง config/app_key แยก', $page->text(), 'app_key');

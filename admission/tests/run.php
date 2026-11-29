@@ -19,6 +19,8 @@ ini_set('display_errors', '1');
 
 $ROOT = dirname(__DIR__);
 define('APP_ROOT', $ROOT);
+require_once $ROOT . '/app/db.php';   // sql_prefix()
+require __DIR__ . '/lib/PrefixedPDO.php';
 require __DIR__ . '/lib/Http.php';
 require __DIR__ . '/lib/Suite.php';
 require __DIR__ . '/lib/FakeSmtp.php';
@@ -28,13 +30,13 @@ $opt = [];
 foreach (array_slice($argv, 1) as $a) { if (str_starts_with($a, '--')) { $kv = explode('=', substr($a, 2), 2); $opt[$kv[0]] = $kv[1] ?? true; } }
 if (isset($opt['help'])) { echo substr(file_get_contents(__FILE__), 0, strpos(file_get_contents(__FILE__), 'declare(strict_types')); exit(0); }
 
-$db = ['host' => getenv('TEST_DB_HOST') ?: '127.0.0.1', 'port' => getenv('TEST_DB_PORT') ?: '3306', 'name' => getenv('TEST_DB_NAME') ?: 'admission_test', 'user' => getenv('TEST_DB_USER') ?: '', 'pass' => getenv('TEST_DB_PASS') ?: ''];
+$db = ['host' => getenv('TEST_DB_HOST') ?: '127.0.0.1', 'port' => getenv('TEST_DB_PORT') ?: '3306', 'name' => getenv('TEST_DB_NAME') ?: 'admission_test', 'user' => getenv('TEST_DB_USER') ?: '', 'pass' => getenv('TEST_DB_PASS') ?: ''] + ['prefix' => (string)(getenv('TEST_DB_PREFIX') ?: '')];
 if ($db['user'] === '') { fwrite(STDERR, "ต้องกำหนด TEST_DB_USER / TEST_DB_PASS (และ TEST_DB_NAME) — ดู php tests/run.php --help\n"); exit(2); }
 if (!preg_match('/test/i', $db['name'])) { fwrite(STDERR, "ปฏิเสธ: ชื่อฐานข้อมูล “{$db['name']}” ไม่มีคำว่า test — ชุดทดสอบจะลบข้อมูลทุกตาราง จึงรันกับฐานข้อมูลจริงไม่ได้\n"); exit(2); }
 
 // ---------- เตรียมฐานข้อมูลทดสอบ ----------
 try {
-    $pdo = new PDO("mysql:host={$db['host']};port={$db['port']};dbname={$db['name']};charset=utf8mb4", $db['user'], $db['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $pdo = new PrefixedPDO("mysql:host={$db['host']};port={$db['port']};dbname={$db['name']};charset=utf8mb4", $db['user'], $db['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]); $pdo->pfx = $db['prefix'];
 } catch (Throwable $e) { fwrite(STDERR, 'เชื่อมต่อฐานข้อมูลทดสอบไม่ได้: ' . $e->getMessage() . "\n"); exit(2); }
 $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
 foreach ($pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $t) $pdo->exec('DROP TABLE IF EXISTS `' . $t . '`');
@@ -50,7 +52,7 @@ $sock = stream_socket_server('tcp://127.0.0.1:0', $en, $es); $port = (int)explod
 $base = "http://127.0.0.1:$port";
 $config = [
     'app_name' => 'ทดสอบ', 'base_url' => $base, 'timezone' => 'Asia/Bangkok', 'debug' => true,
-    'db' => ['host' => $db['host'], 'port' => (int)$db['port'], 'name' => $db['name'], 'user' => $db['user'], 'pass' => $db['pass'], 'charset' => 'utf8mb4'],
+    'db' => ['host' => $db['host'], 'port' => (int)$db['port'], 'name' => $db['name'], 'user' => $db['user'], 'pass' => $db['pass'], 'charset' => 'utf8mb4', 'prefix' => $db['prefix']],
     'app_key' => str_repeat('ab', 32),
     'storage' => ['dir' => "$tmp/storage"],
     'cycle' => ['year_be' => 2570, 'code' => '70', 'open' => '2020-01-01 00:00:00', 'close' => '2099-12-31 23:59:59'],
