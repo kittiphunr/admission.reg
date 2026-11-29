@@ -87,6 +87,31 @@ return function (Suite $s) {
         $t->status('หน้าแก้ไขยังเปิดได้', $a->get('/admin/fees.php'), 200);
     });
 
+    $s->test('ค่าสมัครสอบ/บัญชีรับชำระ: แก้ในหลังบ้านมีผลทันที ทับ config ตรวจข้อมูล และกลับไปใช้ config ได้', function (T $t) {
+        $t->reset(); [$u, $id] = $t->makeApplicant(1); $a = $t->admin(); $t->approve($a, $id);
+        $post = fn(array $f) => $t->followFlash($a, $a->submit('/admin/fees.php', ['act' => 'pay_save'] + $f, [], '/admin/fees.php'));
+        $ok = ['application_fee' => '350.50', 'enrollment_fee' => '1,000', 'bank_name' => 'ธนาคารออมสิน', 'account_name' => 'วิทยาเขตแพร่ ทดสอบ', 'account_no' => '111-2-33333-4', 'promptpay_id' => '081-234-5678', 'note' => 'โอนแล้วแนบสลิป', 'note_en' => 'Attach the slip'];
+        $t->has('หน้าฟอร์มแสดงค่าจาก config ก่อนแก้', $a->get('/admin/fees.php')->text(), 'ขณะนี้ยังใช้ค่าจากไฟล์นั้น');
+        $t->has('ค่าสมัครเป็นตัวอักษร', $post(['application_fee' => 'abc'] + $ok), 'ต้องเป็นตัวเลขบาท'); $t->has('ติดลบ', $post(['enrollment_fee' => '-1'] + $ok), 'ต้องเป็นตัวเลขบาท');
+        $t->has('พร้อมเพย์ 9 หลัก', $post(['promptpay_id' => '081234567'] + $ok), 'พร้อมเพย์ต้องเป็น');
+        $t->has('เก็บเงินแต่ไม่มีบัญชี/พร้อมเพย์', $post(['account_no' => '', 'promptpay_id' => ''] + $ok), 'เลขที่บัญชีหรือพร้อมเพย์');
+        $t->eq('ข้อมูลผิด: ไม่บันทึก', 0, (int)$t->val('SELECT COUNT(*) FROM settings'));
+        $t->has('บันทึกสำเร็จ', $post($ok), 'บันทึกค่าสมัครสอบและบัญชีรับชำระแล้ว');
+        $d = json_decode($t->val("SELECT v FROM settings WHERE k='payment'"), true);
+        $t->eq('เก็บเป็นตัวเลข/ตัดขีดพร้อมเพย์', [350.5, 1000.0, '0812345678'], [(float)$d['application_fee'], (float)$d['enrollment_fee'], $d['promptpay_id']]);
+        $t->ok('audit payment_save', (int)$t->val("SELECT COUNT(*) FROM audit_log WHERE action='payment_save'") === 1);
+        $r = $u->get('/pay.php'); $t->status('หน้าชำระเงินเปิด', $r, 200); $x = $r->text();
+        foreach (['350.50', 'ธนาคารออมสิน', '111-2-33333-4', 'โอนแล้วแนบสลิป'] as $n) $t->has("หน้าชำระเงินแสดง $n", $x, $n);
+        $t->has('พร้อมเพย์สร้าง QR', $r->body, 'qr');
+        $en = $u->get('/pay.php?lang=en')->text(); $t->has('ข้อความอังกฤษ', $en, 'Attach the slip');
+        $t->has('แก้เป็น 0 ทั้งคู่ → ไม่เก็บ', $post(['application_fee' => '0', 'enrollment_fee' => '', 'account_no' => '', 'promptpay_id' => ''] + $ok), 'บันทึกค่าสมัครสอบ');
+        $t->redirect('ไม่เก็บค่าสมัคร → ไม่มีหน้าชำระ', $u->get('/pay.php'), 'dashboard.php');
+        $t->has('หน้าตรวจเงินแจ้งว่ายังไม่เปิดเก็บ + ลิงก์ไปหน้าแก้', $a->get('/admin/payments.php')->body, 'admin/fees.php#payment');
+        $a->post('/admin/fees.php', ['_csrf' => $a->get('/admin/fees.php')->csrf(), 'act' => 'pay_reset']);
+        $t->eq('กลับไปใช้ config: ลบค่าที่แก้', 0, (int)$t->val('SELECT COUNT(*) FROM settings')); $t->status('หน้าชำระเงินกลับมา (config 200 บาท)', $u->get('/pay.php'), 200);
+        $t->redirect('ผู้สมัครแก้ไม่ได้', $u->post('/admin/fees.php', ['act' => 'pay_reset']), 'admin/login.php');
+    });
+
     $s->test('หน่วย: fee_validate ปฏิเสธโครงสร้างผิด และ fee_defaults ผ่านเสมอ', function (T $t) {
         $t->eq('ค่าเริ่มต้นผ่าน', [], fee_validate(fee_defaults()));
         $d = fee_defaults(); unset($d['doctor']); $t->ok('ขาดกลุ่ม', fee_validate($d) !== []);
