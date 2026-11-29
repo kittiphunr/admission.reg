@@ -69,6 +69,11 @@ return [
         'office'  => 'กลุ่มงานทะเบียนและวัดผล มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย วิทยาเขตแพร่',
         'office_en' => 'Registrar and Assessment Group',
         'address' => '111 หมู่ที่ 5 บ้านหนองห้า ถนนยันตรกิจโกศล ตำบลแม่คำมี อำเภอเมืองแพร่ จังหวัดแพร่ 54000',
+        // ผู้รับผิดชอบการรับสมัคร: แสดงท้ายเว็บและท้ายอีเมลทุกฉบับ (เว้น person ว่าง = ไม่แสดง; โทร/อีเมลว่าง = ใช้ของหน่วยงานด้านบน)
+        'person'       => '',   // เช่น 'นางสาวสมหญิง ใจดี (นักวิชาการศึกษา)'
+        'person_en'    => '',   // เช่น 'Ms. Somying Jaidee (Academic Officer)'
+        'person_phone' => '',
+        'person_email' => '',
         'address_en' => '111 Moo 5, Ban Nong Ha, Yantrakitkosol Road, Mae Kham Mi, Mueang Phrae, Phrae 54000, Thailand',
         'phone'   => '054-646585',
         'email'   => 'sarabanphrae@mcu.ac.th',

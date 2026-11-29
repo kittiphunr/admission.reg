@@ -88,6 +88,14 @@ function report_label(string $s): string
 {
     return lang() === 'en' ? ['submitted' => 'Awaiting document check', 'verified' => 'Report-in complete', 'revision' => 'Documents need correcting'][$s] ?? $s : REPORT_LABELS[$s] ?? $s;
 }
+/** ผู้รับผิดชอบการรับสมัคร (ตั้งที่ contact.person / person_en / person_phone / person_email) — null ถ้ายังไม่ได้ตั้งชื่อ; โทร/อีเมลว่างใช้ของหน่วยงาน */
+function contact_person(): ?array
+{
+    $c = (array)cfg('contact', []); $en = lang() === 'en';
+    $name = trim((string)($en && !empty($c['person_en']) ? $c['person_en'] : ($c['person'] ?? '')));
+    if ($name === '') return null;
+    return ['name' => $name, 'phone' => (string)(($c['person_phone'] ?? '') !== '' ? $c['person_phone'] : ($c['phone'] ?? '')), 'email' => (string)(($c['person_email'] ?? '') !== '' ? $c['person_email'] : ($c['email'] ?? ''))];
+}
 /** ข้อความสำเร็จรูปในประวัติสถานะที่ระบบบันทึกเป็นภาษาไทย → แสดงเป็นอังกฤษเมื่อใช้ภาษาอังกฤษ (ข้อความที่เจ้าหน้าที่พิมพ์เองแสดงตามที่พิมพ์) */
 function history_note(string $note): string
 {

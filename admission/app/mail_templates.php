@@ -41,6 +41,7 @@ function mail_layout(string $preheader, string $title, string $inner, ?array $bu
         // footer
         . '<tr><td bgcolor="#FDF6F9" style="padding:18px 32px;font-size:12px;line-height:1.7;color:#6B5F63;border-top:1px solid #EBDCE3">'
         . ($footerNote !== '' ? '<p style="margin:0 0 8px">' . $footerNote . '</p>' : '')
+        . (($cp = contact_person()) ? '<p style="margin:0 0 4px"><b>' . t('ผู้รับผิดชอบการรับสมัคร: ', 'Admissions officer in charge: ') . '</b>' . e($cp['name']) . ($cp['phone'] !== '' ? ' · ' . t('โทร. ', 'Tel. ') . e($cp['phone']) : '') . ($cp['email'] !== '' ? ' · ' . e($cp['email']) : '') . '</p>' : '')
         . ($address !== '' ? '<p style="margin:0 0 4px">' . e($address) . '</p>' : '') . '<p style="margin:0">' . t('โทร. ', 'Tel. ') . e($contact['phone']) . ' · ' . t('อีเมล ', 'E-mail ') . e($contact['email']) . '</p>'
         . '<p style="margin:8px 0 0">' . t('อีเมลฉบับนี้ส่งโดยระบบอัตโนมัติ กรุณาอย่าตอบกลับโดยตรง หากท่านไม่ได้เป็นผู้ดำเนินการ โปรดละเว้นอีเมลนี้ ทางมหาวิทยาลัยจะไม่ขอรหัสผ่านของท่านทางอีเมลหรือโทรศัพท์',
             'This e-mail was sent automatically; please do not reply to it directly. If you did not initiate this request, please ignore this message. The University will never ask for your password by e-mail or telephone.') . '</p>'

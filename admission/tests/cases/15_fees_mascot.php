@@ -52,4 +52,18 @@ return function (Suite $s) {
         [$pu, $pid] = $t->makeApplicant(1); $t->lacks('เอกสารพิมพ์ไม่มีมาสคอต', $pu->get('/print.php')->body, 'mascot'); $t->has('แจ้งสถานะ flash ให้มาสคอตแสดงอารมณ์', $c->get('/index.php')->body, "Mascot.react({success:'heart',error:'surprised',warning:'bashful'}");
         $t->has('THIRD_PARTY เอ่ยถึง page-mascot', (string)file_get_contents(APP_ROOT . '/THIRD_PARTY.md'), 'page-mascot');
     });
+    $s->test('ผู้รับผิดชอบการรับสมัคร: แสดงท้ายเว็บและท้ายอีเมล (ไทย/อังกฤษ) เมื่อตั้งค่า', function (T $t) {
+        $t->reset(); $c = $t->client();
+        foreach (['/index.php', '/fees.php'] as $pg) { $t->lacks("ยังไม่ตั้งชื่อ → ไม่แสดง ($pg)", $c->get($pg)->text(), 'ผู้รับผิดชอบการรับสมัคร'); $t->lacks("ยังไม่ตั้งชื่อ → ไม่แสดง EN ($pg)", $c->get("$pg?lang=en")->text(), 'Admissions officer in charge'); }
+        $t->setConfig(['contact.person' => 'นางสาวสมหญิง ใจดี (นักวิชาการศึกษา)', 'contact.person_en' => 'Ms. Somying Jaidee (Academic Officer)', 'contact.person_phone' => '054-646585 ต่อ 12', 'contact.person_email' => 'somying@mcu.ac.th']);
+        $th = $c->get('/index.php?lang=th')->text(); foreach (['ผู้รับผิดชอบการรับสมัคร:', 'นางสาวสมหญิง ใจดี (นักวิชาการศึกษา)', 'โทร. 054-646585 ต่อ 12', 'somying@mcu.ac.th'] as $m) $t->has("ท้ายเว็บ (ไทย): $m", $th, $m);
+        $en = $c->get('/index.php?lang=en')->text(); foreach (['Admissions officer in charge:', 'Ms. Somying Jaidee (Academic Officer)', 'Tel. 054-646585 ต่อ 12', 'somying@mcu.ac.th'] as $m) $t->has("ท้ายเว็บ (EN): $m", $en, $m); $t->lacks('EN ไม่ใช้ชื่อไทย', $en, 'นางสาวสมหญิง');
+        $t->setConfig(['contact.person_phone' => '', 'contact.person_email' => '']); $x = $c->get('/index.php?lang=th')->text();
+        $t->ok('โทร/อีเมลว่าง → ใช้ของหน่วยงาน', substr_count($x, '054-000000') >= 2 && substr_count($x, 'admission@example.com') >= 2);
+        $t->setConfig(['contact.person_phone' => '054-646585 ต่อ 12', 'contact.person_email' => 'somying@mcu.ac.th']);
+        $a = $t->admin(); $t->has('หลังบ้านก็แสดง (ไทย)', $a->get('/admin/index.php')->text(), 'ผู้รับผิดชอบการรับสมัคร: นางสาวสมหญิง');
+        // อีเมล: ไทย + อังกฤษ
+        $t->clearMail(); $t->registerUser('rp1@example.com', 'คุณไทย'); $m = $t->mailsTo('rp1@example.com'); $t->ok('อีเมลไทยมีผู้รับผิดชอบ', str_contains(($m[0]['html'] ?? ''), 'ผู้รับผิดชอบการรับสมัคร: </b>นางสาวสมหญิง ใจดี') && str_contains($m[0]['text'] . $m[0]['html'], 'somying@mcu.ac.th'));
+        $t->registerUser('rp2@example.com', 'Mr English', 'Passw0rdX', 'en'); $m = $t->mailsTo('rp2@example.com'); $t->ok('อีเมลอังกฤษมีผู้รับผิดชอบ (ชื่ออังกฤษ)', str_contains(($m[0]['html'] ?? ''), 'Admissions officer in charge: </b>Ms. Somying Jaidee (Academic Officer)') && !str_contains($m[0]['html'], 'นางสาวสมหญิง'));
+    });
 };
