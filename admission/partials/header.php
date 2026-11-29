@@ -9,7 +9,7 @@ $L = fn(string $th, string $en): string => $isAdminArea ? $th : t($th, $en);   /
 $navItem = function (string $path, string $label, array $also = []) use ($script, $inAdmin) {
     $files = array_merge([basename($path)], $also);
     $active = in_array(basename($script), $files, true) && $inAdmin === (strpos($path, 'admin/') === 0);
-    return '<a href="' . e(href($path)) . '" class="' . ($inAdmin ? 'px-2.5' : 'px-4') . ' py-3 font-semibold border-b-[3px] ' . ($active ? 'bg-maroon-dk border-saffron' : 'border-transparent hover:bg-maroon-dk hover:border-saffron') . '">' . e($label) . '</a>';
+    return '<a href="' . e(href($path)) . '" class="' . ($inAdmin ? 'px-3' : 'px-4') . ' py-3 font-semibold border-b-[3px] ' . ($active ? 'bg-maroon-dk border-saffron' : 'border-transparent hover:bg-maroon-dk hover:border-saffron') . '">' . e($label) . '</a>';
 };
 ?><!doctype html>
 <html lang="<?= $isAdminArea ? 'th' : e(lang()) ?>">
@@ -55,6 +55,8 @@ tailwind.config = { theme: { extend: {
     <span class="opacity-40">|</span>
     <?php if ($isAdminArea && current_admin()): ?>
       <span>เจ้าหน้าที่: <?= e(current_admin()['name']) ?></span>
+      <form method="post" action="<?= e(href('admin/logout.php')) ?>" class="inline-flex"><?= csrf_field() ?>
+        <button type="submit" data-confirm="ต้องการออกจากระบบหรือไม่?" class="ml-2 underline font-semibold hover:text-saffron inline-flex items-center min-h-[24px] px-1">ออกจากระบบ</button></form>
     <?php elseif ($u): ?>
       <span><?= icon('user') ?> <?= e($u['full_name']) ?></span>
     <?php endif; ?>
@@ -82,13 +84,8 @@ tailwind.config = { theme: { extend: {
       <?= $navItem('admin/reportins.php', 'รายงานตัว', ['reportin_view.php']) ?>
       <?= $navItem('admin/programs.php', 'สาขา') ?>
       <?= $navItem('admin/fees.php', 'ค่าธรรมเนียม') ?>
+      <?= $navItem('admin/promo.php', 'ภาพโปรโมต') ?>
       <?= $navItem('admin/backups.php', 'สำรองข้อมูล') ?>
-      <?php endif; ?>
-      <?php if (current_admin()): ?>
-        <form method="post" action="<?= e(href('admin/logout.php')) ?>" class="ml-auto flex">
-          <?= csrf_field() ?>
-          <button type="submit" data-confirm="ต้องการออกจากระบบหรือไม่?" class="px-4 py-3 font-semibold hover:bg-maroon-dk">ออกจากระบบ</button>
-        </form>
       <?php endif; ?>
     <?php else: ?>
       <?= $navItem('index.php', t('หน้าหลัก', 'Home')) ?>

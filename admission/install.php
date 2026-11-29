@@ -98,6 +98,8 @@ function requirements(): array
     foreach (['pdo_mysql' => 'PDO MySQL', 'openssl' => 'OpenSSL (เข้ารหัสเลขบัตร)', 'mbstring' => 'mbstring (ภาษาไทย)', 'fileinfo' => 'fileinfo (ตรวจชนิดไฟล์)', 'json' => 'JSON', 'ctype' => 'ctype'] as $ext => $name) {
         $add("ส่วนขยาย $name", extension_loaded($ext), extension_loaded($ext) ? 'พร้อมใช้งาน' : "ไม่พบ ext-$ext — ขอให้ผู้ดูแลโฮสต์เปิดใช้ (cPanel › Select PHP Version)");
     }
+    $gdOk = extension_loaded('gd'); $webpOk = $gdOk && function_exists('imagewebp');
+    $add('ส่วนขยาย GD + WebP (ย่อ/แปลงภาพโปรโมตหน้าแรก)', $webpOk, $webpOk ? 'พร้อมใช้งาน' : ($gdOk ? 'GD ไม่รองรับ WebP — ใช้ได้โดยบันทึกภาพเป็น JPEG แทน' : 'ไม่พบ ext-gd — อัปโหลดภาพโปรโมตไม่ได้ (ส่วนอื่นของระบบใช้ได้ปกติ)'), false);
     $add('ส่วนขยาย zlib (บีบอัดไฟล์สำรองข้อมูล)', extension_loaded('zlib'), extension_loaded('zlib') ? 'พร้อมใช้งาน' : 'ไม่พบ — ยังสำรองข้อมูลได้แต่ไฟล์ไม่ถูกบีบอัด (แนะนำให้เปิด zlib)', false);
     $add('ฟังก์ชัน random_bytes / password_hash', function_exists('random_bytes') && function_exists('password_hash'), 'ใช้สร้างรหัส/คีย์ที่ปลอดภัย');
     $add('AES-256-GCM', extension_loaded('openssl') && in_array('aes-256-gcm', openssl_get_cipher_methods(), true), 'ใช้เข้ารหัสเลขบัตรประชาชน');

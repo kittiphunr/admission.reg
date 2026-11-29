@@ -10,9 +10,9 @@ require __DIR__ . '/partials/header.php';
   <div class="absolute -right-20 -top-20 w-[360px] h-[360px] rounded-full border-[48px] border-saffron/15"></div>
   <div class="max-w-6xl mx-auto px-4 py-12 pb-16 relative">
     <span class="inline-block bg-saffron text-maroon-dk font-bold rounded-full px-4 py-0.5 text-sm"><?= e($open ? t('เปิดรับสมัครแล้ว', 'Applications are open') : t('ยังไม่อยู่ในช่วงรับสมัคร', 'Applications are not open at the moment')) ?></span>
-    <h2 class="text-3xl md:text-4xl font-extrabold leading-tight mt-4"><?php if (is_en()): ?>Your first step towards<br>an education of wisdom and virtue<?php else: ?>ก้าวแรกสู่การศึกษา<br>ที่สร้างปัญญาและคุณธรรม<?php endif; ?></h2>
-    <p class="mt-3 max-w-xl opacity-95"><?= e(t('สมัครเรียนออนไลน์ ติดตามสถานะได้ตลอด ๒๔ ชั่วโมง และรับแจ้งผลทางอีเมล โดยไม่ต้องเดินทางมายื่นเอกสาร', 'Apply online, track your status around the clock and receive your results by e-mail, with no need to travel to submit documents.')) ?></p>
-    <p class="mt-1 text-sm opacity-90"><?= e(t('ช่วงรับสมัคร: ', 'Application period: ')) ?><?= e(thai_date(cfg('cycle.open'))) ?> – <?= e(thai_date(cfg('cycle.close'))) ?></p>
+    <h2 class="text-3xl md:text-4xl font-extrabold leading-[1.5] md:leading-[1.45] mt-4"><?php if (is_en()): ?>Your first step towards<br>an education of wisdom and virtue<?php else: ?>ก้าวแรกสู่การศึกษา<br>ที่สร้างปัญญาและคุณธรรม<?php endif; ?></h2>
+    <p class="mt-4 max-w-xl opacity-95 leading-relaxed"><?= e(t('สมัครเรียนออนไลน์ ติดตามสถานะได้ตลอด ๒๔ ชั่วโมง และรับแจ้งผลทางอีเมล โดยไม่ต้องเดินทางมายื่นเอกสาร', 'Apply online, track your status around the clock and receive your results by e-mail, with no need to travel to submit documents.')) ?></p>
+    <p class="mt-2 text-sm opacity-90 leading-relaxed"><?= e(t('ช่วงรับสมัคร: ', 'Application period: ')) ?><?= e(thai_date(cfg('cycle.open'))) ?> – <?= e(thai_date(cfg('cycle.close'))) ?></p>
     <div class="mt-6 flex flex-wrap gap-3">
       <?php if ($u): ?>
         <a class="<?= BTN2_CLS ?>" href="<?= e(href('dashboard.php')) ?>"><?= e(t('ตรวจสอบสถานะการสมัคร', 'Check application status')) ?></a>
@@ -31,6 +31,7 @@ $checks4 = [t('ชื่อ–นามสกุลและเลขประ�
 $head = fn($icon, $color, $title, $sub) => '<div class="flex items-center gap-3 mb-4"><div class="grid place-items-center w-11 h-11 rounded-xl text-white text-xl" style="background:' . $color . '" aria-hidden="true">' . $icon . '</div><div><h3 class="text-xl md:text-2xl font-extrabold" style="color:' . $color . '">' . e($title) . '</h3><p class="text-sm text-muted">' . e($sub) . '</p></div></div>';
 ?>
 <section class="max-w-6xl mx-auto px-4 -mt-8 relative z-10 space-y-5">
+  <?php if ($promoHtml = promo_img_html()): ?><div class="<?= CARD_CLS ?> !p-2 shadow-lg" id="promo"><?= $promoHtml ?></div><?php endif; ?>
   <div class="<?= CARD_CLS ?> shadow-lg">
     <?= $head('①', '#3D5FA8', t('ขั้นตอนการสมัคร', 'How to apply'), t('ดำเนินการตามลำดับเพื่อให้การสมัครครบถ้วนและลดข้อผิดพลาด', 'Follow the steps in order to keep your application complete and error-free')) ?>
     <ol class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
