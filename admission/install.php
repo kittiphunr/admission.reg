@@ -225,18 +225,19 @@ function friendly_db_error(Throwable $e): string
     return 'เชื่อมต่อไม่สำเร็จ: ' . mb_substr($m, 0, 160);
 }
 if ($step === 2) {
-    $d = $S['db'] + ['host' => 'localhost', 'port' => '3306', 'name' => '', 'user' => '', 'pass' => ''];
+    $d = $S['db'] + ['host' => 'localhost', 'port' => '3306', 'name' => '', 'user' => '', 'pass' => '', 'prefix' => 'ams_'];
     if (is_post()) {
         if (!csrf_ok()) { notice('error', 'หน้าหมดอายุ ลองใหม่'); go(2); }
         $in = ['host' => trim($_POST['host'] ?? ''), 'port' => trim($_POST['port'] ?? '3306'), 'name' => trim($_POST['name'] ?? ''), 'user' => trim($_POST['user'] ?? ''),
-               'pass' => ($_POST['pass'] ?? '') !== '' ? (string)$_POST['pass'] : $d['pass']];
+               'pass' => ($_POST['pass'] ?? '') !== '' ? (string)$_POST['pass'] : $d['pass'], 'prefix' => trim($_POST['prefix'] ?? '')];
+        if (!preg_match('/^[A-Za-z0-9_]{0,20}$/', $in['prefix'])) { notice('error', 'ข้อความนำหน้าตารางใช้ได้เฉพาะ A-Z a-z 0-9 _ ไม่เกิน 20 ตัว (เช่น ams_)'); $S['db'] = $in; go(2); }
         if (!preg_match('/^[A-Za-z0-9_.\-]+$/', $in['host']) || !ctype_digit($in['port']) || !preg_match('/^[A-Za-z0-9_$\-]+$/', $in['name']) || $in['user'] === '') {
             notice('error', 'กรุณากรอกข้อมูลให้ถูกต้อง'); $S['db'] = $in; go(2);
         }
         try {
             $pdo = db_connect($in);
             $S['db'] = $in;
-            $has = $pdo->query("SHOW TABLES LIKE 'applications'")->fetch();
+            $has = $pdo->query('SHOW TABLES LIKE ' . $pdo->quote(str_replace(['\\', '_', '%'], ['\\\\', '\\_', '\\%'], $in['prefix'] . 'applications')))->fetch();
             $S['db_has_tables'] = (bool)$has;
             notice('success', 'เชื่อมต่อฐานข้อมูลสำเร็จ' . ($has ? ' (พบตารางเดิมอยู่แล้ว — ระบบจะไม่ลบข้อมูลเดิม)' : ''));
             go(3);
@@ -251,6 +252,7 @@ if ($step === 2) {
       <form method="post" class="mt-5 grid sm:grid-cols-2 gap-4"><input type="hidden" name="_csrf" value="' . csrf() . '">'
         . field('โฮสต์ฐานข้อมูล', 'host', $d['host']) . field('พอร์ต', 'port', $d['port'])
         . field('ชื่อฐานข้อมูล', 'name', $d['name']) . field('ชื่อผู้ใช้', 'user', $d['user'])
+        . '<div class="sm:col-span-2">' . field('ข้อความนำหน้าชื่อตาราง (Table prefix)', 'prefix', $d['prefix'], 'text', 'เหมือน $table_prefix ของ WordPress เช่น ams_ — ใช้เมื่อแชร์ฐานข้อมูลกับระบบอื่น หรือติดตั้งหลายชุดในฐานข้อมูลเดียว (A-Z a-z 0-9 _ ไม่เกิน 20 ตัว · เว้นว่างได้) · ตั้งแล้วเปลี่ยนภายหลังไม่ได้ง่าย', false) . '</div>'
         . '<div class="sm:col-span-2">' . field('รหัสผ่านฐานข้อมูล', 'pass', '', 'password', $d['pass'] !== '' ? 'เว้นว่างเพื่อใช้รหัสผ่านที่กรอกไว้ก่อนหน้า' : '', $d['pass'] === '') . '</div>
         <div class="sm:col-span-2 flex gap-3"><a class="' . BTN2 . '" href="install.php?step=1">' . icon('arrow-left') . ' ย้อนกลับ</a><button class="' . BTN . '">ทดสอบการเชื่อมต่อและถัดไป ' . icon('arrow-right') . '</button></div></form>';
     page('ฐานข้อมูล', $body, 2);
@@ -391,22 +393,22 @@ if ($step === 5 && is_post()) {
         $n = 0;
         foreach (preg_split('/;\s*[\r\n]+/', $sql) as $stmt) {
             if (trim($stmt) === '') continue;
-            $pdo->exec($stmt); $n++;
+            $pdo->exec(sql_prefix($stmt, $d['prefix'] ?? '')); $n++;
         }
         $log[] = "สร้าง/ตรวจสอบตารางฐานข้อมูลแล้ว ($n คำสั่ง)";
         // 2) ผู้ดูแล
-        $ex = $pdo->prepare('SELECT id FROM admin_users WHERE username=?'); $ex->execute([$a['username']]);
+        $px = $d['prefix'] ?? ''; $ex = $pdo->prepare(sql_prefix('SELECT id FROM admin_users WHERE username=?', $px)); $ex->execute([$a['username']]);
         if ($ex->fetch()) {
-            $pdo->prepare('UPDATE admin_users SET name=?, password_hash=?, failed_logins=0, locked_until=NULL WHERE username=?')->execute([$a['name'], $a['hash'], $a['username']]);
+            $pdo->prepare(sql_prefix('UPDATE admin_users SET name=?, password_hash=?, failed_logins=0, locked_until=NULL WHERE username=?', $px))->execute([$a['name'], $a['hash'], $a['username']]);
             $log[] = 'อัปเดตรหัสผ่านผู้ดูแล ' . $a['username'];
         } else {
-            $pdo->prepare('INSERT INTO admin_users (username,name,password_hash,created_at) VALUES (?,?,?,NOW())')->execute([$a['username'], $a['name'], $a['hash']]);
+            $pdo->prepare(sql_prefix('INSERT INTO admin_users (username,name,password_hash,created_at) VALUES (?,?,?,NOW())', $px))->execute([$a['username'], $a['name'], $a['hash']]);
             $log[] = 'สร้างบัญชีผู้ดูแล ' . $a['username'];
         }
         // 3) คีย์เข้ารหัส + config
         $cfgArr = [
             'app_name' => 'ระบบรับสมัครนิสิต มจร.วิทยาเขตแพร่', 'base_url' => $s['base_url'], 'timezone' => 'Asia/Bangkok', 'debug' => false,
-            'db' => ['host' => $d['host'], 'port' => (int)$d['port'], 'name' => $d['name'], 'user' => $d['user'], 'pass' => $d['pass'], 'charset' => 'utf8mb4'],
+            'db' => ['host' => $d['host'], 'port' => (int)$d['port'], 'name' => $d['name'], 'user' => $d['user'], 'pass' => $d['pass'], 'charset' => 'utf8mb4', 'prefix' => (string)($d['prefix'] ?? '')],
             'app_key' => bin2hex(random_bytes(32)),
             'cycle' => ['year_be' => (int)date('Y', strtotime($s['close'])) + 543, 'code' => substr((string)((int)date('Y', strtotime($s['close'])) + 543), -2),
                         'open' => date('Y-m-d 00:00:00', strtotime($s['open'])), 'close' => date('Y-m-d 23:59:59', strtotime($s['close']))],
@@ -442,7 +444,7 @@ if ($step === 5 && is_post()) {
 if ($step === 5) {
     $body = '<h2 class="text-xl font-bold text-maroon">ตรวจสอบก่อนติดตั้ง</h2>
     <dl class="mt-4 grid grid-cols-[auto,1fr] gap-x-5 gap-y-2">
-      <dt class="text-muted">ฐานข้อมูล</dt><dd class="font-semibold">' . ie($d['name']) . ' @ ' . ie($d['host']) . ':' . ie($d['port']) . ' (ผู้ใช้ ' . ie($d['user']) . ')' . (!empty($S['db_has_tables']) ? ' <span class="text-[#9A6200]">— มีตารางเดิม จะไม่ลบข้อมูล</span>' : '') . '</dd>
+      <dt class="text-muted">ฐานข้อมูล</dt><dd class="font-semibold">' . ie($d['name']) . ' @ ' . ie($d['host']) . ':' . ie($d['port']) . ' (ผู้ใช้ ' . ie($d['user']) . (($d['prefix'] ?? '') !== '' ? ' · คำนำหน้าตาราง ' . ie($d['prefix']) : '') . ')' . (!empty($S['db_has_tables']) ? ' <span class="text-[#9A6200]">— มีตารางเดิม จะไม่ลบข้อมูล</span>' : '') . '</dd>
       <dt class="text-muted">ที่อยู่เว็บ</dt><dd class="font-semibold">' . ie($s['base_url']) . '</dd>
       <dt class="text-muted">ช่วงรับสมัคร</dt><dd class="font-semibold">' . ie($s['open']) . ' ถึง ' . ie($s['close']) . '</dd>
       <dt class="text-muted">การชำระเงิน</dt><dd class="font-semibold">' . ((float)$s['app_fee'] > 0 || (float)$s['enroll_fee'] > 0 ? 'ค่าสมัคร ' . ie($s['app_fee']) . ' บาท · ค่าแรกเข้า ' . ie($s['enroll_fee']) . ' บาท' : 'ไม่เก็บค่าใช้จ่าย') . '</dd>

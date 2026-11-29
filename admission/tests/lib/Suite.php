@@ -9,8 +9,9 @@ final class Env
     public function __construct(public string $root, public string $tmp, public string $base, public string $configPath, public array $dbConf, array $config)
     {
         $this->config = $config;
-        $this->pdo = new PDO("mysql:host={$dbConf['host']};port={$dbConf['port']};dbname={$dbConf['name']};charset=utf8mb4", $dbConf['user'], $dbConf['pass'],
+        $this->pdo = new PrefixedPDO("mysql:host={$dbConf['host']};port={$dbConf['port']};dbname={$dbConf['name']};charset=utf8mb4", $dbConf['user'], $dbConf['pass'],
             [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+        $this->pdo->pfx = (string)($dbConf['prefix'] ?? '');
         $this->pdo->exec("SET time_zone = '+07:00'");
         $this->defaults = $config;
     }
@@ -334,8 +335,8 @@ final class T
     {
         try {
             $name = getenv('TEST_DB_AUX') ?: $this->env->dbConf['name'] . '_aux'; $c = $this->env->dbConf;
-            $p = new PDO("mysql:host={$c['host']};port={$c['port']};dbname=$name;charset=utf8mb4", $c['user'], $c['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
-            return $p;
+            $p = new PrefixedPDO("mysql:host={$c['host']};port={$c['port']};dbname=$name;charset=utf8mb4", $c['user'], $c['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+            $p->pfx = (string)($c['prefix'] ?? ''); return $p;
         } catch (Throwable $e) { return null; }
     }
     public function auxName(): string { return getenv('TEST_DB_AUX') ?: $this->env->dbConf['name'] . '_aux'; }

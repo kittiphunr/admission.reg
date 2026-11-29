@@ -8,6 +8,7 @@ return [
 
     'db' => [
         'host' => 'localhost', 'name' => 'DBNAME', 'user' => 'DBUSER', 'pass' => 'DBPASS', 'charset' => 'utf8mb4',
+        'prefix' => '',   // ข้อความนำหน้าชื่อตาราง (เหมือน $table_prefix ของ WordPress) เช่น 'ams_' — ใช้เมื่อแชร์ฐานข้อมูลกับระบบอื่น · ตั้งแล้วต้องตรงกับตารางที่สร้างไว้ (ดู bin/schema_sql.php)
     ],
 
     // คีย์เข้ารหัสเลขบัตรประชาชน: สร้างด้วย  php -r "echo bin2hex(random_bytes(32));"  แล้ววางที่นี่

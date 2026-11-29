@@ -112,6 +112,10 @@ function bk_dump_db(string $file): array
         $pdo->exec('START TRANSACTION WITH CONSISTENT SNAPSHOT');
         $out->write("-- MCU Phrae Admission backup\n-- created: " . date('c') . "\n-- database: " . cfg('db.name') . "\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\nSET UNIQUE_CHECKS=0;\n");
         $tables = $pdo->query("SHOW FULL TABLES WHERE Table_type='BASE TABLE'")->fetchAll(PDO::FETCH_NUM);
+        if (db_prefix() !== '') {   // ฐานข้อมูลที่ใช้ร่วมกับระบบอื่น (เช่น WordPress): สำรอง/กู้เฉพาะตารางของระบบนี้ (คำนำหน้า + DB_TABLES) ไม่แตะตารางของระบบอื่น
+            $mine = array_map('db_table', DB_TABLES);
+            $tables = array_values(array_filter($tables, fn($r) => in_array($r[0], $mine, true)));
+        }
         foreach ($tables as [$t]) {
             $q = '`' . str_replace('`', '``', $t) . '`';
             $create = $pdo->query("SHOW CREATE TABLE $q")->fetchAll(PDO::FETCH_NUM)[0][1];
