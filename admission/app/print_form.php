@@ -210,6 +210,8 @@ function render_print_page(array $app, string $back): void
     <div><span class="lbl"><?= e(t('วัน/เดือน/ปีเกิด', 'Date of birth')) ?></span><?= $v(thai_date($app['birth_date']), 6) ?><?= $age !== null ? ' <span class="lbl">' . e(t('อายุ', 'Age')) . '</span>' . $v($age . t(' ปี', ' yrs'), 2) : '' ?></div></div>
   <div class="row"><div><span class="lbl"><?= e(t('เพศ', 'Gender')) ?></span><?= $v(pf_gender((string)($app['gender'] ?? '')), 4) ?> <span class="lbl"><?= e(t('สัญชาติ', 'Nationality')) ?></span><?= $v($app['nationality'] ?? '', 4) ?></div>
     <div><span class="lbl"><?= e(t('เชื้อชาติ', 'Ethnicity')) ?></span><?= $v($app['ethnicity'] ?? '', 4) ?> <span class="lbl"><?= e(t('ศาสนา', 'Religion')) ?></span><?= $v($app['religion'] ?? '', 4) ?></div></div>
+  <div class="row"><div style="flex:.6"><span class="lbl"><?= e(t('กรุ๊ปเลือด', 'Blood group')) ?></span><?= $v(option_label('blood', (string)($app['blood_type'] ?? '')), 3) ?></div>
+    <div><span class="lbl"><?= e(t('โรคประจำตัว', 'Chronic illness')) ?></span><?= $v($app['chronic_disease'] ?? '', 14) ?></div></div>
   <div class="row"><div><span class="lbl"><?= e(t('โทรศัพท์มือถือ', 'Mobile phone')) ?></span><?= $v($app['phone'], 10) ?></div>
     <div><span class="lbl"><?= e(t('อีเมล', 'E-mail')) ?></span><?= $v($app['email'], 10) ?><?= !empty($app['line_id']) ? ' <span class="lbl">LINE</span>' . $v($app['line_id'], 4) : '' ?></div></div>
   <div class="addr"><span class="lbl"><?= e(t('ที่อยู่ตามทะเบียนบ้าน', 'Registered address')) ?></span><?= $v(address_compose(['line' => $app['reg_line'] ?? '', 'province' => $app['reg_province'] ?? '', 'district' => $app['reg_district'] ?? '', 'subdistrict' => $app['reg_subdistrict'] ?? '', 'zip' => $app['reg_zip'] ?? '']), 40) ?></div>
@@ -306,6 +308,7 @@ function render_print_page_foreign(array $app, string $back): void
   <?= $R([[$f(t('สัญชาติ', 'Nationality'), $app['nationality'], 6)], [$f(t('ศาสนา', 'Religion'), $app['religion'], 6)], [$f(t('เลขหนังสือเดินทาง', 'Passport No.'), dec_value($app['passport_no']), 8)], [$f(t('หมดอายุ', 'Expiry'), $ymd($app['passport_expiry']), 6)]]) ?>
   <?= $R([[$f(t('อยู่ในประเทศไทยแล้ว', 'Currently in Thailand'), $inTh ? t('ใช่', 'Yes') : t('ไม่ใช่', 'No'), 2), .9], [$inTh ? $f(t('ประเภทวีซ่า', 'Visa type'), $app['visa_type'], 6) : '', 1.2], [$inTh ? $f(t('เลขที่วีซ่า', 'Visa No.'), $app['visa_no'], 6) : '', 1], [$inTh ? $f(t('หมดอายุ', 'Expiry'), $ymd($app['visa_expiry']), 6) : '', 1]]) ?>
   <?= $R([[$f(t('โทรศัพท์', 'Phone'), $app['phone'], 8)], [$f(t('อีเมล', 'E-mail'), $app['email'], 10), 1.4], [$f('LINE / WhatsApp', $app['line_id'], 5)]]) ?>
+  <?= $R([[$f(t('กรุ๊ปเลือด', 'Blood group'), option_label('blood', (string)($app['blood_type'] ?? '')), 3), .5], [$f(t('โรคประจำตัว', 'Chronic illness'), $app['chronic_disease'] ?? '', 14)]]) ?>
   <div class="addr"><span class="lbl"><?= e(t('ที่อยู่ในประเทศบ้านเกิด', 'Home-country address')) ?></span><?= $v($home, 40) ?></div>
   <?php if ($inTh): ?><div class="addr"><span class="lbl"><?= e(t('ที่อยู่ในประเทศไทย', 'Address in Thailand')) ?></span><?= $v($app['address'], 40) ?></div><?php endif; ?>
   <?= $R([[$f(t('บิดา', 'Father'), $app['father_name'], 12)], [$f(t('มารดา', 'Mother'), $app['mother_name'], 12)]]) ?>

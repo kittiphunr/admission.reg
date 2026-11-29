@@ -17,6 +17,7 @@ function country_list(): array
 function option_groups(): array
 {
     return [
+        'blood' => ['A' => ['A', 'A'], 'B' => ['B', 'B'], 'AB' => ['AB', 'AB'], 'O' => ['O', 'O'], 'Unknown' => ['ไม่ทราบ', 'Unknown']],
         'edu_level' => ['High school' => ['มัธยมศึกษาตอนปลาย', 'High school'], 'Diploma' => ['ประกาศนียบัตร/อนุปริญญา', 'Diploma / associate degree'], 'Bachelor' => ['ปริญญาตรี', "Bachelor's degree"], 'Master' => ['ปริญญาโท', "Master's degree"], 'Other' => ['อื่น ๆ', 'Other']],
         'visa' => ['Non-Immigrant ED' => ['Non-Immigrant ED (การศึกษา)', 'Non-Immigrant ED (education)'], 'Non-Immigrant O' => ['Non-Immigrant O (ผู้ติดตาม/อื่น ๆ)', 'Non-Immigrant O (dependent / other)'], 'Non-Immigrant B' => ['Non-Immigrant B (ทำงาน)', 'Non-Immigrant B (business / work)'], 'Tourist' => ['นักท่องเที่ยว (TR)', 'Tourist (TR)'], 'Other' => ['อื่น ๆ', 'Other']],
         'english' => ['None' => ['ไม่มี', 'None'], 'IELTS' => ['IELTS', 'IELTS'], 'TOEFL' => ['TOEFL', 'TOEFL'], 'TOEIC' => ['TOEIC', 'TOEIC'], 'Duolingo' => ['Duolingo', 'Duolingo'], 'Native speaker' => ['เจ้าของภาษา', 'Native speaker'], 'Other' => ['อื่น ๆ', 'Other']],
