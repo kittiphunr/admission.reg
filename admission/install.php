@@ -153,7 +153,7 @@ function page(string $title, string $body, int $step = 0, bool $stepper = true):
 function field(string $label, string $name, string $val = '', string $type = 'text', string $hint = '', bool $req = true): string
 {
     return '<div><label class="font-semibold" for="' . $name . '">' . ie($label) . ($req ? ' <span class="text-red-600">*</span>' : '') . '</label>
-      <input class="w-full rounded-lg border-[1.5px] border-[#D3BCC9] px-3 py-2.5" id="' . $name . '" name="' . $name . '" type="' . $type . '" value="' . ie($val) . '"' . ($req ? ' required' : '') . ' autocomplete="off">'
+      <input class="w-full rounded-lg border-[1.5px] border-[#D3BCC9] px-3 py-2.5 min-h-[44px]" id="' . $name . '" name="' . $name . '" type="' . $type . '" value="' . ie($val) . '"' . ($req ? ' required' : '') . ' autocomplete="off">'
         . ($hint ? '<p class="text-sm text-muted mt-1">' . ie($hint) . '</p>' : '') . '</div>';
 }
 const BTN = 'inline-block rounded-lg bg-maroon px-6 py-3 font-bold text-white hover:bg-maroon-dk cursor-pointer';
@@ -312,7 +312,7 @@ if ($step === 3) {
         go(4);
     }
     $sel = fn($k, $v) => $s[$k] === $v ? 'selected' : '';
-    $inp = 'w-full rounded-lg border-[1.5px] border-[#D3BCC9] px-3 py-2.5';
+    $inp = 'w-full rounded-lg border-[1.5px] border-[#D3BCC9] px-3 py-2.5 min-h-[44px]';
     $body = '<h2 class="text-xl font-bold text-maroon">ตั้งค่าเว็บไซต์ ช่วงรับสมัคร และอีเมล</h2>
     <form method="post" class="mt-4 space-y-6"><input type="hidden" name="_csrf" value="' . csrf() . '">
       <section class="grid sm:grid-cols-2 gap-4"><h3 class="sm:col-span-2 font-bold">เว็บไซต์และการติดต่อ</h3>'
