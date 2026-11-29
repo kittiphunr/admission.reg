@@ -156,19 +156,21 @@ $kpi = fn($label, $val, $sub = '', $color = 'text-maroon') => '<div class="' . C
   .chartbox{position:relative;height:280px}
 </style>
 <div class="max-w-6xl mx-auto px-4 py-8 space-y-6">
-  <div class="flex flex-wrap items-end gap-3 no-print">
+  <div class="no-print space-y-4">
     <div><h2 class="text-2xl font-bold text-maroon">รายงานสถิติการรับสมัคร</h2><p class="text-muted text-sm">ปีการศึกษา <?= e((string)cfg('cycle.year_be', 2570)) ?> · ข้อมูล ณ <?= e(thai_date(now(), true)) ?> · ไม่แสดงข้อมูลส่วนบุคคล</p></div>
-    <form method="get" class="ml-auto flex flex-wrap gap-2 items-end">
-      <div><label class="text-xs font-semibold">สาขา</label><select name="program" class="<?= INPUT_CLS ?> !py-2"><option value="">ทุกสาขา</option><?php foreach ($programs as $p): ?><option value="<?= $p['id'] ?>" <?= $fProg === (int)$p['id'] ? 'selected' : '' ?>><?= e($p['name']) ?></option><?php endforeach; ?></select></div>
-      <div><label class="text-xs font-semibold">ส่งใบสมัครตั้งแต่</label><input type="date" name="from" value="<?= e($from) ?>" class="<?= INPUT_CLS ?> !py-2"></div>
-      <div><label class="text-xs font-semibold">ถึง</label><input type="date" name="to" value="<?= e($to) ?>" class="<?= INPUT_CLS ?> !py-2"></div>
-      <button class="<?= BTN_CLS ?> !py-2">แสดงผล</button>
-      <a class="rounded-lg border-2 border-line px-3 py-2 font-bold" href="<?= e(href('admin/stats.php')) ?>">ล้าง</a>
+    <form method="get" class="<?= CARD_CLS ?> !p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-end">
+      <div><label class="block mb-1 text-sm font-semibold" for="st-prog">สาขา</label><select id="st-prog" name="program" class="<?= INPUT_CLS ?> h-12"><option value="">ทุกสาขา</option><?php foreach ($programs as $p): ?><option value="<?= $p['id'] ?>" <?= $fProg === (int)$p['id'] ? 'selected' : '' ?>><?= e($p['name']) ?></option><?php endforeach; ?></select></div>
+      <div><label class="block mb-1 text-sm font-semibold" for="st-from">ส่งใบสมัครตั้งแต่</label><input id="st-from" type="date" name="from" value="<?= e($from) ?>" class="<?= INPUT_CLS ?> h-12"></div>
+      <div><label class="block mb-1 text-sm font-semibold" for="st-to">ถึง</label><input id="st-to" type="date" name="to" value="<?= e($to) ?>" class="<?= INPUT_CLS ?> h-12"></div>
+      <div class="flex gap-2 sm:col-span-2 lg:col-span-1">
+        <button class="<?= BTN_CLS ?> inline-flex items-center justify-center min-h-[44px] !py-2 grow lg:grow-0">แสดงผล</button>
+        <a class="inline-flex items-center justify-center min-h-[44px] rounded-lg border-2 border-line px-4 font-bold hover:bg-[#F6E9EF]" href="<?= e(href('admin/stats.php')) ?>">ล้าง</a>
+      </div>
     </form>
-  </div>
-  <div class="flex gap-2 no-print">
-    <button type="button" class="<?= BTN2_CLS ?> !py-2" onclick="window.print()"><?= icon('printer') ?> พิมพ์ / บันทึกเป็น PDF</button>
-    <a class="rounded-lg border-2 border-line px-4 py-2 font-bold" href="<?= e(href('admin/stats.php') . $qs(['export' => 'csv'])) ?>"><?= icon('download') ?> ส่งออก CSV</a>
+    <div class="flex flex-wrap gap-2">
+      <button type="button" class="<?= BTN2_CLS ?> inline-flex items-center gap-2 min-h-[44px] !py-2" onclick="window.print()"><?= icon('printer') ?> พิมพ์ / บันทึกเป็น PDF</button>
+      <a class="inline-flex items-center gap-2 min-h-[44px] rounded-lg border-2 border-line px-4 font-bold hover:bg-[#F6E9EF]" href="<?= e(href('admin/stats.php') . $qs(['export' => 'csv'])) ?>"><?= icon('download') ?> ส่งออก CSV</a>
+    </div>
   </div>
 
   <div class="hidden print:block text-center"><b class="text-xl">รายงานสถิติการรับสมัครนิสิต มจร.วิทยาเขตแพร่ ปีการศึกษา <?= e((string)cfg('cycle.year_be', 2570)) ?></b><br><?= e($scope) ?> · ข้อมูล ณ <?= e(thai_date(now(), true)) ?></div>
@@ -201,7 +203,7 @@ $kpi = fn($label, $val, $sub = '', $color = 'text-maroon') => '<div class="' . C
 
   <section class="<?= CARD_CLS ?> card-break"><h3 class="font-bold text-maroon mb-2">รายสาขา</h3>
     <div class="chartbox"><canvas id="cProgram" aria-label="แผนภูมิรายสาขา"></canvas></div>
-    <div class="overflow-x-auto mt-4"><table class="w-full min-w-[900px] text-sm text-left">
+    <div class="overflow-x-auto mt-4" tabindex="0" role="region" aria-label="ตารางรายสาขา (เลื่อนซ้าย-ขวาได้)"><table class="w-full min-w-[900px] text-sm text-left">
       <thead class="bg-[#F6E9EF] text-maroon"><tr><th class="p-2">สาขา</th><th class="p-2 text-right">รับ</th><th class="p-2 text-right">ส่งใบสมัคร</th><th class="p-2 text-right">รอตรวจ</th><th class="p-2 text-right">แก้ไข</th><th class="p-2 text-right">ไม่ผ่าน</th><th class="p-2 text-right">ผ่านเอกสาร</th><?php if ($feeOn): ?><th class="p-2 text-right">ชำระแล้ว</th><?php endif; ?><th class="p-2 text-right">ได้รอบสอบ</th><th class="p-2 text-right">ผ่านคัดเลือก</th><th class="p-2 text-right">สำรอง</th><th class="p-2 text-right">รายงานตัว</th><th class="p-2 text-right">สละสิทธิ์</th><th class="p-2 text-right">เติมเต็ม</th></tr></thead>
       <tbody>
       <?php foreach ($progRows as $r): ?>

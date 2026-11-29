@@ -9,7 +9,7 @@ $L = fn(string $th, string $en): string => $isAdminArea ? $th : t($th, $en);   /
 $navItem = function (string $path, string $label, array $also = []) use ($script, $inAdmin) {
     $files = array_merge([basename($path)], $also);
     $active = in_array(basename($script), $files, true) && $inAdmin === (strpos($path, 'admin/') === 0);
-    return '<a href="' . e(href($path)) . '" class="px-4 py-3 font-semibold border-b-[3px] ' . ($active ? 'bg-maroon-dk border-saffron' : 'border-transparent hover:bg-maroon-dk hover:border-saffron') . '">' . e($label) . '</a>';
+    return '<a href="' . e(href($path)) . '" class="' . ($inAdmin ? 'px-2.5' : 'px-4') . ' py-3 font-semibold border-b-[3px] ' . ($active ? 'bg-maroon-dk border-saffron' : 'border-transparent hover:bg-maroon-dk hover:border-saffron') . '">' . e($label) . '</a>';
 };
 ?><!doctype html>
 <html lang="<?= $isAdminArea ? 'th' : e(lang()) ?>">
@@ -73,6 +73,7 @@ tailwind.config = { theme: { extend: {
   <div class="max-w-6xl mx-auto px-4 flex flex-wrap items-stretch">
     <?php if ($isAdminArea): ?>
       <?php if (current_admin()): /* เมนูผู้ดูแลแสดงเฉพาะผู้ที่ล็อกอินแล้ว (หน้าล็อกอินไม่เปิดเผยรายการหน้า) */ ?>
+      <?= $navItem('admin/registrar.php', 'งานทะเบียน') ?>
       <?= $navItem('admin/stats.php', 'สถิติ') ?>
       <?= $navItem('admin/index.php', 'รายการใบสมัคร', ['view.php']) ?>
       <?= $navItem('admin/exams.php', 'กำหนดการสอบ', ['exam_assign.php']) ?>
