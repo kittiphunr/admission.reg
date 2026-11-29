@@ -5,11 +5,13 @@
     <p><b><?= e(cfg('contact.office_en') ?: cfg('contact.office')) ?></b> <span class="opacity-80">· Mahachulalongkornrajavidyalaya University, Phrae Campus</span></p>
     <?php if ($addr = (cfg('contact.address_en') ?: cfg('contact.address'))): ?><p><?= icon('map-pin') ?> <?= e($addr) ?></p><?php endif; ?>
     <p><?= icon('phone') ?> Tel. <?= e(cfg('contact.phone')) ?> · <?= icon('mail') ?> <?= e(cfg('contact.email')) ?></p>
+    <?php if ($cp = contact_person()): ?><p><?= icon('user') ?> <b>Admissions officer in charge:</b> <?= e($cp['name']) ?><?= $cp['phone'] !== '' ? ' · Tel. ' . e($cp['phone']) : '' ?><?= $cp['email'] !== '' ? ' · ' . e($cp['email']) : '' ?></p><?php endif; ?>
     <p class="opacity-80">Your personal data is protected under the Personal Data Protection Act B.E. 2562 (2019) of Thailand.</p>
     <?php else: ?>
     <p><b><?= e(cfg('contact.office')) ?></b><?php if (cfg('contact.office_en')): ?> <span class="opacity-80">· <?= e(cfg('contact.office_en')) ?></span><?php endif; ?></p>
     <?php if (cfg('contact.address')): ?><p><?= icon('map-pin') ?> <?= e(cfg('contact.address')) ?></p><?php endif; ?>
     <p><?= icon('phone') ?> โทร. <?= e(cfg('contact.phone')) ?> · <?= icon('mail') ?> <?= e(cfg('contact.email')) ?></p>
+    <?php if ($cp = contact_person()): ?><p><?= icon('user') ?> <b>ผู้รับผิดชอบการรับสมัคร:</b> <?= e($cp['name']) ?><?= $cp['phone'] !== '' ? ' · โทร. ' . e($cp['phone']) : '' ?><?= $cp['email'] !== '' ? ' · ' . e($cp['email']) : '' ?></p><?php endif; ?>
     <p class="opacity-80">ข้อมูลส่วนบุคคลของท่านได้รับการคุ้มครองตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. ๒๕๖๒</p>
     <?php endif; ?>
   </div>
