@@ -83,7 +83,7 @@ const EXTRA_COLS = [
 const PROGRAM_EN = [
     'สาขาวิชาพระพุทธศาสนา|ปริญญาตรี' => ['Buddhism', 'Faculty of Buddhism'], 'สาขาวิชาสังคมศึกษา|ปริญญาตรี' => ['Social Studies Education', 'Faculty of Education'], 'สาขาวิชาการสอนภาษาอังกฤษ|ปริญญาตรี' => ['Teaching English', 'Faculty of Education'],
     'สาขาวิชารัฐศาสตร์|ปริญญาตรี' => ['Political Science', 'Faculty of Social Sciences'], 'สาขาวิชานิติศาสตร์|ปริญญาตรี' => ['Law', 'Faculty of Social Sciences'],
-    'สาขาวิชาพระพุทธศาสนา|ปริญญาโท' => ['Buddhism', 'Graduate School'], 'สาขาวิชารัฐศาสตร์|ปริญญาโท' => ['Political Science', 'Graduate School'], 'สาขาวิชาพระพุทธศาสนา|ปริญญาเอก' => ['Buddhism', 'Graduate School'],
+    'สาขาวิชาพระพุทธศาสนา|ปริญญาโท' => ['Buddhism', 'Graduate School'], 'สาขาวิชารัฐศาสตร์|ปริญญาโท' => ['Political Science', 'Graduate School'], 'สาขาวิชาพระพุทธศาสนา|ปริญญาเอก' => ['Buddhism', 'Graduate School'], 'ป.บัณฑิต (วิชาชีพครู)|ประกาศนียบัตรบัณฑิต' => ['Graduate Diploma in Teaching Profession', 'Faculty of Education'],
 ];
 
 function schema_pending(): array

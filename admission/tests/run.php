@@ -21,6 +21,7 @@ $ROOT = dirname(__DIR__);
 define('APP_ROOT', $ROOT);
 require __DIR__ . '/lib/Http.php';
 require __DIR__ . '/lib/Suite.php';
+require __DIR__ . '/lib/FakeSmtp.php';
 
 // ---------- อ่านตัวเลือก ----------
 $opt = [];

@@ -68,6 +68,10 @@ return [
         'from_email' => 'admission@example.com',
         'from_name'  => 'งานรับสมัครนิสิต มจร.วิทยาเขตแพร่',
         'reply_to'   => 'admission@example.com',
+        // (ไม่บังคับ) ตัวเลือกเพื่อให้อีเมลถึง Gmail/Hotmail — ตรวจผลที่หลังบ้านเมนู “ตรวจระบบอีเมล” (admin/mail_check.php)
+        // 'from_auto'       => true,   // ถ้า from_email ไม่ใช่โดเมนจริงและ username ไม่ใช่อีเมล: ใช้ no-reply@โดเมนเว็บ (จาก base_url)
+        // 'envelope_sender' => true,   // เฉพาะ driver = mail: ใส่ -f ผู้ส่ง (ลองใหม่แบบไม่ใส่ถ้าโฮสต์ปฏิเสธ) — ค่าเริ่มต้นไม่ใส่ เพราะบางโฮสต์ทำให้อีเมลไม่ถึง
+        // 'verify_peer'     => false,  // เฉพาะทดสอบ: ปิดการตรวจใบรับรอง TLS ของ SMTP (ค่าเริ่มต้น = ตรวจ)
     ],
 
     'contact' => [

@@ -105,7 +105,7 @@ function history_note(string $note): string
 /** ระดับการศึกษา (ค่าในฐานข้อมูลเป็นภาษาไทย) */
 function level_label(string $level): string
 {
-    return lang() === 'en' ? ['ปริญญาตรี' => 'Bachelor\'s degree', 'ปริญญาโท' => 'Master\'s degree', 'ปริญญาเอก' => 'Doctoral degree'][$level] ?? $level : $level;
+    return lang() === 'en' ? ['ปริญญาตรี' => 'Bachelor\'s degree', 'ปริญญาโท' => 'Master\'s degree', 'ปริญญาเอก' => 'Doctoral degree', 'ประกาศนียบัตรบัณฑิต' => 'Graduate diploma'][$level] ?? $level : $level;
 }
 /** ชื่อสาขา/คณะ ตามภาษา (ใช้ name_en/faculty_en ถ้ามี) */
 function prog_name(array $p): string

@@ -31,7 +31,7 @@ $th = 'p-3 text-left font-semibold'; $td = 'p-3';
 ?>
 <div class="max-w-6xl mx-auto px-4 py-8 space-y-6">
   <div><h2 class="text-2xl font-bold text-maroon">งานของงานทะเบียน</h2>
-    <p class="text-muted text-sm">สรุปงานที่รอดำเนินการ เรียงจากที่รอนานที่สุด · ข้อมูล ณ <?= e(thai_date(now(), true)) ?> · กดการ์ดเพื่อไปหน้าทำงาน</p></div>
+    <p class="text-muted text-sm">สรุปงานที่รอดำเนินการ เรียงจากที่รอนานที่สุด · ข้อมูล ณ <?= e(thai_date(now(), true)) ?> · กดการ์ดเพื่อไปหน้าทำงาน · <a class="underline font-semibold text-maroon" href="<?= e(href('admin/mail_check.php')) ?>">ตรวจระบบอีเมล</a></p></div>
 
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
     <?= $card('ใบสมัครรอตรวจเอกสาร', $nPending, 'admin/index.php?status=pending', 'file-text', 'สถานะ “รอตรวจสอบ”') ?>

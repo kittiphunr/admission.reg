@@ -24,4 +24,14 @@ return function (Suite $s) {
         foreach (['Round 1', 'Round 3', '1 Sep 2026', '23 May 2027', 'Eligibility', 'Welfare and facilities', 'Free lunch (every Tuesday)', 'Free shuttle service', 'Mock-court classroom', 'Contact us', 'MCU Phrae Campus'] as $n) $t->has("EN: $n", $en, $n);
         $t->ok('หน้าอังกฤษไม่มีอักษรไทยในส่วนใหม่', !preg_match('/รอบที่|คุณสมบัติผู้สมัคร|สวัสดิการ/u', $en));
     });
+    $s->test('ป.บัณฑิต (วิชาชีพครู): แสดงในหน้าแรก/ฟอร์มสมัคร ไทย–อังกฤษ และไม่มีกล่องค่าใช้จ่ายเมื่อยังไม่ตั้งค่าเทอม', function (T $t) {
+        $t->reset();
+        $t->exec("INSERT INTO programs (name, level, faculty, name_en, faculty_en, sort_order) VALUES ('ป.บัณฑิต (วิชาชีพครู)', 'ประกาศนียบัตรบัณฑิต', 'คณะครุศาสตร์', 'Graduate Diploma in Teaching Profession', 'Faculty of Education', 9)");
+        $id = (int)$t->val("SELECT id FROM programs WHERE name='ป.บัณฑิต (วิชาชีพครู)'"); $c = $t->client();
+        $th = $c->get('/index.php')->text(); $t->has('หน้าแรกไทย: ชื่อหลักสูตร', $th, 'ป.บัณฑิต (วิชาชีพครู)'); $t->has('หน้าแรกไทย: ระดับ', $th, 'ประกาศนียบัตรบัณฑิต');
+        $en = $c->get('/index.php?lang=en')->text(); $t->has('หน้าแรกอังกฤษ: ชื่อ', $en, 'Graduate Diploma in Teaching Profession'); $t->has('หน้าแรกอังกฤษ: ระดับ', $en, 'Graduate diploma'); $t->lacks('หน้าแรกอังกฤษ: ไม่มี ป.บัณฑิต ภาษาไทย', $en, 'ป.บัณฑิต');
+        $u = $t->registerUser('pbt@example.com'); $b = $u->get('/apply.php')->body;
+        $t->ok('ฟอร์มสมัครเลือกหลักสูตรนี้ได้', (bool)preg_match('~<option value="' . $id . '"[^>]*>[^<]*ป.บัณฑิต~u', $b)); $t->lacks('ยังไม่มีค่าเทอม → ไม่มีกล่องค่าใช้จ่ายของหลักสูตรนี้', $b, 'data-fee-for="' . $id . '"');
+        $t->status('ฟอร์มสมัครอังกฤษเปิดได้', $u->get('/apply.php?lang=en'), 200);
+    });
 };
