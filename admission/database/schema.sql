@@ -72,6 +72,8 @@ CREATE TABLE IF NOT EXISTS applications (
   cur_subdistrict VARCHAR(100) NOT NULL DEFAULT '',
   cur_zip CHAR(5) NOT NULL DEFAULT '',
   line_id VARCHAR(60) NOT NULL DEFAULT '',
+  blood_type VARCHAR(10) NOT NULL DEFAULT '',        -- A / B / AB / O / Unknown
+  chronic_disease VARCHAR(255) NOT NULL DEFAULT '',  -- โรคประจำตัว (ไม่มี = “ไม่มี”/“None”)
   father_name VARCHAR(190) NOT NULL DEFAULT '',
   mother_name VARCHAR(190) NOT NULL DEFAULT '',
   parent_phone VARCHAR(30) NOT NULL DEFAULT '',   -- (เดิม) โทรศัพท์ผู้ปกครอง — ปัจจุบันใช้ contact_*

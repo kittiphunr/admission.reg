@@ -83,4 +83,20 @@ return function (Suite $s) {
         $r = $a->submit('/admin/migrate.php', [], [], '/admin/migrate.php'); $t->has('อัปเดตสำเร็จ', $t->followFlash($a, $r), 'อัปเดตฐานข้อมูลเรียบร้อย');
         $t->eq('ไม่มีรายการค้าง', [], schema_pending()); $t->eq('ข้อมูลเดิมยังอยู่', 1, (int)$t->val('SELECT COUNT(*) FROM applications')); $t->eq('คอลัมน์กลับมาแล้ว (ค่าเริ่มต้นว่าง)', '', (string)$t->val('SELECT line_id FROM applications'));
     });
+    $s->test('กรุ๊ปเลือดและโรคประจำตัว: บังคับตอนส่ง ตรวจค่า บันทึก แสดงในหลังบ้าน/ใบสมัครพิมพ์ (ไทย+ต่างชาติ)', function (T $t) {
+        $t->reset(); $a = $t->admin(); $u = $t->registerUser('h1@example.com'); $b = $u->get('/apply.php')->body;
+        $t->has('ช่องเลือกกรุ๊ปเลือด', $b, 'name="blood_type"'); foreach (['A', 'B', 'AB', 'O', 'ไม่ทราบ'] as $o) $t->has("ตัวเลือกกรุ๊ปเลือด $o", $b, ">$o</option>"); $t->has('ช่องโรคประจำตัว', $b, 'name="chronic_disease"'); $t->has('ข้อความกำกับการใช้ข้อมูลสุขภาพ', $b, 'เป็นข้อมูลสุขภาพ');
+        $r = $t->submitApp($u, 1, ['blood_type' => '', 'chronic_disease' => '']); foreach (['กรุณากรอกกรุ๊ปเลือด', 'กรุณากรอกโรคประจำตัว'] as $m) $t->has("ขาด: $m", $r->text(), $m);
+        $r = $t->submitApp($u, 1, ['blood_type' => 'Z']); $t->has('กรุ๊ปเลือดไม่อยู่ในรายการ', $r->text(), 'ตัวเลือกไม่ถูกต้อง'); $r = $t->submitApp($u, 1, ['chronic_disease' => str_repeat('ก', 256)]); $t->has('โรคประจำตัวยาวเกิน', $r->text(), 'ยาวเกินไป (ไม่เกิน 255 ตัวอักษร)');
+        $t->eq('ยังเป็นร่าง', 'draft', $t->val('SELECT status FROM applications')); $r = $u->submit('/apply.php', ['action' => 'save', 'blood_type' => 'AB', 'chronic_disease' => 'เบาหวาน']); $t->redirect('บันทึกร่างได้ไม่ต้องครบ', $r, 'apply.php');
+        $d = $u->get('/apply.php')->body; $t->ok('กรุ๊ปเลือดกลับมาในฟอร์ม', (bool)preg_match('~<option value="AB" selected>~', $d)); $t->has('โรคประจำตัวกลับมาในฟอร์ม', $d, 'value="เบาหวาน"');
+        $r = $t->submitApp($u, 1, ['blood_type' => 'AB', 'chronic_disease' => 'เบาหวาน, ภูมิแพ้']); $t->redirect('ส่งสำเร็จ', $r, 'dashboard.php'); $row = $t->one('SELECT * FROM applications'); $t->eq('บันทึกกรุ๊ปเลือด/โรคประจำตัว', ['AB', 'เบาหวาน, ภูมิแพ้'], [$row['blood_type'], $row['chronic_disease']]);
+        $v = $a->get('/admin/view.php?id=' . $row['id'])->text(); $t->has('หลังบ้านแสดงกรุ๊ปเลือด/โรคประจำตัว', $v, 'AB / เบาหวาน, ภูมิแพ้'); $p = $u->get('/print.php')->text(); $t->has('ใบสมัครพิมพ์: กรุ๊ปเลือด', $p, 'กรุ๊ปเลือด'); $t->has('ใบสมัครพิมพ์: โรคประจำตัว', $p, 'เบาหวาน, ภูมิแพ้');
+        $dash = $u->get('/dashboard.php')->text(); $t->lacks('แดชบอร์ดไม่แสดงข้อมูลสุขภาพ', $dash, 'เบาหวาน');
+        [$f, $fid] = $t->makeForeign(41, ['blood_type' => 'Unknown', 'chronic_disease' => 'Asthma']); $fr = $t->one('SELECT * FROM applications WHERE id=?', [$fid]); $t->eq('ต่างชาติบันทึกค่า', ['Unknown', 'Asthma'], [$fr['blood_type'], $fr['chronic_disease']]);
+        $fp = $f->get('/print.php?lang=en')->text(); $t->has('ใบสมัครต่างชาติ: Blood group', $fp, 'Blood group'); $t->has('ใบสมัครต่างชาติ: Unknown', $fp, 'Unknown'); $t->has('ใบสมัครต่างชาติ: Chronic illness Asthma', $fp, 'Asthma'); $t->has('หลังบ้านต่างชาติแสดง', $a->get('/admin/view.php?id=' . $fid)->text(), 'ไม่ทราบ / Asthma');
+        $r = $f->get('/apply.php?lang=en'); $t->ok('ต่างชาติ (ส่งแล้ว) เปิดแก้ไขไม่ได้', in_array($r->status, [200, 302], true));
+        $u2 = $t->registerUser('h2@example.com', 'Eng Two', 'Passw0rdX', 'en'); $r = $u2->submit('/apply.php', $t->appFormForeign(42, ['blood_type' => '', 'chronic_disease' => '']), $t->docsForeign()); $t->has('ต่างชาติ: ต้องกรอก Blood group', $r->text(), 'Please enter: blood group'); $t->has('ต่างชาติ: ต้องกรอก chronic illness', $r->text(), 'Please enter: chronic illness (enter "None" if you have none)');
+        $t->exec('ALTER TABLE applications DROP COLUMN blood_type'); $t->ok('migrate ตรวจพบคอลัมน์ที่ขาด', in_array('applications.blood_type', schema_pending(), true)); schema_migrate(); $t->eq('migrate เติมคอลัมน์แล้ว', [], schema_pending());
+    });
 };

@@ -22,7 +22,7 @@ $nameChanged = (bool)$app['name_changed'];
 $type = $app['applicant_type'] === 'foreign' ? 'foreign' : 'thai';
 // ค่าของทุกช่อง (ชื่อคอลัมน์ = ชื่อมาตรฐาน; ช่องของผู้สมัครต่างชาติที่ชื่อต่างกันในฟอร์มจะถูกแมปตอนรับค่า)
 $PLAIN = ['prefix', 'first_name', 'last_name', 'name_en_first', 'name_en_last', 'gender', 'birth_date', 'nationality', 'ethnicity', 'religion', 'monk_name', 'monk_temple', 'monk_vassa',
-          'line_id', 'father_name', 'mother_name', 'school', 'contact_name', 'contact_relation', 'contact_email',
+          'line_id', 'blood_type', 'chronic_disease', 'father_name', 'mother_name', 'school', 'contact_name', 'contact_relation', 'contact_email',
           'birth_country', 'birth_place', 'passport_expiry', 'visa_type', 'visa_no', 'visa_expiry', 'home_line', 'home_city', 'home_postal', 'home_country',
           'prev_edu_level', 'prev_country', 'grad_year', 'grade_text', 'english_test', 'english_score', 'thai_level', 'funding', 'sponsor_name'];
 $f = [];
@@ -78,8 +78,9 @@ if (is_post()) {
         if ($f[$k] !== '' && !preg_match($nameRe, $f[$k])) $errors[$k] = t($lth . 'ต้องเป็นตัวอักษรภาษาอังกฤษ', $len . ' must use English letters only');
     } else foreach (['first_name' => ['f_given', 'Given name'], 'last_name' => ['f_family', 'Family name']] as $k => [$pk, $l])
         if ($f[$k] !== '' && !preg_match($nameRe, $f[$k])) $errors[$pk] = t($l . ' ต้องเป็นตัวอักษรภาษาอังกฤษ (ตามหนังสือเดินทาง)', $l . ' must use English letters only (as in your passport)');
+    if (!option_valid('blood', $f['blood_type'])) $errors['blood_type'] = t('ตัวเลือกไม่ถูกต้อง', 'Invalid choice');
     if ($f['gender'] !== '' && !in_array($f['gender'], ['ชาย', 'หญิง'], true)) $errors['gender'] = t('ตัวเลือกไม่ถูกต้อง', 'Invalid choice');
-    foreach (['first_name' => 100, 'last_name' => 100, 'monk_name' => 100, 'monk_temple' => 190, 'nationality' => 80, 'ethnicity' => 60, 'religion' => 60, 'line_id' => 60, 'father_name' => 190, 'mother_name' => 190, 'school' => 190, 'contact_name' => 190, 'contact_relation' => 60, 'birth_place' => 100, 'home_line' => 200, 'home_city' => 100, 'home_postal' => 20, 'sponsor_name' => 190, 'english_score' => 30, 'grade_text' => 40] as $k => $max)
+    foreach (['first_name' => 100, 'last_name' => 100, 'monk_name' => 100, 'monk_temple' => 190, 'nationality' => 80, 'ethnicity' => 60, 'religion' => 60, 'line_id' => 60, 'chronic_disease' => 255, 'father_name' => 190, 'mother_name' => 190, 'school' => 190, 'contact_name' => 190, 'contact_relation' => 60, 'birth_place' => 100, 'home_line' => 200, 'home_city' => 100, 'home_postal' => 20, 'sponsor_name' => 190, 'english_score' => 30, 'grade_text' => 40] as $k => $max)
         if (mb_strlen($f[$k]) > $max) $errors[$k === 'first_name' && $fg ? 'f_given' : ($k === 'last_name' && $fg ? 'f_family' : ($k === 'school' && $fg ? 'school_f' : ($k === 'nationality' && $fg ? 'nationality_f' : $k)))] = t("ยาวเกินไป (ไม่เกิน $max ตัวอักษร)", "Too long (maximum $max characters)");
     if ($f['line_id'] !== '' && !preg_match('/^[A-Za-z0-9._@+-]{2,60}$/', $f['line_id'])) $errors['line_id'] = t('LINE ID ใช้ได้เฉพาะ A-Z 0-9 . _ - @', 'LINE / WhatsApp ID may only use A-Z 0-9 . _ - @ +');
     if ($f['monk_vassa'] !== '' && (!ctype_digit($f['monk_vassa']) || (int)$f['monk_vassa'] > 99)) $errors['monk_vassa'] = t('พรรษาต้องเป็นตัวเลข 0–99', 'Years as a monk (vassa) must be a number from 0 to 99');
@@ -117,7 +118,7 @@ if (is_post()) {
     if ($submit) {
         if (!cycle_open()) $errors['_'] = t('ขณะนี้ไม่อยู่ในช่วงรับสมัคร (', 'Applications are currently closed (open ') . thai_date(cfg('cycle.open')) . ' – ' . thai_date(cfg('cycle.close')) . ')';
         $need = [
-            'prefix' => [t('คำนำหน้า', 'title'), $fg ? 'prefix_f' : 'prefix'], 'gender' => [t('เพศ', 'gender'), 'gender'], 'birth_date' => [t('วันเกิด', 'date of birth'), 'birth_date'], 'religion' => [t('ศาสนา', 'religion'), 'religion'],
+            'prefix' => [t('คำนำหน้า', 'title'), $fg ? 'prefix_f' : 'prefix'], 'gender' => [t('เพศ', 'gender'), 'gender'], 'birth_date' => [t('วันเกิด', 'date of birth'), 'birth_date'], 'religion' => [t('ศาสนา', 'religion'), 'religion'], 'blood_type' => [t('กรุ๊ปเลือด', 'blood group'), 'blood_type'], 'chronic_disease' => [t('โรคประจำตัว (ถ้าไม่มีให้ระบุ “ไม่มี”)', 'chronic illness (enter "None" if you have none)'), 'chronic_disease'],
             'phone' => [t('เบอร์โทรศัพท์', 'phone number'), 'phone'],
             'father_name' => [t('ชื่อบิดา (ถ้าไม่ทราบ/ถึงแก่กรรม ให้ระบุ “-”)', 'father\'s name (enter "-" if unknown or deceased)'), 'father_name'],
             'mother_name' => [t('ชื่อมารดา (ถ้าไม่ทราบ/ถึงแก่กรรม ให้ระบุ “-”)', 'mother\'s name (enter "-" if unknown or deceased)'), 'mother_name'],
@@ -171,7 +172,7 @@ if (is_post()) {
     if (!$errors) {
         $curAddr = []; foreach (ADDR_PARTS as $pt) $curAddr[$pt] = $f["cur_$pt"];
         $cols = ['applicant_type' => $type];   // คอลัมน์ที่บันทึก (ชื่อคอลัมน์ => ค่า)
-        foreach (['name_en_first', 'name_en_last', 'gender', 'nationality', 'ethnicity', 'religion', 'monk_name', 'monk_temple', 'line_id', 'father_name', 'mother_name', 'contact_name', 'contact_relation', 'contact_phone', 'contact_email',
+        foreach (['name_en_first', 'name_en_last', 'gender', 'nationality', 'ethnicity', 'religion', 'monk_name', 'monk_temple', 'line_id', 'blood_type', 'chronic_disease', 'father_name', 'mother_name', 'contact_name', 'contact_relation', 'contact_phone', 'contact_email',
                   'birth_country', 'birth_place', 'visa_type', 'visa_no', 'home_line', 'home_city', 'home_postal', 'home_country', 'prev_edu_level', 'prev_country', 'grad_year', 'grade_text', 'english_test', 'english_score', 'thai_level', 'funding', 'sponsor_name'] as $k) $cols[$k] = $f[$k];
         $cols['monk_vassa'] = $isMonk && $f['monk_vassa'] !== '' ? (int)$f['monk_vassa'] : null;
         if (!$isMonk) { $cols['monk_name'] = ''; $cols['monk_temple'] = ''; }
@@ -323,6 +324,11 @@ $isMonkNow = is_monk_prefix($f['prefix']);
         <div data-for="foreign" hidden><?= $labelOf('birth_country', 'ประเทศที่เกิด', 'Country of birth') ?><select class="<?= INPUT_CLS ?>" id="birth_country" name="birth_country"><?= country_options_html($f['birth_country']) ?></select><?= $err('birth_country') ?></div>
         <div data-for="foreign" hidden><?= $labelOf('birth_place', 'เมือง/จังหวัดที่เกิด', 'City / town of birth', false) ?><?= $text('birth_place', 'birth_place', $f['birth_place']) ?><?= $err('birth_place') ?></div>
         <div><?= $labelOf('religion', 'ศาสนา', 'Religion') ?><input class="<?= INPUT_CLS ?>" id="religion" name="religion" list="dl-rel" value="<?= e($f['religion']) ?>"><?= $err('religion') ?></div>
+      </div>
+
+      <div class="grid sm:grid-cols-3 gap-4 mt-4">
+        <div><?= $labelOf('blood_type', 'กรุ๊ปเลือด', 'Blood group') ?><select class="<?= INPUT_CLS ?>" id="blood_type" name="blood_type"><?= option_html('blood', $f['blood_type']) ?></select><?= $err('blood_type') ?></div>
+        <div class="sm:col-span-2"><?= $labelOf('chronic_disease', 'โรคประจำตัว', 'Chronic illness / medical condition') ?><?= $text('chronic_disease', 'chronic_disease', $f['chronic_disease'], 'maxlength="255" placeholder="' . e(t('ถ้าไม่มีให้ระบุ “ไม่มี”', 'Enter "None" if you have none')) . '"') ?><p class="text-sm text-muted mt-1"><?= e(t('ใช้เพื่อการดูแลนิสิตเมื่อเจ็บป่วยหรือกรณีฉุกเฉินเท่านั้น (เป็นข้อมูลสุขภาพ — ระบบเปิดให้เฉพาะเจ้าหน้าที่ที่เกี่ยวข้อง)', 'Used only to look after you if you become ill or in an emergency (health data — visible only to authorised staff).')) ?></p><?= $err('chronic_disease') ?></div>
       </div>
 
       <div data-for="foreign" hidden class="mt-5 rounded-xl border border-line p-4">

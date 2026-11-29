@@ -71,6 +71,7 @@ $row = fn($k, $v) => '<dt class="text-muted">' . e($k) . '</dt><dd class="font-s
         <?= $row('ชื่อ (อังกฤษ)', e(trim(($app['name_en_first'] ?? '') . ' ' . ($app['name_en_last'] ?? '')))) ?>
         <?= $row('เพศ / สัญชาติ', e(($app['gender'] ?? '') . ' · ' . ($app['nationality'] ?? '') . ' · เชื้อชาติ' . ($app['ethnicity'] ?? '') . ' · ศาสนา' . ($app['religion'] ?? ''))) ?>
         <?php if (is_monk_prefix($app['prefix'])): ?><?= $row('บรรพชิต', e('ฉายา ' . ($app['monk_name'] ?? '') . ' · วัด' . ($app['monk_temple'] ?? '') . ' · พรรษา ' . ($app['monk_vassa'] ?? '-'))) ?><?php endif; ?>
+        <?= $row('กรุ๊ปเลือด / โรคประจำตัว', e(option_label('blood', (string)($app['blood_type'] ?? '')) . ' / ' . ($app['chronic_disease'] ?? ''))) ?>
         <?php if (!empty($app['line_id'])): ?><?= $row('LINE ID', e($app['line_id'])) ?><?php endif; ?>
         <?php if (!$fgn): ?><?= $row('ที่อยู่ตามทะเบียนบ้าน', e(address_compose(['line' => $app['reg_line'] ?? '', 'province' => $app['reg_province'] ?? '', 'district' => $app['reg_district'] ?? '', 'subdistrict' => $app['reg_subdistrict'] ?? '', 'zip' => $app['reg_zip'] ?? '']))) ?><?php endif; ?>
         <?= $row($fgn ? 'ที่พักในประเทศไทย' : 'ที่อยู่ปัจจุบัน', nl2br(e(($app['address'] ?? '') !== '' ? $app['address'] : '-'))) ?>

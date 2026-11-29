@@ -240,7 +240,7 @@ final class T
     {
         return $over + ['action' => 'submit', 'prefix' => 'นางสาว', 'first_name' => 'สมหญิง', 'last_name' => 'ทดสอบ', 'national_id' => $this->nid($i), 'birth_date' => '2005-01-02',
             'name_en_first' => 'Somying', 'name_en_last' => 'Tadsorb', 'gender' => 'หญิง', 'nationality' => 'ไทย', 'ethnicity' => 'ไทย', 'religion' => 'พุทธ',
-            'monk_name' => 'ฉายาทดสอบ', 'monk_temple' => 'วัดทดสอบ', 'monk_vassa' => '5', 'phone' => '0812345678', 'line_id' => '', 'father_name' => 'นายสมชาย ทดสอบ', 'mother_name' => 'นางสมบัติ ทดสอบ', 'contact_name' => 'นางสมบัติ ทดสอบ', 'contact_relation' => 'มารดา', 'contact_phone' => '0898765432', 'contact_email' => '',
+            'blood_type' => 'O', 'chronic_disease' => 'ไม่มี', 'monk_name' => 'ฉายาทดสอบ', 'monk_temple' => 'วัดทดสอบ', 'monk_vassa' => '5', 'phone' => '0812345678', 'line_id' => '', 'father_name' => 'นายสมชาย ทดสอบ', 'mother_name' => 'นางสมบัติ ทดสอบ', 'contact_name' => 'นางสมบัติ ทดสอบ', 'contact_relation' => 'มารดา', 'contact_phone' => '0898765432', 'contact_email' => '',
             'reg_line' => '111 หมู่ 5', 'reg_province' => 'แพร่', 'reg_district' => 'เมืองแพร่', 'reg_subdistrict' => 'ในเวียง', 'reg_zip' => '54000', 'cur_same' => '1', 'school' => 'โรงเรียนทดสอบ', 'gpa' => '3.00', 'program_id' => '1', 'consent' => '1', 'chk1' => '1', 'chk2' => '1', 'chk3' => '1', 'chk4' => '1'];
     }
 
@@ -290,7 +290,7 @@ final class T
     public function appFormForeign(int $i, array $over = []): array
     {
         return $over + ['action' => 'submit', 'applicant_type' => 'foreign', 'prefix_f' => 'Mr.', 'f_given' => 'JOHN', 'f_family' => 'SMITH', 'gender' => 'ชาย', 'birth_date' => '2000-03-04', 'birth_country' => 'Myanmar', 'birth_place' => 'Yangon',
-            'nationality_f' => 'Myanmar', 'religion' => 'Buddhism', 'passport_no' => 'MM' . str_pad((string)$i, 6, '0', STR_PAD_LEFT), 'passport_expiry' => date('Y-m-d', strtotime('+3 years')), 'in_thailand' => '0',
+            'nationality_f' => 'Myanmar', 'religion' => 'Buddhism', 'blood_type' => 'AB', 'chronic_disease' => 'None', 'passport_no' => 'MM' . str_pad((string)$i, 6, '0', STR_PAD_LEFT), 'passport_expiry' => date('Y-m-d', strtotime('+3 years')), 'in_thailand' => '0',
             'phone' => '+95 91 234 5678', 'line_id' => 'john.smith', 'home_line' => '12 Main Street', 'home_city' => 'Yangon', 'home_postal' => '11181', 'home_country' => 'Myanmar',
             'father_name' => 'U Aung', 'mother_name' => 'Daw Mya', 'contact_name' => 'U Aung', 'contact_relation' => 'Father', 'contact_phone' => '+95 91 234 5679', 'contact_email' => 'father@example.com',
             'prev_edu_level' => 'Bachelor', 'school_f' => 'University of Yangon', 'prev_country' => 'Myanmar', 'grad_year' => '2024', 'grade_text' => '3.2 / 4.0', 'english_test' => 'IELTS', 'english_score' => '6.0', 'thai_level' => 'Basic', 'funding' => 'Family', 'sponsor_name' => '',
