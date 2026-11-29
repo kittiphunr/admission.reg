@@ -1,7 +1,7 @@
 <?php
 require dirname(__DIR__) . '/app/bootstrap.php';
 if (current_admin()) redirect('admin/index.php');
-$adminArea = true;
+$adminArea = true; lang_force('th');
 
 if (is_post()) {
     csrf_check();

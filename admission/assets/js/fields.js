@@ -2,6 +2,7 @@
  * ธงชาติ: flag-icons (MIT) — assets/vendor/flag-icons/ · ข้อมูลที่อยู่: kongvut/thai-province-data (MIT) — assets/data/th-address.json */
 (function () {
   var me = document.currentScript, form = document.currentScript.closest('form') || document.querySelector('form[data-fields]') || document;
+  var EN = (document.documentElement.lang || 'th') === 'en', tr = function (th, en) { return EN ? en : th; };
   var q = function (s, r) { return (r || document).querySelector(s); }, qa = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
 
   // ---------- เลขบัตรประชาชน: 13 ช่อง จัดกลุ่ม 1-4-5-2-1 ----------
@@ -50,7 +51,7 @@
     { id: 'FR', dial: '33', tpl: 'X XX XX XX XX' }, { id: 'AU', dial: '61', tpl: 'XXX XXX XXX' }, { id: 'US', dial: '1', tpl: '(XXX) XXX-XXXX' }
   ];
   var digitsOf = function (v) { return String(v || '').replace(/\D/g, ''); };
-  var pName = function (c) { try { return new Intl.DisplayNames(['th'], { type: 'region' }).of(c.id) || c.id; } catch (e) { return c.id; } };
+  var pName = function (c) { try { return new Intl.DisplayNames([EN ? 'en' : 'th'], { type: 'region' }).of(c.id) || c.id; } catch (e) { return c.id; } };
   var pTpl = function (c, d) { var a = (c.alt || []).filter(function (x) { return d.indexOf(x.prefix) === 0; })[0]; return a ? a.tpl : c.tpl; };
   var pNat = function (c, raw) { var d = digitsOf(raw); return c.local ? d : d.replace(/^0+/, ''); };
   function pFormat(c, raw) {
@@ -86,12 +87,12 @@
     });
     function status() {
       var d = pNat(cc, num.value), ok = d && pComplete(cc, num.value);
-      hint.textContent = !d ? 'ตัวอย่าง ' + pSample(cc) : ok ? 'รูปแบบเบอร์ถูกต้อง' : 'กรอกแล้ว ' + d.length + ' หลัก — รูปแบบ ' + pSample(cc);
+      hint.textContent = !d ? tr('ตัวอย่าง ', 'Example ') + pSample(cc) : ok ? tr('รูปแบบเบอร์ถูกต้อง', 'Number format is valid') : tr('กรอกแล้ว ' + d.length + ' หลัก — รูปแบบ ', d.length + ' digits entered — format ') + pSample(cc);
       hint.classList.toggle('text-[#1E7A46]', !!ok); hint.classList.toggle('font-semibold', !!ok); hint.classList.toggle('text-muted', !ok);
     }
     function showCc() {
       var s = flagSrc(cc.id); if (s) btnFlag.src = s; else btnFlag.removeAttribute('src');
-      btn.setAttribute('aria-label', 'ประเทศ: ' + pName(cc) + ' +' + cc.dial); btn.title = pName(cc) + ' +' + cc.dial;
+      btn.setAttribute('aria-label', tr('ประเทศ: ', 'Country: ') + pName(cc) + ' +' + cc.dial); btn.title = pName(cc) + ' +' + cc.dial;
       items.forEach(function (li, i) { li.setAttribute('aria-selected', String(PHONE[i].id === cc.id)); });
     }
     function commit() { hidden.value = pValue(cc, num.value); status(); }
@@ -142,15 +143,15 @@
         var g = function (n) { return q('[data-addr="' + n + '"]', set); }, prov = g('province'), dist = g('district'), sub = g('subdistrict'), zip = g('zip');
         var opts = function (sel, arr, keep) {
           var cur = keep || '';
-          sel.innerHTML = '<option value="">— เลือก —</option>';
-          arr.forEach(function (n) { var o = document.createElement('option'); o.textContent = n; if (n === cur) o.selected = true; sel.appendChild(o); });
+          sel.innerHTML = '<option value="">' + tr('— เลือก —', '— Select —') + '</option>';
+          arr.forEach(function (n) { var o = document.createElement('option'); o.value = n[0]; o.textContent = EN && n[1] ? n[1] : n[0]; if (n[0] === cur) o.selected = true; sel.appendChild(o); });   // ค่าที่ส่ง = ชื่อไทย, ป้ายตามภาษา
           sel.disabled = !arr.length;
         };
         var pOf = function () { return P.filter(function (p) { return p[0] === prov.value; })[0]; };
         var dOf = function () { var p = pOf(); return p && p[2].filter(function (d) { return d[0] === dist.value; })[0]; };
-        var fillDist = function (keep) { var p = pOf(); opts(dist, p ? p[2].map(function (d) { return d[0]; }) : [], keep); };
-        var fillSub = function (keep) { var d = dOf(); opts(sub, d ? d[2].map(function (s) { return s[0]; }) : [], keep); };
-        opts(prov, P.map(function (p) { return p[0]; }), prov.getAttribute('data-value'));
+        var fillDist = function (keep) { var p = pOf(); opts(dist, p ? p[2].map(function (d) { return [d[0], d[1]]; }) : [], keep); };
+        var fillSub = function (keep) { var d = dOf(); opts(sub, d ? d[2].map(function (s) { return [s[0], s[1]]; }) : [], keep); };
+        opts(prov, P.map(function (p) { return [p[0], p[1]]; }), prov.getAttribute('data-value'));
         fillDist(dist.getAttribute('data-value')); fillSub(sub.getAttribute('data-value'));
         prov.addEventListener('change', function () { fillDist(); fillSub(); zip.value = ''; });
         dist.addEventListener('change', function () { fillSub(); zip.value = ''; });

@@ -22,7 +22,7 @@ return function (Suite $s) {
         $t->reset(); $u = $t->registerUser('p1@example.com'); $b = $u->get('/apply.php')->body;
         $t->eq('เลขบัตรมี 13 ช่อง', 13, substr_count($b, 'data-nid-box="national_id"')); $t->has('จัดกลุ่ม 1-4-5-2-1', $b, 'max-width:12rem'); $t->has('input ซ่อนเก็บเลขบัตร', $b, '<input type="hidden" id="national_id" name="national_id"');
         $t->eq('มีช่องเบอร์ 2 ช่อง (มือถือ+ผู้ปกครอง)', 2, substr_count($b, 'data-phone-wrap=')); $t->has('ปุ่มเลือกประเทศ', $b, 'data-phone-cc="phone"'); $t->has('input เบอร์ซ่อน', $b, 'name="phone"');
-        $t->eq('ที่อยู่ 2 ชุด', 2, substr_count($b, 'data-addr-set=')); foreach (['reg', 'cur'] as $p) foreach (['line', 'province', 'district', 'subdistrict', 'zip'] as $pt) $t->has("ช่อง {$p}_$pt", $b, 'name="' . $p . '_' . $pt . '"');
+        $t->eq('ที่อยู่ 3 ชุด (ทะเบียนบ้าน, ปัจจุบัน, ที่พักในไทยของผู้สมัครต่างชาติ)', 3, substr_count($b, 'data-addr-set=')); foreach (['reg', 'cur'] as $p) foreach (['line', 'province', 'district', 'subdistrict', 'zip'] as $pt) $t->has("ช่อง {$p}_$pt", $b, 'name="' . $p . '_' . $pt . '"');
         $t->has('ปุ่มใช้ที่อยู่เดียวกัน', $b, 'data-addr-copy="reg"'); $t->has('ค่าเริ่มต้นสัญชาติ ไทย', $b, 'name="nationality" list="dl-nat" value="ไทย"'); $t->has('ค่าเริ่มต้นศาสนา พุทธ', $b, 'name="religion" list="dl-rel" value="พุทธ"');
         foreach (['name_en_first', 'name_en_last', 'gender', 'father_name', 'mother_name', 'line_id', 'monk_name', 'monk_temple', 'monk_vassa'] as $n) $t->has("มีช่อง $n", $b, 'name="' . $n . '"');
         $t->has('กล่องบรรพชิตซ่อนไว้ก่อน', $b, 'id="monkBox"'); $t->ok('กล่องบรรพชิตซ่อนเมื่อไม่ใช่พระ', (bool)preg_match('~id="monkBox"[^>]*hidden~', $b));
@@ -41,7 +41,7 @@ return function (Suite $s) {
         foreach (['กรุณากรอกชื่อภาษาอังกฤษ', 'กรุณากรอกนามสกุลภาษาอังกฤษ', 'กรุณากรอกเพศ', 'กรุณากรอกสัญชาติ', 'กรุณากรอกเชื้อชาติ', 'กรุณากรอกศาสนา', 'กรุณากรอกชื่อบิดา', 'กรุณากรอกชื่อมารดา', 'กรุณากรอกบ้านเลขที่ หมู่ ถนน', 'กรุณากรอกจังหวัด', 'กรุณากรอกอำเภอ/เขต', 'กรุณากรอกตำบล/แขวง', 'กรุณากรอกรหัสไปรษณีย์'] as $m) $has($r, $m, "ขาด → $m");
         $t->eq('ยังเป็นร่าง', 'draft', $t->val('SELECT status FROM applications'));
         $bad = [['name_en_first' => 'สมชาย', 'ต้องเป็นตัวอักษรภาษาอังกฤษ'], ['name_en_last' => 'Tad123', 'ต้องเป็นตัวอักษรภาษาอังกฤษ'], ['gender' => 'อื่น', 'ตัวเลือกไม่ถูกต้อง'], ['phone' => '12345', 'รูปแบบเบอร์โทรศัพท์ไม่ถูกต้อง'], ['phone' => '+999 123', 'รูปแบบเบอร์โทรศัพท์ไม่ถูกต้อง'],
-                ['parent_phone' => '081', 'รูปแบบเบอร์โทรผู้ปกครองไม่ถูกต้อง'], ['line_id' => 'bad id!', 'LINE ID ใช้ได้เฉพาะ'], ['reg_district' => 'พระนคร', 'จังหวัด อำเภอ และตำบลไม่สัมพันธ์กัน'], ['reg_zip' => '54x00', 'รหัสไปรษณีย์ต้องเป็นตัวเลข 5 หลัก'],
+                ['contact_phone' => '081', 'รูปแบบเบอร์โทรผู้ติดต่อไม่ถูกต้อง'], ['line_id' => 'bad id!', 'LINE ID ใช้ได้เฉพาะ'], ['reg_district' => 'พระนคร', 'จังหวัด อำเภอ และตำบลไม่สัมพันธ์กัน'], ['reg_zip' => '54x00', 'รหัสไปรษณีย์ต้องเป็นตัวเลข 5 หลัก'],
                 ['cur_same' => '', 'cur_province' => 'ไม่มีจังหวัดนี้', 'cur_line' => '1', 'cur_district' => '', 'cur_subdistrict' => '', 'cur_zip' => '54000', 'ไม่พบจังหวัดนี้'], ['reg_line' => str_repeat('ก', 201), 'ยาวเกินไป']];
         foreach ($bad as $row) { $msg = array_pop($row); $r = $t->submitApp($u, 1, $row, $files); $has($r, $msg, 'ปฏิเสธ: ' . array_key_first($row) . ' → ' . $msg); $t->eq('ไม่ส่งสำเร็จ: ' . array_key_first($row), 'draft', $t->val('SELECT status FROM applications')); }
         // บรรพชิต
@@ -56,15 +56,15 @@ return function (Suite $s) {
         $t->reset(); $a = $t->admin(); $u = $t->registerUser('p3@example.com');
         $r = $t->submitApp($u, 1, ['prefix' => 'พระ', 'first_name' => 'สุเมโธ', 'last_name' => 'ทดสอบ', 'name_en_first' => 'Sumedho', 'name_en_last' => "O'Test-Smith", 'gender' => 'ชาย', 'phone' => '+66 81 234 5678', 'line_id' => 'sumedho.test',
             'monk_name' => 'สุเมโธ', 'monk_temple' => 'วัดพระธาตุทดสอบ', 'monk_vassa' => '7', 'reg_line' => '99 หมู่ 3', 'reg_province' => 'กรุงเทพมหานคร', 'reg_district' => 'พระนคร', 'reg_subdistrict' => 'พระบรมมหาราชวัง', 'reg_zip' => '10200',
-            'cur_same' => '1', 'cur_line' => 'ทิ้งไว้ไม่ใช้', 'parent_phone' => '021234567', 'father_name' => 'นายพ่อ ทดสอบ', 'mother_name' => '-'], $t->docs(['monk' => ['m.pdf', $t->pdf(), 'application/pdf']]));
+            'cur_same' => '1', 'cur_line' => 'ทิ้งไว้ไม่ใช้', 'contact_phone' => '021234567', 'father_name' => 'นายพ่อ ทดสอบ', 'mother_name' => '-'], $t->docs(['monk' => ['m.pdf', $t->pdf(), 'application/pdf']]));
         $t->redirect('ส่งสำเร็จ', $r, 'dashboard.php'); $row = $t->one('SELECT * FROM applications');
-        $t->eq('เบอร์ +66 เก็บเป็น 081-234-5678', '081-234-5678', $row['phone']); $t->eq('เบอร์ผู้ปกครองโทรบ้าน', '02-123-4567', $row['parent_phone']); $t->eq('ชื่ออังกฤษ', ['Sumedho', "O'Test-Smith"], [$row['name_en_first'], $row['name_en_last']]);
+        $t->eq('เบอร์ +66 เก็บเป็น 081-234-5678', '081-234-5678', $row['phone']); $t->eq('เบอร์ผู้ติดต่อโทรบ้าน', '02-123-4567', $row['contact_phone']); $t->eq('ชื่ออังกฤษ', ['Sumedho', "O'Test-Smith"], [$row['name_en_first'], $row['name_en_last']]);
         $t->eq('ใช้ที่อยู่เดียวกัน: cur = reg', [$row['reg_line'], $row['reg_province'], $row['reg_district'], $row['reg_subdistrict'], $row['reg_zip']], [$row['cur_line'], $row['cur_province'], $row['cur_district'], $row['cur_subdistrict'], $row['cur_zip']]);
         $t->eq('cur_line ที่ส่งมาถูกทับด้วยที่อยู่ทะเบียนบ้าน', '99 หมู่ 3', $row['cur_line']); $t->eq('ที่อยู่รวม (กรุงเทพฯ)', '99 หมู่ 3 แขวงพระบรมมหาราชวัง เขตพระนคร กรุงเทพมหานคร 10200', $row['address']);
         $t->eq('ข้อมูลบรรพชิต', ['สุเมโธ', 'วัดพระธาตุทดสอบ', 7], [$row['monk_name'], $row['monk_temple'], (int)$row['monk_vassa']]); $t->eq('เพศ/สัญชาติ/เชื้อชาติ/ศาสนา', ['ชาย', 'ไทย', 'ไทย', 'พุทธ'], [$row['gender'], $row['nationality'], $row['ethnicity'], $row['religion']]);
         $t->eq('ครอบครัว', ['นายพ่อ ทดสอบ', '-'], [$row['father_name'], $row['mother_name']]); $t->eq('LINE', 'sumedho.test', $row['line_id']);
         $v = $a->get('/admin/view.php?id=' . $row['id'])->text();
-        foreach (['Sumedho', "O'Test-Smith", 'ชาย · ไทย', 'ฉายา สุเมโธ', 'วัดพระธาตุทดสอบ', 'พรรษา 7', 'sumedho.test', 'แขวงพระบรมมหาราชวัง เขตพระนคร กรุงเทพมหานคร 10200', 'นายพ่อ ทดสอบ / -', '02-123-4567', '1-2340-00000-0'] as $m) $t->has("หลังบ้านแสดง: $m", $v, $m);
+        foreach (['Sumedho', "O'Test-Smith", 'ชาย · ไทย', 'ฉายา สุเมโธ', 'วัดพระธาตุทดสอบ', 'พรรษา 7', 'sumedho.test', 'แขวงพระบรมมหาราชวัง เขตพระนคร กรุงเทพมหานคร 10200', 'นายพ่อ ทดสอบ / -', '1-2340-00000-0'] as $m) $t->has("หลังบ้านแสดง: $m", $v, $m);
         $p = $u->get('/print.php')->text();
         foreach (['Sumedho', 'ฉายา', 'พรรษา', 'แขวงพระบรมมหาราชวัง', 'นายพ่อ ทดสอบ', 'เพศ', 'ศาสนา', '081-234-5678', '02-123-4567', 'ที่อยู่ตามทะเบียนบ้าน', 'ที่อยู่ปัจจุบัน'] as $m) $t->has("ใบสมัครพิมพ์แสดง: $m", $p, $m);
         $csv = $a->get('/admin/index.php?export=csv'); $t->status('ส่งออก CSV ยังทำงาน', $csv, 200); $t->has('CSV มีเบอร์จัดรูปแบบ', $csv->body, '081-234-5678');

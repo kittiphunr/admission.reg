@@ -12,15 +12,39 @@ declare(strict_types=1);
 /** ส่วนท้ายกระดาษ: ข้อความระบบ + QR Code ให้เจ้าหน้าที่สแกนตรวจสอบใบสมัคร (ทุกเอกสารพิมพ์มี QR) */
 function print_foot(array $app): string
 {
-    return '<div class="foot"><div class="ft">พิมพ์จากระบบรับสมัครนิสิตออนไลน์<br>' . e(url('')) . '<br>พิมพ์เมื่อ ' . e(thai_date(now(), true)) . '</div>'
+    return '<div class="foot"><div class="ft">' . e(t('พิมพ์จากระบบรับสมัครนิสิตออนไลน์', 'Printed from the Online Student Admission System')) . '<br>' . e(url('')) . '<br>' . e(t('พิมพ์เมื่อ ', 'Printed on ')) . e(thai_date(now(), true)) . '</div>'
         . '<div class="bcbox">' . app_barcode_tag($app) . '<div class="bcn">' . e($app['app_no']) . '</div></div>'
-        . '<div class="qrbox"><div>สำหรับเจ้าหน้าที่:<br>สแกนเพื่อตรวจสอบใบสมัคร<br>(บาร์โค้ด / QR Code)</div>' . app_qr_tag($app, '16mm') . '</div></div>';
+        . '<div class="qrbox"><div>' . (is_en() ? 'For staff:<br>scan to verify the application<br>(Barcode / QR Code)' : 'สำหรับเจ้าหน้าที่:<br>สแกนเพื่อตรวจสอบใบสมัคร<br>(บาร์โค้ด / QR Code)') . '</div>' . app_qr_tag($app, '16mm') . '</div></div>';
 }
+
+/** ชื่อแสดงในเอกสาร (ข้อมูลของผู้สมัคร ไม่แปล) */
+function pf_name(array $app): string { return full_name((string)$app['prefix'], (string)$app['first_name'], (string)$app['last_name']); }
+/** ชื่อภาษาอังกฤษเพิ่มเติม: เฉพาะผู้สมัครต่างชาติ หรือเมื่อเอกสารเป็นภาษาอังกฤษ (และต่างจากชื่อหลัก) */
+function pf_name_en(array $app): string
+{
+    if (!is_en() && ($app['applicant_type'] ?? 'thai') !== 'foreign') return '';
+    $n = trim(trim((string)($app['name_en_first'] ?? '')) . ' ' . trim((string)($app['name_en_last'] ?? '')));
+    return $n !== '' && $n !== trim(preg_replace('/^[A-Za-z.]+\s+/', '', pf_name($app))) && $n !== pf_name($app) ? $n : '';
+}
+function pf_gender(string $g): string
+{
+    $m = ['ชาย' => 'Male', 'หญิง' => 'Female', 'Male' => 'ชาย', 'Female' => 'หญิง'];
+    if ($g === 'ชาย' || $g === 'หญิง') return is_en() ? $m[$g] : $g;
+    return is_en() ? $g : ($m[$g] ?? $g);
+}
+function pf_kind(string $k): string
+{
+    $en = ['written' => 'Written examination', 'interview' => 'Interview', 'both' => 'Written examination and interview'];
+    return is_en() ? ($en[$k] ?? 'Examination') : (EXAM_KINDS[$k] ?? 'สอบ');
+}
+function pf_year(): string { $y = (int)cfg('cycle.year_be', 2570); return (string)(is_en() ? $y - 543 : $y); }
+function pf_photo_ph(): string { return is_en() ? 'Attach 1-inch<br>photo' : 'ติดรูปถ่าย<br>ขนาด 1 นิ้ว'; }
+function pf_univ(): string { return t('มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย วิทยาเขตแพร่', 'Mahachulalongkornrajavidyalaya University, Phrae Campus'); }
 
 function doc_shell(string $title, string $fileBase, string $sheetInner, string $back, string $extraCss = ''): void
 {
     ?><!doctype html>
-<html lang="th"><head>
+<html lang="<?= e(lang()) ?>"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= e($title) ?></title>
@@ -93,10 +117,10 @@ function doc_shell(string $title, string $fileBase, string $sheetInner, string $
 <body>
 <div class="toolbar">
   <b><?= e($title) ?></b>
-  <button type="button" id="bPrint"><?= icon('printer') ?> พิมพ์</button>
-  <button type="button" id="bPdf"><?= icon('file-text') ?> บันทึกเป็น PDF</button>
-  <button type="button" id="bPng"><?= icon('image') ?> บันทึกเป็นภาพ PNG</button>
-  <a class="back" href="<?= e($back) ?>"><?= icon('arrow-left') ?> กลับ</a>
+  <button type="button" id="bPrint"><?= icon('printer') ?> <?= e(t('พิมพ์', 'Print')) ?></button>
+  <button type="button" id="bPdf"><?= icon('file-text') ?> <?= e(t('บันทึกเป็น PDF', 'Save as PDF')) ?></button>
+  <button type="button" id="bPng"><?= icon('image') ?> <?= e(t('บันทึกเป็นภาพ PNG', 'Save as PNG')) ?></button>
+  <a class="back" href="<?= e($back) ?>"><?= icon('arrow-left') ?> <?= e(t('กลับ', 'Back')) ?></a>
 </div>
 
 <div id="stage">
@@ -105,13 +129,13 @@ function doc_shell(string $title, string $fileBase, string $sheetInner, string $
 
 <script>
 (function(){
-  var FILE=<?= json_encode($fileBase) ?>, stage=document.getElementById('stage'), sheet=document.getElementById('sheet');
+  var L=<?= json_encode(['png_busy' => t('กำลังสร้างภาพ PNG…', 'Creating PNG image…'), 'pdf_busy' => t('กำลังสร้างไฟล์ PDF…', 'Creating PDF file…'), 'fail' => t('บันทึกไฟล์ไม่สำเร็จ', 'Could not save the file'), 'fail_txt' => t('กรุณาลองใหม่ หรือใช้ปุ่ม “พิมพ์” แล้วเลือก Save as PDF', 'Please try again, or use the “Print” button and choose Save as PDF'), 'png_ok' => t('บันทึกภาพแล้ว', 'Image saved'), 'pdf_ok' => t('บันทึก PDF แล้ว', 'PDF saved')], JSON_UNESCAPED_UNICODE) ?>, FILE=<?= json_encode($fileBase) ?>, stage=document.getElementById('stage'), sheet=document.getElementById('sheet');
   // ย่อหน้าจอให้พอดีกับมือถือ (ไม่กระทบการพิมพ์/บันทึกไฟล์)
   function fit(){var w=sheet.offsetWidth+16,s=Math.min(1,window.innerWidth/w);stage.style.zoom=s}
   fit();addEventListener('resize',fit);
 
   function busy(t){Swal.fire({title:t,allowOutsideClick:false,didOpen:function(){Swal.showLoading()}})}
-  function fail(e){console.error(e);Swal.fire({icon:'error',title:'บันทึกไฟล์ไม่สำเร็จ',text:'กรุณาลองใหม่ หรือใช้ปุ่ม “พิมพ์” แล้วเลือก Save as PDF',confirmButtonColor:'#B0006A'})}
+  function fail(e){console.error(e);Swal.fire({icon:'error',title:L.fail,text:L.fail_txt,confirmButtonColor:'#B0006A'})}
   function render(){
     var fonts=document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve();
     return fonts.then(function(){
@@ -121,20 +145,20 @@ function doc_shell(string $title, string $fileBase, string $sheetInner, string $
   }
   document.getElementById('bPrint').onclick=function(){window.print()};
   document.getElementById('bPng').onclick=function(){
-    busy('กำลังสร้างภาพ PNG…');
+    busy(L.png_busy);
     render().then(function(c){c.toBlob(function(b){
       var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=FILE+'.png';document.body.appendChild(a);a.click();a.remove();
       setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
-      Swal.fire({icon:'success',title:'บันทึกภาพแล้ว',timer:1600,showConfirmButton:false});
+      Swal.fire({icon:'success',title:L.png_ok,timer:1600,showConfirmButton:false});
     },'image/png')}).catch(fail);
   };
   document.getElementById('bPdf').onclick=function(){
-    busy('กำลังสร้างไฟล์ PDF…');
+    busy(L.pdf_busy);
     render().then(function(c){
       var pdf=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
       pdf.addImage(c.toDataURL('image/jpeg',0.95),'JPEG',0,0,210,297);
       pdf.save(FILE+'.pdf');
-      Swal.fire({icon:'success',title:'บันทึก PDF แล้ว',timer:1600,showConfirmButton:false});
+      Swal.fire({icon:'success',title:L.pdf_ok,timer:1600,showConfirmButton:false});
     }).catch(fail);
   };
   if(location.search.indexOf('autoprint=1')>-1){window.addEventListener('load',function(){setTimeout(function(){window.print()},600)})}
@@ -146,82 +170,87 @@ function doc_shell(string $title, string $fileBase, string $sheetInner, string $
 
 function render_print_page(array $app, string $back): void
 {
+    if (($app['applicant_type'] ?? 'thai') === 'foreign') { render_print_page_foreign($app, $back); return; }
     $nid = dec_value($app['national_id_enc']);
     $nidFmt = strlen($nid) === 13 ? nid_format($nid) : '-';
     $age = $app['birth_date'] ? (int)date_diff(date_create($app['birth_date']), date_create('today'))->y : null;
-    $name = trim($app['prefix'] . $app['first_name'] . ' ' . $app['last_name']);
+    $name = pf_name($app);
+    $nameEn = pf_name_en($app);
     $photo = $app['doc_photo'] ? href('file.php?a=' . $app['id'] . '&t=photo') : '';
     $check = fn(bool $on) => '<span class="cb">' . ($on ? '&#10003;' : '') . '</span>';
     $v = fn($s, $dots = 30) => $s !== null && trim((string)$s) !== '' ? '<span class="val">' . e($s) . '</span>' : '<span class="val blank">' . str_repeat('&nbsp;', $dots) . '</span>';
     $fileBase = 'application_' . preg_replace('/[^A-Za-z0-9_-]/', '', (string)$app['app_no']);
+    $cPhone = trim((string)($app['contact_phone'] ?? '')) !== '' ? $app['contact_phone'] : (trim((string)($app['parent_phone'] ?? '')) !== '' ? $app['parent_phone'] : '');
+    $level = $app['level'] ?? (is_en() ? 'ปริญญาตรี' : 'ระดับปริญญาตรี');
     ob_start(); ?>
   <img class="wm" src="<?= e(href('assets/logo-seal.png')) ?>" alt="">
   <div class="head">
-    <img class="seal" src="<?= e(href('assets/logo-seal.png')) ?>" alt="ตราสัญลักษณ์มหาวิทยาลัย">
+    <img class="seal" src="<?= e(href('assets/logo-seal.png')) ?>" alt="<?= e(t('ตราสัญลักษณ์มหาวิทยาลัย', 'University seal')) ?>">
     <div class="t">
-      <div class="u">มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย วิทยาเขตแพร่</div>
-      <div class="f">ใบสมัครเข้าศึกษาต่อ<?= e($app['level'] ?? 'ระดับปริญญาตรี') ?></div>
-      <div class="y">ปีการศึกษา <?= e((string)cfg('cycle.year_be', 2570)) ?></div>
+      <div class="u"><?= e(pf_univ()) ?></div>
+      <div class="f"><?= e(t('ใบสมัครเข้าศึกษาต่อ', 'Application for Admission · ')) ?><?= e(level_label((string)$level)) ?></div>
+      <div class="y"><?= e(t('ปีการศึกษา ', 'Academic year ')) ?><?= e(pf_year()) ?></div>
     </div>
     <div class="photo <?= $photo ? 'has' : '' ?>">
-      <?php if ($photo): ?><img id="photoImg" src="<?= e($photo) ?>" alt="รูปถ่ายผู้สมัคร"><?php else: ?>ติดรูปถ่าย<br>ขนาด 1 นิ้ว<?php endif; ?>
+      <?php if ($photo): ?><img id="photoImg" src="<?= e($photo) ?>" alt="<?= e(t('รูปถ่ายผู้สมัคร', 'Applicant photo')) ?>"><?php else: ?><?= pf_photo_ph() ?><?php endif; ?>
     </div>
   </div>
 
   <div class="meta">
-    <div class="no">เลขที่ใบสมัคร: <?= e($app['app_no']) ?></div>
-    <div>วันที่สมัคร: <b><?= e(thai_date($app['submitted_at'])) ?></b></div>
+    <div class="no"><?= e(t('เลขที่ใบสมัคร: ', 'Application No.: ')) ?><?= e($app['app_no']) ?></div>
+    <div><?= e(t('วันที่สมัคร: ', 'Date submitted: ')) ?><b><?= e(thai_date($app['submitted_at'])) ?></b></div>
   </div>
 
-  <h2>๑. ข้อมูลผู้สมัคร</h2>
-  <div class="row"><div class="w"><span class="lbl">ชื่อ-นามสกุล</span><?= $v($name, 30) ?> <span class="lbl">(อังกฤษ)</span><?= $v(trim(($app['name_en_first'] ?? '') . ' ' . ($app['name_en_last'] ?? '')), 20) ?></div></div>
+  <h2><?= e(t('๑. ข้อมูลผู้สมัคร', '1. Applicant information')) ?></h2>
+  <div class="row"><div class="w"><span class="lbl"><?= e(t('ชื่อ-นามสกุล', 'Full name')) ?></span><?= $v($name, 30) ?> <?php if (!is_en() || $nameEn !== ''): ?><span class="lbl"><?= e(t('(อังกฤษ)', '(English)')) ?></span><?= $v(trim(($app['name_en_first'] ?? '') . ' ' . ($app['name_en_last'] ?? '')), 20) ?><?php endif; ?></div></div>
   <?php if (in_array($app['prefix'], ['พระ', 'สามเณร'], true)): ?>
-  <div class="row"><div><span class="lbl">ฉายา</span><?= $v($app['monk_name'] ?? '', 8) ?></div><div><span class="lbl">วัด</span><?= $v($app['monk_temple'] ?? '', 10) ?></div><div style="flex:.5"><span class="lbl">พรรษา</span><?= $v($app['monk_vassa'] ?? '', 3) ?></div></div>
+  <div class="row"><div><span class="lbl"><?= e(t('ฉายา', 'Dharma name')) ?></span><?= $v($app['monk_name'] ?? '', 8) ?></div><div><span class="lbl"><?= e(t('วัด', 'Temple')) ?></span><?= $v($app['monk_temple'] ?? '', 10) ?></div><div style="flex:.5"><span class="lbl"><?= e(t('พรรษา', 'Vassa')) ?></span><?= $v($app['monk_vassa'] ?? '', 3) ?></div></div>
   <?php endif; ?>
-  <div class="row"><div><span class="lbl">เลขบัตรประชาชน</span><?= $v($nidFmt, 6) ?></div>
-    <div><span class="lbl">วัน/เดือน/ปีเกิด</span><?= $v(thai_date($app['birth_date']), 6) ?><?= $age !== null ? ' <span class="lbl">อายุ</span>' . $v($age . ' ปี', 2) : '' ?></div></div>
-  <div class="row"><div><span class="lbl">เพศ</span><?= $v($app['gender'] ?? '', 4) ?> <span class="lbl">สัญชาติ</span><?= $v($app['nationality'] ?? '', 4) ?></div>
-    <div><span class="lbl">เชื้อชาติ</span><?= $v($app['ethnicity'] ?? '', 4) ?> <span class="lbl">ศาสนา</span><?= $v($app['religion'] ?? '', 4) ?></div></div>
-  <div class="row"><div><span class="lbl">โทรศัพท์มือถือ</span><?= $v($app['phone'], 10) ?></div>
-    <div><span class="lbl">อีเมล</span><?= $v($app['email'], 10) ?><?= !empty($app['line_id']) ? ' <span class="lbl">LINE</span>' . $v($app['line_id'], 4) : '' ?></div></div>
-  <div class="addr"><span class="lbl">ที่อยู่ตามทะเบียนบ้าน</span><?= $v(address_compose(['line' => $app['reg_line'] ?? '', 'province' => $app['reg_province'] ?? '', 'district' => $app['reg_district'] ?? '', 'subdistrict' => $app['reg_subdistrict'] ?? '', 'zip' => $app['reg_zip'] ?? '']), 40) ?></div>
-  <div class="addr"><span class="lbl">ที่อยู่ปัจจุบัน</span><?= $v($app['address'], 50) ?></div>
-  <div class="row"><div><span class="lbl">บิดา</span><?= $v($app['father_name'] ?? '', 14) ?></div><div><span class="lbl">มารดา</span><?= $v($app['mother_name'] ?? '', 14) ?></div></div>
-  <?php if (!empty($app['parent_phone'])): ?><div class="row"><div><span class="lbl">โทรศัพท์ผู้ปกครอง</span><?= $v($app['parent_phone'], 10) ?></div></div><?php endif; ?>
+  <div class="row"><div><span class="lbl"><?= e(t('เลขบัตรประชาชน', 'National ID No.')) ?></span><?= $v($nidFmt, 6) ?></div>
+    <div><span class="lbl"><?= e(t('วัน/เดือน/ปีเกิด', 'Date of birth')) ?></span><?= $v(thai_date($app['birth_date']), 6) ?><?= $age !== null ? ' <span class="lbl">' . e(t('อายุ', 'Age')) . '</span>' . $v($age . t(' ปี', ' yrs'), 2) : '' ?></div></div>
+  <div class="row"><div><span class="lbl"><?= e(t('เพศ', 'Gender')) ?></span><?= $v(pf_gender((string)($app['gender'] ?? '')), 4) ?> <span class="lbl"><?= e(t('สัญชาติ', 'Nationality')) ?></span><?= $v($app['nationality'] ?? '', 4) ?></div>
+    <div><span class="lbl"><?= e(t('เชื้อชาติ', 'Ethnicity')) ?></span><?= $v($app['ethnicity'] ?? '', 4) ?> <span class="lbl"><?= e(t('ศาสนา', 'Religion')) ?></span><?= $v($app['religion'] ?? '', 4) ?></div></div>
+  <div class="row"><div><span class="lbl"><?= e(t('โทรศัพท์มือถือ', 'Mobile phone')) ?></span><?= $v($app['phone'], 10) ?></div>
+    <div><span class="lbl"><?= e(t('อีเมล', 'E-mail')) ?></span><?= $v($app['email'], 10) ?><?= !empty($app['line_id']) ? ' <span class="lbl">LINE</span>' . $v($app['line_id'], 4) : '' ?></div></div>
+  <div class="addr"><span class="lbl"><?= e(t('ที่อยู่ตามทะเบียนบ้าน', 'Registered address')) ?></span><?= $v(address_compose(['line' => $app['reg_line'] ?? '', 'province' => $app['reg_province'] ?? '', 'district' => $app['reg_district'] ?? '', 'subdistrict' => $app['reg_subdistrict'] ?? '', 'zip' => $app['reg_zip'] ?? '']), 40) ?></div>
+  <div class="addr"><span class="lbl"><?= e(t('ที่อยู่ปัจจุบัน', 'Current address')) ?></span><?= $v($app['address'], 50) ?></div>
+  <div class="row"><div><span class="lbl"><?= e(t('บิดา', 'Father')) ?></span><?= $v($app['father_name'] ?? '', 14) ?></div><div><span class="lbl"><?= e(t('มารดา', 'Mother')) ?></span><?= $v($app['mother_name'] ?? '', 14) ?></div></div>
+  <div class="row"><div><span class="lbl"><?= e(t('ผู้ติดต่อ/ผู้ปกครอง', 'Contact person / guardian')) ?></span><?= $v($app['contact_name'] ?? '', 12) ?></div><div style="flex:.55"><span class="lbl"><?= e(t('ความสัมพันธ์', 'Relationship')) ?></span><?= $v($app['contact_relation'] ?? '', 6) ?></div></div>
+  <div class="row"><div><span class="lbl"><?= e(t('โทรศัพท์ผู้ติดต่อ', 'Contact phone')) ?></span><?= $v($cPhone, 10) ?></div><div><span class="lbl"><?= e(t('อีเมลผู้ติดต่อ', 'Contact e-mail')) ?></span><?= $v($app['contact_email'] ?? '', 10) ?></div></div>
 
-  <h2>๒. ประวัติการศึกษา</h2>
-  <div class="row"><div><span class="lbl">สถานศึกษาเดิม</span><?= $v($app['school'], 20) ?></div>
-    <div style="flex:.45"><span class="lbl">เกรดเฉลี่ยสะสม</span><?= $v($app['gpa'] !== null ? number_format((float)$app['gpa'], 2) : '', 4) ?></div></div>
+  <h2><?= e(t('๒. ประวัติการศึกษา', '2. Education')) ?></h2>
+  <div class="row"><div><span class="lbl"><?= e(t('สถานศึกษาเดิม', 'Previous school')) ?></span><?= $v($app['school'], 20) ?></div>
+    <div style="flex:.45"><span class="lbl"><?= e(t('เกรดเฉลี่ยสะสม', 'GPA')) ?></span><?= $v($app['gpa'] !== null ? number_format((float)$app['gpa'], 2) : '', 4) ?></div></div>
 
-  <h2>๓. สาขาวิชาที่สมัคร</h2>
-  <div class="row"><div><span class="lbl">สาขาวิชา</span><?= $v($app['program_name'], 20) ?></div>
-    <div><span class="lbl">คณะ</span><?= $v($app['faculty'], 14) ?></div></div>
+  <h2><?= e(t('๓. สาขาวิชาที่สมัคร', '3. Programme applied for')) ?></h2>
+  <div class="row"><div><span class="lbl"><?= e(t('สาขาวิชา', 'Programme')) ?></span><?= $v(prog_name($app), 20) ?></div>
+    <div><span class="lbl"><?= e(t('คณะ', 'Faculty')) ?></span><?= $v(prog_faculty($app), 14) ?></div></div>
 
-  <h2>๔. เอกสารที่แนบ</h2>
+  <h2><?= e(t('๔. เอกสารที่แนบ', '4. Attached documents')) ?></h2>
   <div class="docs" style="gap:2mm 6mm">
-    <span><?= $check(true) ?>แบบสมัคร (ระบบออนไลน์)</span>
+    <span><?= $check(true) ?><?= e(t('แบบสมัคร (ระบบออนไลน์)', 'Application form (online)')) ?></span>
     <?php foreach (application_docs() as $d): if (!$d['col']) continue;
           $need = doc_required($d, $app['prefix'], (bool)($app['name_changed'] ?? 0)); $has = !empty($app[$d['col']]);
           if (!$need && !$has) continue; ?>
-      <span><?= $check($has) ?><?= e($d['label']) ?></span>
+      <span><?= $check($has) ?><?= e(doc_label($d)) ?></span>
     <?php endforeach; ?>
   </div>
 
-  <p class="note">ข้าพเจ้าขอรับรองว่า ข้อมูลและเอกสารที่ให้ไว้ข้างต้นเป็นความจริงทุกประการ หากตรวจพบว่าเป็นเท็จ ข้าพเจ้ายินยอมให้มหาวิทยาลัยตัดสิทธิ์การสมัครและการเข้าศึกษา และยินยอมให้มหาวิทยาลัยเก็บรวบรวม ใช้ข้อมูลส่วนบุคคลเพื่อการรับสมัครตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. ๒๕๖๒ (ให้ความยินยอมทางระบบออนไลน์เมื่อ <?= e(thai_date($app['consent_at'], true)) ?>)</p>
+  <p class="note"><?= e(t('ข้าพเจ้าขอรับรองว่า ข้อมูลและเอกสารที่ให้ไว้ข้างต้นเป็นความจริงทุกประการ หากตรวจพบว่าเป็นเท็จ ข้าพเจ้ายินยอมให้มหาวิทยาลัยตัดสิทธิ์การสมัครและการเข้าศึกษา และยินยอมให้มหาวิทยาลัยเก็บรวบรวม ใช้ข้อมูลส่วนบุคคลเพื่อการรับสมัครตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. ๒๕๖๒ (ให้ความยินยอมทางระบบออนไลน์เมื่อ ', 'I certify that the information and documents provided above are true and complete. If any of it is found to be false, I agree that the University may cancel my application and admission, and I consent to the University collecting and using my personal data for admission purposes in accordance with the Personal Data Protection Act B.E. 2562 (2019) (consent given online on ')) ?><?= e(thai_date($app['consent_at'], true)) ?>)</p>
 
   <div class="sign"><div class="box">
     <div class="line"></div>
     <div>(<?= e($name) ?>)</div>
-    <div>ผู้สมัคร</div>
-    <div>วันที่ ........../........../..............</div>
+    <div><?= e(t('ผู้สมัคร', 'Applicant')) ?></div>
+    <div><?= e(t('วันที่ ........../........../..............', 'Date ........../........../..............')) ?></div>
   </div></div>
 
   <div class="staff">
-    <div class="ttl">สำหรับเจ้าหน้าที่</div>
-    <div style="margin-top:1mm"><?= $check(false) ?>เอกสารครบถ้วน &nbsp;&nbsp; <?= $check(false) ?>เอกสารไม่ครบ (ระบุ) ....................................................................</div>
+    <div class="ttl"><?= e(t('สำหรับเจ้าหน้าที่', 'For staff use only')) ?></div>
+    <div style="margin-top:1mm"><?= $check(false) ?><?= e(t('เอกสารครบถ้วน', 'Documents complete')) ?> &nbsp;&nbsp; <?= $check(false) ?><?= e(t('เอกสารไม่ครบ (ระบุ)', 'Documents incomplete (specify)')) ?> ....................................................................</div>
     <div class="cols">
-      <div>ลงชื่อ ......................................... เจ้าหน้าที่ตรวจเอกสาร</div>
-      <div>วันที่ ........../........../..............</div>
+      <div><?= e(t('ลงชื่อ ......................................... เจ้าหน้าที่ตรวจเอกสาร', 'Signed ......................................... Document checker')) ?></div>
+      <div><?= e(t('วันที่ ........../........../..............', 'Date ........../........../..............')) ?></div>
     </div>
   </div>
 
@@ -230,15 +259,107 @@ function render_print_page(array $app, string $back): void
     <?php
     $sheetInner = ob_get_clean();
     // ใบสมัครมีข้อมูลมาก: ย่อตัวอักษร/ระยะห่างให้พอดี A4 หน้าเดียว
-    doc_shell('ใบสมัคร ' . $app['app_no'], $fileBase, $sheetInner, $back, '.sheet{font-size:11pt;line-height:1.48;padding-top:9mm}.head img.seal{width:23mm;height:23mm}.head .t .u{font-size:12pt}.head .t .f{font-size:17pt;margin-top:0}.head .t .y{font-size:10.5pt}.photo{width:24mm;height:29mm;font-size:8pt}.meta{margin:2.4mm 0 0}.no{font-size:12pt}h2{font-size:11.5pt;margin:2.4mm 0 1mm;padding:.3mm 3mm}.row{margin:1.2mm 0;gap:4mm}.addr{margin:1.2mm 0}.docs{margin:1.2mm 0;font-size:10.5pt}.note{font-size:9.5pt;margin:2mm 0 1.2mm;line-height:1.4}.sign{margin-top:2mm}.sign .line{height:6mm}.staff{margin-top:2.4mm;padding:2.2mm 4.5mm 3mm}.staff .cols{margin-top:3mm}.cb{width:3.8mm;height:3.8mm;line-height:3.2mm;font-size:9pt;vertical-align:-.7mm}');
+    doc_shell(t('ใบสมัคร ', 'Application ') . $app['app_no'], $fileBase, $sheetInner, $back, '.sheet{font-size:10.5pt;line-height:1.42;padding-top:8mm}.head{padding-bottom:2.5mm}.head img.seal{width:21mm;height:21mm}.head .t .u{font-size:11.5pt}.head .t .f{font-size:16pt;margin-top:0}.head .t .y{font-size:10pt}.photo{width:23mm;height:28mm;font-size:8pt}.meta{margin:2mm 0 0}.no{font-size:11.5pt}h2{font-size:11pt;margin:2mm 0 .8mm;padding:.2mm 3mm}.row{margin:1mm 0;gap:4mm}.addr{margin:1mm 0}.docs{margin:1mm 0;font-size:10pt}.note{font-size:9pt;margin:1.6mm 0 1mm;line-height:1.35}.sign{margin-top:1.5mm}.sign .line{height:5mm}.staff{margin-top:2mm;padding:1.8mm 4.5mm 2.4mm}.staff .cols{margin-top:2.4mm}.cb{width:3.6mm;height:3.6mm;line-height:3mm;font-size:8.5pt;vertical-align:-.6mm}' . (is_en() ? '.row>div{white-space:normal}.lbl{margin-right:1.2mm}' : ''));
+}
+
+/** ใบสมัครสำหรับผู้สมัครชาวต่างชาติ (International Applicant) */
+function render_print_page_foreign(array $app, string $back): void
+{
+    $name = trim(trim((string)($app['name_en_first'] ?: $app['first_name'])) . ' ' . trim((string)($app['name_en_last'] ?: $app['last_name'])));
+    $photo = $app['doc_photo'] ? href('file.php?a=' . $app['id'] . '&t=photo') : '';
+    $check = fn(bool $on) => '<span class="cb">' . ($on ? '&#10003;' : '') . '</span>';
+    $v = fn($s, $dots = 12) => $s !== null && trim((string)$s) !== '' ? '<span class="val">' . e($s) . '</span>' : '<span class="val blank">' . str_repeat('&nbsp;', $dots) . '</span>';
+    $f = fn(string $label, $val, int $dots = 12) => '<span class="lbl">' . e($label) . '</span>' . $v($val, $dots);
+    $R = function (array $cells) {   // [[html, flex?], ...]
+        $o = '<div class="row">';
+        foreach ($cells as $c) $o .= '<div' . (isset($c[1]) ? ' style="flex:' . $c[1] . '"' : '') . '>' . $c[0] . '</div>';
+        return $o . '</div>';
+    };
+    $fileBase = 'application_' . preg_replace('/[^A-Za-z0-9_-]/', '', (string)$app['app_no']);
+    $inTh = !empty($app['in_thailand']);
+    $isMonk = is_monk_prefix((string)$app['prefix']);
+    $ymd = fn($d) => $d ? thai_date($d) : '';
+    $home = implode(', ', array_filter([trim((string)$app['home_line']), trim(trim((string)$app['home_city']) . ' ' . trim((string)$app['home_postal'])), trim((string)$app['home_country'])], fn($x) => $x !== ''));
+    $cPhone = trim((string)($app['contact_phone'] ?? '')) !== '' ? $app['contact_phone'] : (trim((string)($app['parent_phone'] ?? '')) !== '' ? $app['parent_phone'] : '');
+    ob_start(); ?>
+  <img class="wm" src="<?= e(href('assets/logo-seal.png')) ?>" alt="">
+  <div class="head">
+    <img class="seal" src="<?= e(href('assets/logo-seal.png')) ?>" alt="<?= e(t('ตราสัญลักษณ์มหาวิทยาลัย', 'University seal')) ?>">
+    <div class="t">
+      <div class="u"><?= e(pf_univ()) ?></div>
+      <div class="f">Application for Admission — International Applicant</div>
+      <div class="y"><?= e(t('ใบสมัครเข้าศึกษาต่อ สำหรับผู้สมัครชาวต่างชาติ · ปีการศึกษา ', 'Academic year ')) ?><?= e(pf_year()) ?></div>
+    </div>
+    <div class="photo <?= $photo ? 'has' : '' ?>">
+      <?php if ($photo): ?><img id="photoImg" src="<?= e($photo) ?>" alt="<?= e(t('รูปถ่ายผู้สมัคร', 'Applicant photo')) ?>"><?php else: ?><?= pf_photo_ph() ?><?php endif; ?>
+    </div>
+  </div>
+  <div class="meta">
+    <div class="no"><?= e(t('เลขที่ใบสมัคร: ', 'Application No.: ')) ?><?= e($app['app_no']) ?></div>
+    <div><?= e(t('วันที่สมัคร: ', 'Date submitted: ')) ?><b><?= e(thai_date($app['submitted_at'])) ?></b></div>
+  </div>
+
+  <h2><?= e(t('1. ข้อมูลผู้สมัคร (Applicant)', '1. Applicant information')) ?></h2>
+  <?= $R([[$f(t('คำนำหน้า', 'Title'), $app['prefix'], 3), .5], [$f(t('ชื่อ-นามสกุล (ตามหนังสือเดินทาง)', 'Full name (as in passport)'), $name, 20), 2], [$f(t('เพศ', 'Gender'), pf_gender((string)$app['gender']), 4), .6]]) ?>
+  <?php if ($isMonk): ?><?= $R([[$f(t('ฉายา/ชื่อทางศาสนา', 'Monastic name'), $app['monk_name'], 8)], [$f(t('วัด', 'Temple'), $app['monk_temple'], 8)], [$f(t('พรรษา', 'Vassa'), $app['monk_vassa'], 3), .4]]) ?><?php endif; ?>
+  <?= $R([[$f(t('วันเกิด', 'Date of birth'), $ymd($app['birth_date']), 8), 1], [$f(t('ประเทศที่เกิด', 'Country of birth'), $app['birth_country'], 6)], [$f(t('สถานที่เกิด', 'Place of birth'), $app['birth_place'], 6)]]) ?>
+  <?= $R([[$f(t('สัญชาติ', 'Nationality'), $app['nationality'], 6)], [$f(t('ศาสนา', 'Religion'), $app['religion'], 6)], [$f(t('เลขหนังสือเดินทาง', 'Passport No.'), dec_value($app['passport_no']), 8)], [$f(t('หมดอายุ', 'Expiry'), $ymd($app['passport_expiry']), 6)]]) ?>
+  <?= $R([[$f(t('อยู่ในประเทศไทยแล้ว', 'Currently in Thailand'), $inTh ? t('ใช่', 'Yes') : t('ไม่ใช่', 'No'), 2), .9], [$inTh ? $f(t('ประเภทวีซ่า', 'Visa type'), $app['visa_type'], 6) : '', 1.2], [$inTh ? $f(t('เลขที่วีซ่า', 'Visa No.'), $app['visa_no'], 6) : '', 1], [$inTh ? $f(t('หมดอายุ', 'Expiry'), $ymd($app['visa_expiry']), 6) : '', 1]]) ?>
+  <?= $R([[$f(t('โทรศัพท์', 'Phone'), $app['phone'], 8)], [$f(t('อีเมล', 'E-mail'), $app['email'], 10), 1.4], [$f('LINE / WhatsApp', $app['line_id'], 5)]]) ?>
+  <div class="addr"><span class="lbl"><?= e(t('ที่อยู่ในประเทศบ้านเกิด', 'Home-country address')) ?></span><?= $v($home, 40) ?></div>
+  <?php if ($inTh): ?><div class="addr"><span class="lbl"><?= e(t('ที่อยู่ในประเทศไทย', 'Address in Thailand')) ?></span><?= $v($app['address'], 40) ?></div><?php endif; ?>
+  <?= $R([[$f(t('บิดา', 'Father'), $app['father_name'], 12)], [$f(t('มารดา', 'Mother'), $app['mother_name'], 12)]]) ?>
+  <?= $R([[$f(t('ผู้ติดต่อ/ผู้ปกครอง', 'Contact person / guardian'), $app['contact_name'], 10), 1.5], [$f(t('ความสัมพันธ์', 'Relationship'), $app['contact_relation'], 5)]]) ?>
+  <?= $R([[$f(t('โทรศัพท์ผู้ติดต่อ', 'Contact phone'), $cPhone, 8)], [$f(t('อีเมลผู้ติดต่อ', 'Contact e-mail'), $app['contact_email'], 10)]]) ?>
+
+  <h2><?= e(t('2. การศึกษาและภาษา', '2. Education, language and funding')) ?></h2>
+  <?= $R([[$f(t('ระดับการศึกษาเดิม', 'Previous level'), $app['prev_edu_level'], 6), .9], [$f(t('สถานศึกษา', 'School / institution'), $app['school'], 10), 1.6], [$f(t('ประเทศ', 'Country'), $app['prev_country'], 5)]]) ?>
+  <?= $R([[$f(t('ปีที่จบ', 'Year graduated'), $app['grad_year'], 4), .7], [$f(t('ผลการเรียน', 'Grade / GPA'), $app['grade_text'], 4), .8], [$f(t('ผลสอบภาษาอังกฤษ', 'English test'), trim($app['english_test'] . ' ' . $app['english_score']), 6), 1.1], [$f(t('ระดับภาษาไทย', 'Thai level'), $app['thai_level'], 5), .9]]) ?>
+  <?= $R([[$f(t('แหล่งทุน', 'Funding'), $app['funding'], 6), .8], [$f(t('ชื่อผู้สนับสนุน/ผู้ให้ทุน', 'Sponsor / scholarship provider'), $app['sponsor_name'], 12), 1.6]]) ?>
+
+  <h2><?= e(t('3. สาขาวิชาที่สมัคร', '3. Programme applied for')) ?></h2>
+  <?= $R([[$f(t('ระดับ', 'Level'), level_label((string)($app['level'] ?? '')), 6), .9], [$f(t('สาขาวิชา', 'Programme'), prog_name($app), 10), 1.4], [$f(t('คณะ', 'Faculty'), prog_faculty($app), 8), 1.2]]) ?>
+
+  <h2><?= e(t('4. เอกสารที่แนบ', '4. Attached documents')) ?></h2>
+  <div class="docs" style="gap:1mm 5mm">
+    <?php foreach (application_docs('foreign') as $d):
+          if (!$d['col']) { echo '<span>' . $check(true) . e(doc_label($d)) . '</span>'; continue; }
+          $need = doc_required($d, (string)$app['prefix'], false, $inTh); $has = !empty($app[$d['col']]);
+          if (!$need && !$has) continue; ?>
+      <span><?= $check($has) ?><?= e(doc_label($d)) ?></span>
+    <?php endforeach; ?>
+  </div>
+
+  <p class="note"><?= e(t('ข้าพเจ้าขอรับรองว่า ข้อมูลและเอกสารที่ให้ไว้ข้างต้นเป็นความจริงทุกประการ หากตรวจพบว่าเป็นเท็จ ข้าพเจ้ายินยอมให้มหาวิทยาลัยตัดสิทธิ์การสมัครและการเข้าศึกษา และยินยอมให้มหาวิทยาลัยเก็บรวบรวม ใช้ข้อมูลส่วนบุคคลเพื่อการรับสมัครตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. ๒๕๖๒ (ให้ความยินยอมทางระบบออนไลน์เมื่อ ', 'I certify that the information and documents provided above are true and complete. If any of it is found to be false, I agree that the University may cancel my application and admission, and I consent to the University collecting and using my personal data for admission purposes in accordance with the Personal Data Protection Act B.E. 2562 (2019) (consent given online on ')) ?><?= e(thai_date($app['consent_at'], true)) ?>)</p>
+
+  <div class="sign"><div class="box">
+    <div class="line"></div>
+    <div>(<?= e($name) ?>)</div>
+    <div><?= e(t('ผู้สมัคร / Applicant', 'Applicant')) ?> &nbsp;·&nbsp; <?= e(t('วันที่ ........../........../..........', 'Date ........../........../..........')) ?></div>
+  </div></div>
+
+  <div class="staff">
+    <div class="ttl"><?= e(t('สำหรับเจ้าหน้าที่', 'For staff use only')) ?></div>
+    <div><?= $check(false) ?><?= e(t('เอกสารครบถ้วน', 'Documents complete')) ?> &nbsp;&nbsp; <?= $check(false) ?><?= e(t('เอกสารไม่ครบ (ระบุ)', 'Documents incomplete (specify)')) ?> ................................................</div>
+    <div class="cols">
+      <div><?= e(t('ลงชื่อ ......................................... เจ้าหน้าที่ตรวจเอกสาร', 'Signed ......................................... Document checker')) ?></div>
+      <div><?= e(t('วันที่ ........../........../..............', 'Date ........../........../..............')) ?></div>
+    </div>
+  </div>
+
+  <?= print_foot($app) ?>
+    <?php
+    $sheetInner = ob_get_clean();
+    $css = '.sheet{font-size:10pt;line-height:1.4;padding:8mm 13mm 10mm}.head{padding-bottom:2.5mm;gap:4mm}.head img.seal{width:21mm;height:21mm}.head .t .u{font-size:11.5pt}.head .t .f{font-size:15.5pt;margin-top:0}.head .t .y{font-size:10pt}.photo{width:24mm;height:29mm;font-size:8pt}.meta{margin:2mm 0 0}.no{font-size:11.5pt}h2{font-size:11pt;margin:2.2mm 0 .8mm;padding:.2mm 3mm}.row{margin:1.1mm 0;gap:3mm}.row>div{white-space:normal}.lbl{margin-right:1mm}.val{padding:0 1mm}.addr{margin:1.1mm 0}.docs{margin:1mm 0;font-size:10pt}.note{font-size:8.8pt;margin:1.8mm 0 1mm;line-height:1.35}.sign{margin-top:2mm}.sign .box{width:110mm}.sign .line{height:4.5mm}.staff{margin-top:1.4mm;padding:1.2mm 4mm 1.6mm}.staff .ttl{font-size:9.5pt}.staff .cols{margin-top:2mm}.cb{width:3.3mm;height:3.3mm;line-height:2.8mm;font-size:8pt;vertical-align:-.5mm;margin-right:1.2mm}.foot{left:13mm;right:13mm;bottom:5mm}';
+    doc_shell(t('ใบสมัคร ', 'Application ') . $app['app_no'], $fileBase, $sheetInner, $back, $css);
 }
 
 /** บัตรประจำตัวผู้เข้าสอบ (แทรกรูปถ่ายอัตโนมัติ) */
 function render_admit_card(array $app, array $session, string $back): void
 {
-    $name = trim($app['prefix'] . $app['first_name'] . ' ' . $app['last_name']);
+    $name = pf_name($app); $nameEn = pf_name_en($app);
     $photo = $app['doc_photo'] ? href('file.php?a=' . $app['id'] . '&t=photo') : '';
-    $kind = EXAM_KINDS[$session['kind']] ?? 'สอบ';
+    $kind = pf_kind((string)$session['kind']);
     $room = trim($session['venue'] . ($session['room'] !== '' ? ' ' . $session['room'] : ''));
     $v = fn($s) => '<span class="val">' . e($s) . '</span>';
     $fileBase = 'admit_card_' . preg_replace('/[^A-Za-z0-9_-]/', '', (string)$app['app_no']);
@@ -247,41 +368,42 @@ function render_admit_card(array $app, array $session, string $back): void
   <div class="head">
     <img class="seal" src="<?= e(href('assets/logo-seal.png')) ?>" alt="">
     <div class="t">
-      <div class="u">มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย วิทยาเขตแพร่</div>
-      <div class="f">บัตรประจำตัวผู้เข้าสอบ</div>
-      <div class="y"><?= e($kind) ?> · ปีการศึกษา <?= e((string)cfg('cycle.year_be', 2570)) ?></div>
+      <div class="u"><?= e(pf_univ()) ?></div>
+      <div class="f"><?= e(t('บัตรประจำตัวผู้เข้าสอบ', 'Examination Admit Card')) ?></div>
+      <div class="y"><?= e($kind) ?> · <?= e(t('ปีการศึกษา ', 'Academic year ')) ?><?= e(pf_year()) ?></div>
     </div>
-    <div class="photo <?= $photo ? 'has' : '' ?>"><?php if ($photo): ?><img src="<?= e($photo) ?>" alt=""><?php else: ?>ติดรูปถ่าย<br>ขนาด 1 นิ้ว<?php endif; ?></div>
+    <div class="photo <?= $photo ? 'has' : '' ?>"><?php if ($photo): ?><img src="<?= e($photo) ?>" alt=""><?php else: ?><?= pf_photo_ph() ?><?php endif; ?></div>
   </div>
 
   <div class="seatbox">
-    <div><div class="k">เลขที่ใบสมัคร</div><div class="n"><?= e($app['app_no']) ?></div></div>
-    <div style="text-align:right"><div class="k">เลขที่นั่ง / ลำดับ</div><div class="n big"><?= $app['exam_seat'] ? (int)$app['exam_seat'] : '-' ?></div></div>
+    <div><div class="k"><?= e(t('เลขที่ใบสมัคร', 'Application No.')) ?></div><div class="n"><?= e($app['app_no']) ?></div></div>
+    <div style="text-align:right"><div class="k"><?= e(t('เลขที่นั่ง / ลำดับ', 'Seat No.')) ?></div><div class="n big"><?= $app['exam_seat'] ? (int)$app['exam_seat'] : '-' ?></div></div>
   </div>
 
-  <div class="row"><div class="w"><span class="lbl">ชื่อ-นามสกุล</span><?= $v($name) ?></div></div>
-  <div class="row"><div class="w"><span class="lbl">สาขาวิชาที่สมัคร</span><?= $v($app['program_name'] ?? '-') ?></div></div>
+  <div class="row"><div class="w"><span class="lbl"><?= e(t('ชื่อ-นามสกุล', 'Full name')) ?></span><?= $v($name) ?></div></div>
+  <?php if ($nameEn !== ''): ?><div class="row"><div class="w"><span class="lbl"><?= e(t('ชื่อ (อังกฤษ)', 'Name (English)')) ?></span><?= $v($nameEn) ?></div></div><?php endif; ?>
+  <div class="row"><div class="w"><span class="lbl"><?= e(t('สาขาวิชาที่สมัคร', 'Programme applied for')) ?></span><?= $v(prog_name($app) ?: '-') ?></div></div>
 
-  <h2>รายละเอียดการสอบ</h2>
-  <div class="row"><div class="w"><span class="lbl">รายการ</span><?= $v($session['title']) ?></div></div>
-  <div class="row"><div class="w"><span class="lbl">วันที่</span><?= $v(thai_date_long($session['exam_date'])) ?></div><div class="w"><span class="lbl">เวลา</span><?= $v(exam_time_range($session)) ?></div></div>
-  <div class="row"><div class="w"><span class="lbl">สถานที่</span><?= $v($room) ?></div></div>
-  <?php if (!empty($session['note'])): ?><div class="row"><div class="w"><span class="lbl">หมายเหตุ</span><?= $v($session['note']) ?></div></div><?php endif; ?>
+  <h2><?= e(t('รายละเอียดการสอบ', 'Examination details')) ?></h2>
+  <div class="row"><div class="w"><span class="lbl"><?= e(t('รายการ', 'Session')) ?></span><?= $v($session['title']) ?></div></div>
+  <div class="row"><div class="w"><span class="lbl"><?= e(t('วันที่', 'Date')) ?></span><?= $v(thai_date_long($session['exam_date'])) ?></div><div class="w"><span class="lbl"><?= e(t('เวลา', 'Time')) ?></span><?= $v(exam_time_range($session)) ?></div></div>
+  <div class="row"><div class="w"><span class="lbl"><?= e(t('สถานที่', 'Venue')) ?></span><?= $v($room) ?></div></div>
+  <?php if (!empty($session['note'])): ?><div class="row"><div class="w"><span class="lbl"><?= e(t('หมายเหตุ', 'Note')) ?></span><?= $v($session['note']) ?></div></div><?php endif; ?>
 
-  <h2>ข้อปฏิบัติสำหรับผู้เข้าสอบ</h2>
+  <h2><?= e(t('ข้อปฏิบัติสำหรับผู้เข้าสอบ', 'Instructions for candidates')) ?></h2>
   <ol class="rules">
-    <li>นำบัตรนี้และบัตรประจำตัวประชาชนฉบับจริงมาแสดงต่อกรรมการคุมสอบทุกครั้ง</li>
-    <li>มาถึงสถานที่สอบก่อนเวลาอย่างน้อย 30 นาที ผู้มาสายเกิน 15 นาทีอาจไม่ได้รับอนุญาตให้เข้าสอบ</li>
-    <li>แต่งกายสุภาพเรียบร้อย พระภิกษุสามเณรครองจีวรให้เรียบร้อย</li>
-    <li>ห้ามนำโทรศัพท์มือถือ อุปกรณ์สื่อสาร หรืออุปกรณ์อิเล็กทรอนิกส์เข้าห้องสอบ เว้นแต่ได้รับอนุญาต</li>
-    <li>ปฏิบัติตามคำสั่งของกรรมการคุมสอบอย่างเคร่งครัด การทุจริตจะถูกตัดสิทธิ์ทันที</li>
+    <li><?= e(t('นำบัตรนี้และบัตรประจำตัวประชาชนฉบับจริงมาแสดงต่อกรรมการคุมสอบทุกครั้ง', 'Bring this card and your original national ID card (or passport) and show them to the invigilator every time.')) ?></li>
+    <li><?= e(t('มาถึงสถานที่สอบก่อนเวลาอย่างน้อย 30 นาที ผู้มาสายเกิน 15 นาทีอาจไม่ได้รับอนุญาตให้เข้าสอบ', 'Arrive at the venue at least 30 minutes early. Candidates more than 15 minutes late may not be allowed to sit the examination.')) ?></li>
+    <li><?= e(t('แต่งกายสุภาพเรียบร้อย พระภิกษุสามเณรครองจีวรให้เรียบร้อย', 'Dress neatly and modestly. Monks and novices must wear their robes properly.')) ?></li>
+    <li><?= e(t('ห้ามนำโทรศัพท์มือถือ อุปกรณ์สื่อสาร หรืออุปกรณ์อิเล็กทรอนิกส์เข้าห้องสอบ เว้นแต่ได้รับอนุญาต', 'Mobile phones, communication devices and electronic devices are not allowed in the examination room unless permitted.')) ?></li>
+    <li><?= e(t('ปฏิบัติตามคำสั่งของกรรมการคุมสอบอย่างเคร่งครัด การทุจริตจะถูกตัดสิทธิ์ทันที', 'Follow the invigilator\'s instructions strictly. Any cheating will result in immediate disqualification.')) ?></li>
   </ol>
 
-  <div class="cut"><?= icon('scissors') ?> - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - ตัดตามเส้นประ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -</div>
+  <div class="cut"><?= icon('scissors') ?> - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - <?= e(t('ตัดตามเส้นประ', 'cut along the dotted line')) ?> - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -</div>
   <div class="staff">
-    <div class="ttl">สำหรับกรรมการคุมสอบ (เก็บไว้เป็นหลักฐาน)</div>
-    <div class="row" style="margin-top:2mm"><div class="w"><span class="lbl">เลขที่ใบสมัคร</span><?= $v($app['app_no']) ?> &nbsp;<span class="lbl">ที่นั่ง</span><?= $v($app['exam_seat'] ?: '-') ?> &nbsp;<span class="lbl">ชื่อ</span><?= $v($name) ?></div></div>
-    <div class="cols"><div>ลายมือชื่อผู้เข้าสอบ ...................................................</div><div>กรรมการคุมสอบ ...................................................</div></div>
+    <div class="ttl"><?= e(t('สำหรับกรรมการคุมสอบ (เก็บไว้เป็นหลักฐาน)', 'For invigilator (kept as record)')) ?></div>
+    <div class="row" style="margin-top:2mm"><div class="w"><span class="lbl"><?= e(t('เลขที่ใบสมัคร', 'Application No.')) ?></span><?= $v($app['app_no']) ?> &nbsp;<span class="lbl"><?= e(t('ที่นั่ง', 'Seat')) ?></span><?= $v($app['exam_seat'] ?: '-') ?> &nbsp;<span class="lbl"><?= e(t('ชื่อ', 'Name')) ?></span><?= $v($name) ?></div></div>
+    <div class="cols"><div><?= e(t('ลายมือชื่อผู้เข้าสอบ', 'Candidate\'s signature')) ?> ...................................................</div><div><?= e(t('กรรมการคุมสอบ', 'Invigilator')) ?> ...................................................</div></div>
   </div>
 
   <?= print_foot($app) ?>
@@ -290,53 +412,55 @@ function render_admit_card(array $app, array $session, string $back): void
       .seatbox .k{font-size:10pt;color:#555}.seatbox .n{font-size:17pt;font-weight:700;color:var(--pk-dk)}.seatbox .n.big{font-size:30pt;line-height:1.1}
       .rules{margin:1mm 0 0 6mm;padding:0;font-size:11pt;line-height:1.55;position:relative}.rules li{margin:.8mm 0}
       .cut{margin:8mm 0 4mm;text-align:center;font-size:9pt;color:#777;white-space:nowrap;overflow:hidden;position:relative}';
-    doc_shell('บัตรประจำตัวผู้เข้าสอบ ' . $app['app_no'], $fileBase, ob_get_clean(), $back, $css);
+    doc_shell(t('บัตรประจำตัวผู้เข้าสอบ ', 'Examination Admit Card ') . $app['app_no'], $fileBase, ob_get_clean(), $back, $css);
 }
 
 /** หลักฐานการรับชำระเงิน (ใบเสร็จอย่างไม่เป็นทางการของระบบ) */
 function render_receipt(array $app, array $pay, string $back): void
 {
-    $name = trim($app['prefix'] . $app['first_name'] . ' ' . $app['last_name']);
+    $name = pf_name($app); $nameEn = pf_name_en($app);
     $v = fn($s) => '<span class="val">' . e($s) . '</span>';
     $fileBase = 'receipt_' . preg_replace('/[^A-Za-z0-9_-]/', '', (string)$pay['receipt_no']);
+    $kind = pay_kind_label((string)$pay['kind']);
     ob_start(); ?>
   <img class="wm" src="<?= e(href('assets/logo-seal.png')) ?>" alt="">
   <div class="head">
     <img class="seal" src="<?= e(href('assets/logo-seal.png')) ?>" alt="">
     <div class="t">
-      <div class="u">มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย วิทยาเขตแพร่</div>
-      <div class="f">หลักฐานการรับชำระเงิน</div>
-      <div class="y">Payment Receipt · <?= e(PAY_KINDS[$pay['kind']]) ?> ปีการศึกษา <?= e((string)cfg('cycle.year_be', 2570)) ?></div>
+      <div class="u"><?= e(pf_univ()) ?></div>
+      <div class="f"><?= e(t('หลักฐานการรับชำระเงิน', 'Payment Receipt')) ?></div>
+      <div class="y"><?= is_en() ? '' : 'Payment Receipt · ' ?><?= e($kind) ?> <?= e(t('ปีการศึกษา ', 'Academic year ')) ?><?= e(pf_year()) ?></div>
     </div>
   </div>
-  <div class="meta"><div class="no">เลขที่: <?= e($pay['receipt_no']) ?></div><div>วันที่ออกหลักฐาน: <b><?= e(thai_date($pay['verified_at'])) ?></b></div></div>
+  <div class="meta"><div class="no"><?= e(t('เลขที่: ', 'Receipt No.: ')) ?><?= e($pay['receipt_no']) ?></div><div><?= e(t('วันที่ออกหลักฐาน: ', 'Date issued: ')) ?><b><?= e(thai_date($pay['verified_at'])) ?></b></div></div>
 
-  <h2>ข้อมูลผู้ชำระเงิน</h2>
-  <div class="row"><div class="w"><span class="lbl">ได้รับเงินจาก</span><?= $v($name) ?></div></div>
-  <div class="row"><div><span class="lbl">เลขที่ใบสมัคร</span><?= $v($app['app_no']) ?></div><div><span class="lbl">สาขาวิชา</span><?= $v($app['program_name'] ?? '-') ?></div></div>
+  <h2><?= e(t('ข้อมูลผู้ชำระเงิน', 'Payer information')) ?></h2>
+  <div class="row"><div class="w"><span class="lbl"><?= e(t('ได้รับเงินจาก', 'Received from')) ?></span><?= $v($name) ?></div></div>
+  <?php if ($nameEn !== ''): ?><div class="row"><div class="w"><span class="lbl"><?= e(t('ชื่อ (อังกฤษ)', 'Name (English)')) ?></span><?= $v($nameEn) ?></div></div><?php endif; ?>
+  <div class="row"><div><span class="lbl"><?= e(t('เลขที่ใบสมัคร', 'Application No.')) ?></span><?= $v($app['app_no']) ?></div><div><span class="lbl"><?= e(t('สาขาวิชา', 'Programme')) ?></span><?= $v(prog_name($app) ?: '-') ?></div></div>
 
-  <h2>รายการรับชำระ</h2>
+  <h2><?= e(t('รายการรับชำระ', 'Payment details')) ?></h2>
   <table class="rt">
-    <tr><th style="width:12mm">ที่</th><th>รายการ</th><th style="width:42mm;text-align:right">จำนวนเงิน (บาท)</th></tr>
-    <tr><td>1</td><td><?= e(PAY_KINDS[$pay['kind']]) ?> — ใบสมัครเลขที่ <?= e($app['app_no']) ?></td><td style="text-align:right"><?= e(money($pay['amount'])) ?></td></tr>
-    <tr class="tot"><td colspan="2" style="text-align:right">รวมทั้งสิ้น</td><td style="text-align:right"><?= e(money($pay['amount'])) ?></td></tr>
+    <tr><th style="width:12mm"><?= e(t('ที่', 'No.')) ?></th><th><?= e(t('รายการ', 'Description')) ?></th><th style="width:42mm;text-align:right"><?= e(t('จำนวนเงิน (บาท)', 'Amount (THB)')) ?></th></tr>
+    <tr><td>1</td><td><?= e($kind) ?> — <?= e(t('ใบสมัครเลขที่ ', 'Application No. ')) ?><?= e($app['app_no']) ?></td><td style="text-align:right"><?= e(money($pay['amount'])) ?></td></tr>
+    <tr class="tot"><td colspan="2" style="text-align:right"><?= e(t('รวมทั้งสิ้น', 'Total')) ?></td><td style="text-align:right"><?= e(money($pay['amount'])) ?></td></tr>
   </table>
-  <div class="row" style="margin-top:3mm"><div class="w"><span class="lbl">จำนวนเงินตัวอักษร</span><?= $v('(' . thai_baht_text($pay['amount']) . ')') ?></div></div>
-  <div class="row"><div><span class="lbl">วิธีชำระ</span><?= $v('โอนเงิน' . ($pay['bank'] !== '' ? ' ธนาคาร' . $pay['bank'] : '')) ?></div><div><span class="lbl">วัน-เวลาที่โอน</span><?= $v(thai_date($pay['paid_at'], true)) ?></div></div>
+  <?php if (!is_en()): ?><div class="row" style="margin-top:3mm"><div class="w"><span class="lbl">จำนวนเงินตัวอักษร</span><?= $v('(' . thai_baht_text($pay['amount']) . ')') ?></div></div><?php endif; ?>
+  <div class="row"<?= is_en() ? ' style="margin-top:3mm"' : '' ?>><div><span class="lbl"><?= e(t('วิธีชำระ', 'Payment method')) ?></span><?= $v(is_en() ? 'Bank transfer' . ($pay['bank'] !== '' ? ' — ' . $pay['bank'] : '') : 'โอนเงิน' . ($pay['bank'] !== '' ? ' ธนาคาร' . $pay['bank'] : '')) ?></div><div><span class="lbl"><?= e(t('วัน-เวลาที่โอน', 'Date / time of transfer')) ?></span><?= $v(thai_date($pay['paid_at'], true)) ?></div></div>
 
   <div class="sign" style="margin-top:16mm"><div class="box">
-    <div class="line"></div><div>(เจ้าหน้าที่ผู้ตรวจสอบ)</div><div>งานรับสมัครนิสิต</div></div></div>
-  <p class="note" style="margin-top:8mm">เอกสารนี้ออกโดยระบบรับสมัครนิสิตออนไลน์ เพื่อเป็นหลักฐานว่ามหาวิทยาลัยได้ตรวจสอบและยืนยันการรับชำระเงินแล้ว ไม่ใช่ใบกำกับภาษี</p>
+    <div class="line"></div><div><?= e(t('(เจ้าหน้าที่ผู้ตรวจสอบ)', '(Verifying officer)')) ?></div><div><?= e(t('งานรับสมัครนิสิต', 'Student Admissions')) ?></div></div></div>
+  <p class="note" style="margin-top:8mm"><?= e(t('เอกสารนี้ออกโดยระบบรับสมัครนิสิตออนไลน์ เพื่อเป็นหลักฐานว่ามหาวิทยาลัยได้ตรวจสอบและยืนยันการรับชำระเงินแล้ว ไม่ใช่ใบกำกับภาษี', 'This document is issued by the online admission system as evidence that the University has verified and confirmed receipt of the payment. It is not a tax invoice.')) ?></p>
   <?= print_foot($app) ?>
     <?php
     $css = '.rt{width:100%;border-collapse:collapse;position:relative}.rt th,.rt td{border:1px solid #444;padding:2mm 3mm}.rt th{background:#F6E9EF}.rt .tot td{font-weight:700;font-size:13pt;background:#FFF8E6}';
-    doc_shell('หลักฐานการรับชำระเงิน ' . $pay['receipt_no'], $fileBase, ob_get_clean(), $back, $css);
+    doc_shell(t('หลักฐานการรับชำระเงิน ', 'Payment Receipt ') . $pay['receipt_no'], $fileBase, ob_get_clean(), $back, $css);
 }
 
 /** แบบรายงานตัวนิสิตใหม่ (ใช้เป็นหลักฐาน) */
 function render_reportin_form(array $app, array $ri, string $back): void
 {
-    $name = trim($app['prefix'] . $app['first_name'] . ' ' . $app['last_name']);
+    $name = pf_name($app); $nameEn = pf_name_en($app);
     $photo = $app['doc_photo'] ? href('file.php?a=' . $app['id'] . '&t=photo') : '';
     $v = fn($s, $d = 14) => trim((string)$s) !== '' ? '<span class="val">' . e($s) . '</span>' : '<span class="val blank">' . str_repeat('&nbsp;', $d) . '</span>';
     $check = fn(bool $on) => '<span class="cb">' . ($on ? '&#10003;' : '') . '</span>';
@@ -346,30 +470,31 @@ function render_reportin_form(array $app, array $ri, string $back): void
   <div class="head">
     <img class="seal" src="<?= e(href('assets/logo-seal.png')) ?>" alt="">
     <div class="t">
-      <div class="u">มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย วิทยาเขตแพร่</div>
-      <div class="f">แบบรายงานตัวนิสิตใหม่</div>
-      <div class="y">ปีการศึกษา <?= e((string)cfg('cycle.year_be', 2570)) ?></div>
+      <div class="u"><?= e(pf_univ()) ?></div>
+      <div class="f"><?= e(t('แบบรายงานตัวนิสิตใหม่', 'New Student Report-in Form')) ?></div>
+      <div class="y"><?= e(t('ปีการศึกษา ', 'Academic year ')) ?><?= e(pf_year()) ?></div>
     </div>
-    <div class="photo <?= $photo ? 'has' : '' ?>"><?php if ($photo): ?><img src="<?= e($photo) ?>" alt=""><?php else: ?>ติดรูปถ่าย<br>ขนาด 1 นิ้ว<?php endif; ?></div>
+    <div class="photo <?= $photo ? 'has' : '' ?>"><?php if ($photo): ?><img src="<?= e($photo) ?>" alt=""><?php else: ?><?= pf_photo_ph() ?><?php endif; ?></div>
   </div>
-  <div class="meta"><div class="no">เลขที่ใบสมัคร: <?= e($app['app_no']) ?></div><div>รหัสนิสิต: <b><?= e($ri['student_no'] ?: '-') ?></b></div></div>
+  <div class="meta"><div class="no"><?= e(t('เลขที่ใบสมัคร: ', 'Application No.: ')) ?><?= e($app['app_no']) ?></div><div><?= e(t('รหัสนิสิต: ', 'Student ID: ')) ?><b><?= e($ri['student_no'] ?: '-') ?></b></div></div>
 
-  <h2>๑. ข้อมูลนิสิต</h2>
-  <div class="row"><div class="w"><span class="lbl">ชื่อ-นามสกุล</span><?= $v($name, 30) ?></div></div>
-  <div class="row"><div><span class="lbl">สาขาวิชา</span><?= $v($app['program_name'] ?? '', 16) ?></div><div><span class="lbl">คณะ</span><?= $v($app['faculty'] ?? '', 12) ?></div></div>
-  <div class="row"><div><span class="lbl">โทรศัพท์</span><?= $v($app['phone'], 10) ?></div><div><span class="lbl">อีเมล</span><?= $v($app['email'] ?? '', 10) ?></div></div>
-  <h2>๒. ผู้ติดต่อกรณีฉุกเฉิน</h2>
-  <div class="row"><div><span class="lbl">ชื่อ-นามสกุล</span><?= $v($ri['emergency_name'], 16) ?></div><div style="flex:.6"><span class="lbl">ความสัมพันธ์</span><?= $v($ri['emergency_relation'], 8) ?></div></div>
-  <div class="row"><div><span class="lbl">โทรศัพท์</span><?= $v($ri['emergency_phone'], 12) ?></div><div><span class="lbl">โรคประจำตัว/แพ้ยา</span><?= $v($ri['health_note'] ?: 'ไม่มี', 6) ?></div></div>
-  <h2>๓. เอกสารรายงานตัว</h2>
-  <div class="docs"><span><?= $check((bool)$ri['doc_house_reg']) ?>สำเนาทะเบียนบ้าน</span><span><?= $check((bool)$ri['doc_grad_proof']) ?>หลักฐานการสำเร็จการศึกษา</span>
-    <span><?= $check(is_paid((int)$app['id'], 'enrollment') && fee_enabled('enrollment')) ?>ชำระค่าธรรมเนียมแรกเข้า<?= fee_enabled('enrollment') ? '' : ' (ไม่มี)' ?></span></div>
-  <p class="note">ข้าพเจ้าขอรับรองว่าข้อมูลและเอกสารที่ส่งเป็นความจริง และยืนยันสิทธิ์เข้าศึกษาในสาขาดังกล่าว ส่งข้อมูลทางระบบออนไลน์เมื่อ <?= e(thai_date($ri['submitted_at'], true)) ?></p>
-  <div class="sign"><div class="box"><div class="line"></div><div>(<?= e($name) ?>)</div><div>นิสิต</div><div>วันที่ ........../........../..............</div></div></div>
-  <div class="staff"><div class="ttl">สำหรับเจ้าหน้าที่</div>
-    <div style="margin-top:1mm"><?= $check($ri['status'] === 'verified') ?>ตรวจเอกสารครบถ้วน &nbsp;&nbsp; <?= $check(false) ?>เอกสารไม่ครบ (ระบุ) ......................................................</div>
-    <div class="cols"><div>ลงชื่อ .......................................... เจ้าหน้าที่ทะเบียน</div><div>วันที่ ........../........../..............</div></div></div>
+  <h2><?= e(t('๑. ข้อมูลนิสิต', '1. Student information')) ?></h2>
+  <div class="row"><div class="w"><span class="lbl"><?= e(t('ชื่อ-นามสกุล', 'Full name')) ?></span><?= $v($name, 30) ?></div></div>
+  <?php if ($nameEn !== ''): ?><div class="row"><div class="w"><span class="lbl"><?= e(t('ชื่อ (อังกฤษ)', 'Name (English)')) ?></span><?= $v($nameEn, 30) ?></div></div><?php endif; ?>
+  <div class="row"><div><span class="lbl"><?= e(t('สาขาวิชา', 'Programme')) ?></span><?= $v(prog_name($app), 16) ?></div><div><span class="lbl"><?= e(t('คณะ', 'Faculty')) ?></span><?= $v(prog_faculty($app), 12) ?></div></div>
+  <div class="row"><div><span class="lbl"><?= e(t('โทรศัพท์', 'Phone')) ?></span><?= $v($app['phone'], 10) ?></div><div><span class="lbl"><?= e(t('อีเมล', 'E-mail')) ?></span><?= $v($app['email'] ?? '', 10) ?></div></div>
+  <h2><?= e(t('๒. ผู้ติดต่อกรณีฉุกเฉิน', '2. Emergency contact')) ?></h2>
+  <div class="row"><div><span class="lbl"><?= e(t('ชื่อ-นามสกุล', 'Full name')) ?></span><?= $v($ri['emergency_name'], 16) ?></div><div style="flex:.6"><span class="lbl"><?= e(t('ความสัมพันธ์', 'Relationship')) ?></span><?= $v($ri['emergency_relation'], 8) ?></div></div>
+  <div class="row"><div><span class="lbl"><?= e(t('โทรศัพท์', 'Phone')) ?></span><?= $v($ri['emergency_phone'], 12) ?></div><div><span class="lbl"><?= e(t('โรคประจำตัว/แพ้ยา', 'Medical conditions / drug allergies')) ?></span><?= $v($ri['health_note'] ?: t('ไม่มี', 'None'), 6) ?></div></div>
+  <h2><?= e(t('๓. เอกสารรายงานตัว', '3. Report-in documents')) ?></h2>
+  <div class="docs"><span><?= $check((bool)$ri['doc_house_reg']) ?><?= e(t('สำเนาทะเบียนบ้าน', 'Copy of house registration / proof of address')) ?></span><span><?= $check((bool)$ri['doc_grad_proof']) ?><?= e(t('หลักฐานการสำเร็จการศึกษา', 'Proof of graduation')) ?></span>
+    <span><?= $check(is_paid((int)$app['id'], 'enrollment') && fee_enabled('enrollment')) ?><?= e(t('ชำระค่าธรรมเนียมแรกเข้า', 'Enrolment fee paid')) ?><?= fee_enabled('enrollment') ? '' : e(t(' (ไม่มี)', ' (none)')) ?></span></div>
+  <p class="note"><?= e(t('ข้าพเจ้าขอรับรองว่าข้อมูลและเอกสารที่ส่งเป็นความจริง และยืนยันสิทธิ์เข้าศึกษาในสาขาดังกล่าว ส่งข้อมูลทางระบบออนไลน์เมื่อ ', 'I certify that the information and documents submitted are true, and I confirm my place in the above programme. Submitted online on ')) ?><?= e(thai_date($ri['submitted_at'], true)) ?></p>
+  <div class="sign"><div class="box"><div class="line"></div><div>(<?= e($name) ?>)</div><div><?= e(t('นิสิต', 'Student')) ?></div><div><?= e(t('วันที่ ........../........../..............', 'Date ........../........../..............')) ?></div></div></div>
+  <div class="staff"><div class="ttl"><?= e(t('สำหรับเจ้าหน้าที่', 'For staff use only')) ?></div>
+    <div style="margin-top:1mm"><?= $check($ri['status'] === 'verified') ?><?= e(t('ตรวจเอกสารครบถ้วน', 'Documents verified complete')) ?> &nbsp;&nbsp; <?= $check(false) ?><?= e(t('เอกสารไม่ครบ (ระบุ)', 'Documents incomplete (specify)')) ?> ......................................................</div>
+    <div class="cols"><div><?= e(t('ลงชื่อ .......................................... เจ้าหน้าที่ทะเบียน', 'Signed .......................................... Registrar officer')) ?></div><div><?= e(t('วันที่ ........../........../..............', 'Date ........../........../..............')) ?></div></div></div>
   <?= print_foot($app) ?>
     <?php
-    doc_shell('แบบรายงานตัว ' . $app['app_no'], $fileBase, ob_get_clean(), $back);
+    doc_shell(t('แบบรายงานตัว ', 'Report-in Form ') . $app['app_no'], $fileBase, ob_get_clean(), $back);
 }

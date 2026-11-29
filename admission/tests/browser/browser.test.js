@@ -69,11 +69,11 @@ const A4_PX = 1122.5;
 
   // ---- B. ฟอร์มสมัคร (ผู้สมัครร่าง) ----
   const d = await newCtx(); await login(d, cfg.draft.email, cfg.draft.pass); await d.goto(cfg.base + '/apply.php', { waitUntil: 'networkidle' }); await killSwal(d);
-  rec('ฟอร์มสมัคร: การ์ดเอกสาร 8 ใบ', (await d.locator('[data-doc]').count()) === 8);
-  const tagMonk = () => d.evaluate(() => document.querySelector('.doc-tag[data-tag="monk"]').textContent.trim());
+  rec('ฟอร์มสมัคร: การ์ดเอกสาร 8 ใบ', (await d.locator('[data-for="thai"] [data-doc]').count()) === 8);
+  const tagMonk = () => d.evaluate(() => document.querySelector('.doc-tag[data-tag="thai-monk"]').textContent.trim());
   rec('เอกสารบรรพชิตเริ่มต้น “ไม่บังคับ”', (await tagMonk()) === 'ไม่บังคับ');
   await d.selectOption('#prefix', 'พระ'); rec('เลือกพระ → “จำเป็น”', (await tagMonk()) === 'จำเป็น'); await d.selectOption('#prefix', 'นางสาว'); rec('เปลี่ยนกลับ → “ไม่บังคับ”', (await tagMonk()) === 'ไม่บังคับ');
-  await d.check('#name_changed'); rec('ติ๊กเปลี่ยนชื่อ → เอกสารเปลี่ยนชื่อ “จำเป็น”', await d.evaluate(() => document.querySelector('.doc-tag[data-tag="namechange"]').textContent.trim() === 'จำเป็น'));
+  await d.check('#name_changed'); rec('ติ๊กเปลี่ยนชื่อ → เอกสารเปลี่ยนชื่อ “จำเป็น”', await d.evaluate(() => document.querySelector('.doc-tag[data-tag="thai-namechange"]').textContent.trim() === 'จำเป็น'));
   await d.click('button[value="submit"]'); const t1 = await swalTitle(d); rec('กด “ส่งใบสมัคร” → กล่องยืนยัน SweetAlert', t1 && t1.includes('ยืนยันการส่งใบสมัคร'), t1);
   await d.click('.swal2-cancel'); await d.waitForTimeout(400); rec('กดยกเลิก → ยังอยู่หน้าเดิมและไม่ส่งฟอร์ม', d.url().includes('/apply.php') && (await d.locator('.swal2-popup').count()) === 0);
   await d.click('button[value="submit"]'); await swalTitle(d); await Promise.all([d.waitForNavigation(), d.click('.swal2-confirm')]); const t2 = await swalTitle(d);
@@ -111,6 +111,7 @@ const A4_PX = 1122.5;
   rec('ไม่มีกล่องบรรพชิตตอนเลือกนางสาว', await e.evaluate(() => document.getElementById('monkBox').hidden));
   await e.selectOption('#prefix', 'พระ'); rec('เลือกพระ → แสดงช่องฉายา/วัด/พรรษา', await e.evaluate(() => !document.getElementById('monkBox').hidden)); await e.selectOption('#prefix', 'นางสาว'); rec('เปลี่ยนกลับ → ซ่อนกล่องบรรพชิต', await e.evaluate(() => document.getElementById('monkBox').hidden));
   await e.fill('#first_name', 'สมหญิง'); await e.fill('#last_name', 'ทดสอบ'); await e.fill('#name_en_first', 'Somying'); await e.fill('#name_en_last', 'Tadsorb'); await e.check('input[name="gender"][value="หญิง"]'); await e.fill('#birth_date', '2005-01-02');
+  await e.fill('#contact_name', 'นางสมบัติ ทดสอบ'); await e.fill('#contact_relation', 'มารดา'); await e.fill('#contact_phone-num', '0898765432'); rec('ผู้ติดต่อ: เบอร์จัดรูปแบบ 089-876-5432', (await e.inputValue('input[name="contact_phone"]')) === '089-876-5432');
   await e.fill('#father_name', 'นายสมชาย ทดสอบ'); await e.fill('#mother_name', 'นางสมบัติ ทดสอบ'); await e.fill('#school', 'โรงเรียนทดสอบ'); await e.fill('#gpa', '3.25'); await e.selectOption('#program_id', { index: 1 });
   const fs = require('fs'); const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
   for (const k of ['idcard', 'photo']) { fs.writeFileSync(`${cfg.qrDir}/${k}.png`, png); await e.setInputFiles(`input[name="${k}"]`, `${cfg.qrDir}/${k}.png`); }
@@ -120,6 +121,44 @@ const A4_PX = 1122.5;
   await e.click('button[value="submit"]'); await swalTitle(e); await Promise.all([e.waitForNavigation({ timeout: 30000 }), e.click('.swal2-confirm')]);
   const okTitle = await swalTitle(e); rec('ส่งใบสมัครจริงผ่านเบราว์เซอร์สำเร็จ (ไปหน้าสถานะ + แจ้งเลขที่ใบสมัคร)', e.url().includes('dashboard.php') && okTitle && /สำเร็จ|เรียบร้อย/.test(okTitle), `${e.url()} ${okTitle}`); await killSwal(e);
   rec('แดชบอร์ดแสดงเบอร์โทรที่จัดรูปแบบแล้ว', (await e.textContent('body')).includes('081-234-5678'));
+
+  // ---- B3. สองภาษา + ผู้สมัครต่างชาติ (เบราว์เซอร์จริง) ----
+  const g = await newCtx(); await login(g, cfg.fe2e.email, cfg.fe2e.pass); await g.goto(cfg.base + '/apply.php?lang=en', { waitUntil: 'networkidle' }); await killSwal(g);
+  rec('English: หน้าใบสมัครเป็นอังกฤษ (html lang + หัวเรื่อง)', await g.evaluate(() => document.documentElement.lang === 'en' && document.body.innerText.includes('Application for admission')));
+  rec('English: สวิตช์ภาษา TH | EN แสดง และ English ถูกทำเครื่องหมาย', await g.evaluate(() => { const a = document.querySelector('a[hreflang="en"], a[lang="en"]'); return !!a && a.getAttribute('aria-current') === 'true'; }));
+  rec('ต่างชาติ: ก่อนเลือกประเภท เห็นฟอร์มของคนไทย (เลขบัตร 13 ช่อง) และซ่อนส่วนต่างชาติ', await g.evaluate(() => document.querySelectorAll('[data-nid-box]').length === 13 && document.getElementById('passport_no').closest('[data-for]').hidden));
+  await g.check('input[name="applicant_type"][value="foreign"]');
+  rec('ต่างชาติ: ช่องของคนไทยถูกซ่อนจริงบนหน้าจอ (ไม่เห็น GPA/สถานศึกษาแบบไทย/ชื่อไทย)', await g.evaluate(() => ['gpa', 'school', 'first_name', 'national_id-l', 'reg_line'].every(id => { const el = document.getElementById(id); return !el || el.offsetParent === null; }) && document.getElementById('school_f').offsetParent !== null));
+  rec('ต่างชาติ: เลือก International → ส่วนของคนไทยซ่อน/ถูกปิดช่อง ส่วนต่างชาติแสดง', await g.evaluate(() => { const th = document.querySelector('#first_name').closest('[data-for]'), fr = document.getElementById('passport_no').closest('[data-for]'); return th.hidden && fr.hidden === false && document.getElementById('first_name').disabled && !document.getElementById('passport_no').disabled; }));
+  rec('ต่างชาติ: ชุดเอกสาร 9 รายการของต่างชาติแสดง (หนังสือเดินทาง ฯลฯ)', await g.evaluate(() => [...document.querySelectorAll('[data-for="foreign"] [data-doc]')].length === 9 && [...document.querySelectorAll('[data-for="thai"] [data-doc]')].every(e => e.closest('[data-for]').hidden)));
+  rec('ต่างชาติ: ช่องวีซ่า/ที่พักในไทยซ่อนจนกว่าจะตอบ “Yes”', await g.evaluate(() => document.getElementById('visaBox').hidden && document.getElementById('thaiAddrBox').hidden));
+  await g.check('input[name="in_thailand"][value="1"]'); rec('ต่างชาติ: ตอบ Yes → แสดงวีซ่าและที่พักในไทย + เอกสารวีซ่าเปลี่ยนเป็น Required', await g.evaluate(() => !document.getElementById('visaBox').hidden && !document.getElementById('thaiAddrBox').hidden && document.querySelector('.doc-tag[data-tag="foreign-visa"]').textContent.trim() === 'Required'));
+  await g.check('input[name="in_thailand"][value="0"]'); rec('ต่างชาติ: ตอบ No → ซ่อนอีกครั้ง', await g.evaluate(() => document.getElementById('visaBox').hidden));
+  await g.selectOption('#prefix_f', 'Venerable'); rec('ต่างชาติ: เลือก Venerable → แสดงกล่อง Monastic information + เอกสาร ordination เป็น Required', await g.evaluate(() => !document.getElementById('monkBox').hidden && document.querySelector('.doc-tag[data-tag="foreign-monk"]').textContent.trim() === 'Required')); await g.selectOption('#prefix_f', 'Mr.');
+  await g.fill('#f_given', 'JOHN'); await g.fill('#f_family', 'SMITH'); await g.check('input[name="gender"][value="ชาย"]'); await g.fill('#birth_date', '2000-03-04');
+  await g.fill('#religion', 'Buddhism'); await g.selectOption('#nationality_f', 'Myanmar'); await g.selectOption('#birth_country', 'Myanmar'); await g.fill('#passport_no', 'mm 123456'); await g.fill('#passport_expiry', '2031-01-01'); await g.check('input[name="in_thailand"][value="0"]');
+  await g.fill('#phone-num', '+95 91 234 5678'); rec('ต่างชาติ: พิมพ์ +95 → สลับเป็นเมียนมา จัดรูปแบบ +95 91 234 5678', (await g.inputValue('input[name="phone"]')) === '+95 91 234 5678', await g.inputValue('input[name="phone"]'));
+  rec('ต่างชาติ: ธงชาติประเทศที่เลือกเปลี่ยนตาม (รายการเมียนมา = selected)', await g.evaluate(() => document.querySelector('[data-phone-list="phone"] li[aria-selected="true"] span.tabular-nums').textContent === '+95'));
+  await g.fill('#home_line', '12 Main Street'); await g.fill('#home_city', 'Yangon'); await g.selectOption('#home_country', 'Myanmar'); await g.fill('#father_name', 'U Aung'); await g.fill('#mother_name', 'Daw Mya');
+  await g.fill('#contact_name', 'U Aung'); await g.fill('#contact_relation', 'Father'); await g.fill('#contact_phone-num', '+95 91 234 5679'); await g.fill('#contact_email', 'father@example.com');
+  await g.selectOption('#prev_edu_level', 'Bachelor'); await g.fill('#school_f', 'University of Yangon'); await g.selectOption('#prev_country', 'Myanmar'); await g.fill('#grad_year', '2024'); await g.fill('#grade_text', '3.2 / 4.0');
+  await g.selectOption('#english_test', 'IELTS'); await g.fill('#english_score', '6.0'); await g.selectOption('#thai_level', 'Basic'); await g.selectOption('#funding', 'Family'); await g.selectOption('#program_id', '6');
+  rec('ต่างชาติ: กล่องค่าใช้จ่ายแสดงเป็นภาษาอังกฤษ (Master)', await g.evaluate(() => { const b = document.getElementById('feeBox'); return !b.hidden && b.innerText.includes('Estimated costs') && b.innerText.includes('per semester') && b.innerText.includes('40,000'); }));
+  for (const k of ['passport', 'photo']) await g.setInputFiles(`#foreign-${k}`, `${cfg.qrDir}/${k === 'passport' ? 'idcard' : 'photo'}.png`); for (const k of ['qualification', 'transcript', 'financial']) await g.setInputFiles(`#foreign-${k}`, `${cfg.qrDir}/doc.pdf`);
+  for (const c of ['chk1', 'chk2', 'chk3', 'chk4', 'consent']) await g.check(`input[name="${c}"]`);
+  rec('ต่างชาติ: รายการตรวจสอบข้อ 1 เปลี่ยนเป็นหนังสือเดินทาง', await g.evaluate(() => document.body.innerText.includes('My name and passport number')));
+  if (cfg.shotDir) await g.screenshot({ path: `${cfg.shotDir}/apply_foreign.png`, fullPage: true });
+  await g.click('button[value="submit"]'); const ct = await swalTitle(g); rec('English: กล่องยืนยันส่งใบสมัครเป็นอังกฤษ', ct && ct.includes('Submit your application'), ct); await Promise.all([g.waitForNavigation({ timeout: 30000 }), g.click('.swal2-confirm')]);
+  const gt = await swalTitle(g); rec('ต่างชาติ: ส่งใบสมัครผ่านเบราว์เซอร์สำเร็จ (ข้อความแจ้งเป็นอังกฤษ)', g.url().includes('dashboard.php') && gt === 'Success' || /Success|submitted/i.test(String(gt)), `${g.url()} ${gt} ${await g.evaluate(() => [...document.querySelectorAll('p.text-\\[\\#B3261E\\]')].map(p => p.previousElementSibling && p.previousElementSibling.id + ': ' + p.textContent).join(' | ').slice(0, 250))}`); await killSwal(g);
+  const gb = await g.textContent('body'); rec('English: แดชบอร์ดเป็นอังกฤษ แสดงเลขใบสมัคร + passport ที่ปกปิด + ผู้ติดต่อ', /MCUPR/.test(gb) && /\*{3,}456/.test(gb) && !gb.includes('MM123456') && gb.includes('U Aung (Father)'));
+  rec('English: ไม่มีตัวอักษรไทยในหน้าแดชบอร์ด (นอกสวิตช์ภาษา/ข้อมูลผู้ใช้)', await g.evaluate(() => { const t = document.body.innerText.replace(/ไทย/g, ''); const m = t.match(/[\u0E00-\u0E7F]+/); return !m || /^(งานรับสมัครนิสิต|มหาวิทยาลัยทดสอบ)/.test(m[0]); }));
+  if (cfg.shotDir) await g.screenshot({ path: `${cfg.shotDir}/dashboard_en.png`, fullPage: true });
+  await g.goto(cfg.base + '/print.php', { waitUntil: 'networkidle' }); await g.evaluate(() => document.fonts.ready);
+  const fm2 = await g.evaluate(() => { const s = document.getElementById('sheet'), r = s.getBoundingClientRect(), foot = s.querySelector('.foot').getBoundingClientRect(); let last = 0; [...s.children].forEach(c => { if (!c.classList.contains('foot') && !c.classList.contains('wm')) last = Math.max(last, c.getBoundingClientRect().bottom - r.top); }); return { h: r.height, last, foot: foot.top - r.top, text: s.innerText }; });
+  rec('ต่างชาติ: ใบสมัครพิมพ์ (อังกฤษ) พอดี A4 หน้าเดียว ไม่ทับส่วนท้าย', Math.abs(fm2.h - 1122.5) < 3 && fm2.last <= fm2.foot - 4, `last=${Math.round(fm2.last)} foot=${Math.round(fm2.foot)}`);
+  rec('ต่างชาติ: ใบสมัครพิมพ์มีหนังสือเดินทาง สัญชาติ ผู้ติดต่อ เอกสาร', ['International Applicant', 'MM123456', 'Myanmar', 'U Aung', 'Passport'].every(x => fm2.text.includes(x)), '');
+  if (cfg.shotDir) await g.screenshot({ path: `${cfg.shotDir}/print_foreign.png`, fullPage: true });
+  const pdfn = await g.pdf({ preferCSSPageSize: true, printBackground: true }); rec('ต่างชาติ: สั่งพิมพ์ใบสมัครเป็น PDF 1 หน้า', ((pdfn.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length) === 1);
 
   // ---- C. ผู้สมัครครบทุกขั้นตอน: แดชบอร์ด + เอกสารพิมพ์ ----
   const f = await newCtx(); await login(f, cfg.full.email, cfg.full.pass); await f.goto(cfg.base + '/dashboard.php', { waitUntil: 'networkidle' }); await killSwal(f);

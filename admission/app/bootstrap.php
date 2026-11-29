@@ -37,12 +37,15 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 
 require __DIR__ . '/db.php';
+require __DIR__ . '/i18n.php';
 require __DIR__ . '/helpers.php';
 require __DIR__ . '/form_widgets.php';
 require __DIR__ . '/fees.php';
+require __DIR__ . '/options.php';
 require __DIR__ . '/auth.php';
 require __DIR__ . '/mailer.php';
 require __DIR__ . '/mail_templates.php';
 require __DIR__ . '/migrate.php';
 require __DIR__ . '/notify.php';
 require __DIR__ . '/backup.php';
+lang_init();   // ?lang=th|en

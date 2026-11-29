@@ -264,14 +264,14 @@ function detect_base(): string
 }
 if ($step === 3) {
     $s = $S['site'] + [
-        'base_url' => detect_base(), 'office' => 'กลุ่มงานทะเบียนและวัดผล มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย วิทยาเขตแพร่', 'address' => '111 หมู่ที่ 5 บ้านหนองห้า ถนนยันตรกิจโกศล ตำบลแม่คำมี อำเภอเมืองแพร่ จังหวัดแพร่ 54000', 'phone' => '054-646585', 'email' => 'sarabanphrae@mcu.ac.th',
+        'base_url' => detect_base(), 'office' => 'กลุ่มงานทะเบียนและวัดผล มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย วิทยาเขตแพร่', 'address' => '111 หมู่ที่ 5 บ้านหนองห้า ถนนยันตรกิจโกศล ตำบลแม่คำมี อำเภอเมืองแพร่ จังหวัดแพร่ 54000', 'office_en' => 'Registrar and Assessment Group, Mahachulalongkornrajavidyalaya University, Phrae Campus', 'address_en' => '111 Moo 5, Ban Nong Ha, Yantrakitkosol Road, Mae Kham Mi, Mueang Phrae, Phrae 54000, Thailand', 'phone' => '054-646585', 'email' => 'sarabanphrae@mcu.ac.th',
         'open' => '2026-12-01', 'close' => '2027-03-31',
         'driver' => 'smtp', 'host' => '', 'port' => '587', 'enc' => 'tls', 'user' => '', 'pass' => '', 'from_email' => '', 'from_name' => 'งานรับสมัครนิสิต มจร.วิทยาเขตแพร่',
         'bk_pass' => '', 'bk_email' => '', 'bk_dir' => '', 'app_fee' => '0', 'enroll_fee' => '0', 'bank_name' => '', 'account_name' => 'มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย วิทยาเขตแพร่', 'account_no' => '', 'promptpay' => '', 'pay_note' => '',
     ];
     $collect = function () use ($s): array {
         $g = fn($k, $d = '') => trim((string)($_POST[$k] ?? $d));
-        $in = ['base_url' => rtrim($g('base_url'), '/'), 'office' => $g('office'), 'address' => $g('address'), 'phone' => $g('phone'), 'email' => $g('email'), 'open' => $g('open'), 'close' => $g('close'),
+        $in = ['base_url' => rtrim($g('base_url'), '/'), 'office' => $g('office'), 'address' => $g('address'), 'office_en' => $g('office_en'), 'address_en' => $g('address_en'), 'phone' => $g('phone'), 'email' => $g('email'), 'open' => $g('open'), 'close' => $g('close'),
                'driver' => $g('driver', 'smtp'), 'host' => $g('host'), 'port' => $g('port', '587'), 'enc' => $g('enc', 'tls'), 'user' => $g('user'),
                'pass' => $g('pass') !== '' ? (string)$_POST['pass'] : $s['pass'], 'from_email' => $g('from_email'), 'from_name' => $g('from_name'),
                'bk_pass' => $g('bk_pass') !== '' ? (string)$_POST['bk_pass'] : $s['bk_pass'], 'bk_email' => $g('bk_email'), 'bk_dir' => $g('bk_dir'), 'app_fee' => $g('app_fee', '0'), 'enroll_fee' => $g('enroll_fee', '0'), 'bank_name' => $g('bank_name'), 'account_name' => $g('account_name'), 'account_no' => $g('account_no'), 'promptpay' => $g('promptpay'), 'pay_note' => $g('pay_note')];
@@ -286,7 +286,7 @@ if ($step === 3) {
             $to = trim((string)($_POST['test_to'] ?? ''));
             if (!filter_var($to, FILTER_VALIDATE_EMAIL)) { notice('error', 'กรอกอีเมลปลายทางสำหรับทดสอบให้ถูกต้อง'); go(3); }
             $GLOBALS['CFG'] = ['timezone' => 'Asia/Bangkok', 'base_url' => $in['base_url'], 'db' => $S['db'] + ['charset' => 'utf8mb4'],
-                'contact' => ['office' => $in['office'], 'office_en' => 'Registrar and Assessment Group', 'address' => $in['address'], 'phone' => $in['phone'], 'email' => $in['email']],
+                'contact' => ['office' => $in['office'], 'office_en' => $in['office_en'], 'address_en' => $in['address_en'], 'address' => $in['address'], 'phone' => $in['phone'], 'email' => $in['email']],
                 'mail' => ['driver' => $in['driver'], 'host' => $in['host'], 'port' => (int)$in['port'], 'encryption' => $in['enc'], 'username' => $in['user'], 'password' => $in['pass'],
                            'from_email' => $in['from_email'], 'from_name' => $in['from_name'], 'reply_to' => $in['from_email']]];
             $html = mail_layout('อีเมลทดสอบจากตัวช่วยติดตั้ง', 'ทดสอบการส่งอีเมล', mail_p('เรียน ผู้ดูแลระบบ') . mail_p('หากท่านได้รับอีเมลฉบับนี้ แสดงว่าการตั้งค่าอีเมลของระบบรับสมัครนิสิตถูกต้อง และอีเมลแจ้งผู้สมัครจะมีหน้าตาเช่นนี้'),
@@ -318,6 +318,7 @@ if ($step === 3) {
       <section class="grid sm:grid-cols-2 gap-4"><h3 class="sm:col-span-2 font-bold">เว็บไซต์และการติดต่อ</h3>'
         . '<div class="sm:col-span-2">' . field('ที่อยู่เว็บของระบบ (URL)', 'base_url', $s['base_url'], 'url', 'ใช้ในลิงก์ที่ส่งทางอีเมล — ตรวจให้ตรง เช่น https://phrae.mcu.ac.th/admission') . '</div>'
         . '<div class="sm:col-span-2">' . field('ชื่อหน่วยงาน (ท้ายอีเมล/ใบสมัคร)', 'office', $s['office']) . '</div><div class="sm:col-span-2">' . field('ที่อยู่หน่วยงาน (ท้ายอีเมล/ส่วนท้ายเว็บ)', 'address', $s['address'] ?? '', 'text', '', false) . '</div>'
+        . '<div class="sm:col-span-2">' . field('Office name (English) — shown on the English site and e-mails', 'office_en', $s['office_en'] ?? '', 'text', '', false) . '</div><div class="sm:col-span-2">' . field('Address (English)', 'address_en', $s['address_en'] ?? '', 'text', '', false) . '</div>'
         . field('โทรศัพท์ติดต่อ', 'phone', $s['phone'], 'text', '', false) . field('อีเมลติดต่อ', 'email', $s['email'], 'email', '', false)
         . field('เปิดรับสมัคร', 'open', $s['open'], 'date') . field('ปิดรับสมัคร', 'close', $s['close'], 'date') . '</section>
       <section class="grid sm:grid-cols-2 gap-4"><h3 class="sm:col-span-2 font-bold">การชำระเงิน <span class="font-normal text-sm text-muted">(ใส่ 0 = ไม่เก็บ — แก้ภายหลังได้ใน config/config.php)</span></h3>'
@@ -414,7 +415,7 @@ if ($step === 5 && is_post()) {
                           'account_no' => $s['account_no'], 'promptpay_id' => $s['promptpay'], 'note' => $s['pay_note']],
             'mail' => ['driver' => $s['driver'], 'host' => $s['host'], 'port' => (int)$s['port'], 'encryption' => $s['enc'], 'username' => $s['user'], 'password' => $s['pass'],
                        'from_email' => $s['from_email'], 'from_name' => $s['from_name'], 'reply_to' => $s['from_email']],
-            'contact' => ['phone' => $s['phone'], 'email' => $s['email'], 'office' => $s['office'], 'office_en' => 'Registrar and Assessment Group', 'address' => $s['address'] ?? ''],
+            'contact' => ['phone' => $s['phone'], 'email' => $s['email'], 'office' => $s['office'], 'office_en' => $s['office_en'] ?? '', 'address_en' => $s['address_en'] ?? '', 'address' => $s['address'] ?? ''],
         ];
         $php = "<?php\n// สร้างโดยตัวช่วยติดตั้งเมื่อ " . date('Y-m-d H:i') . "\n// *** สำรองค่า app_key ไว้ที่ปลอดภัย: หากทำหายจะถอดรหัสเลขบัตรประชาชนเดิมไม่ได้ ***\nreturn " . var_export($cfgArr, true) . ";\n";
         $written = @file_put_contents($CONFIG_FILE, $php, LOCK_EX) !== false;

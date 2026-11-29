@@ -30,6 +30,48 @@ const PERSONAL_COLS = [
     'father_name' => "VARCHAR(190) NOT NULL DEFAULT ''",
     'mother_name' => "VARCHAR(190) NOT NULL DEFAULT ''",
     'parent_phone' => "VARCHAR(30) NOT NULL DEFAULT ''",
+    'contact_name' => "VARCHAR(190) NOT NULL DEFAULT ''",
+    'contact_relation' => "VARCHAR(60) NOT NULL DEFAULT ''",
+    'contact_phone' => "VARCHAR(30) NOT NULL DEFAULT ''",
+    'contact_email' => "VARCHAR(190) NOT NULL DEFAULT ''",
+    'applicant_type' => "VARCHAR(10) NOT NULL DEFAULT 'thai'",
+    'birth_country' => "VARCHAR(80) NOT NULL DEFAULT ''",
+    'birth_place' => "VARCHAR(100) NOT NULL DEFAULT ''",
+    'passport_no' => "VARCHAR(190) NOT NULL DEFAULT ''",
+    'passport_hash' => "CHAR(64) NULL",
+    'passport_expiry' => "DATE NULL",
+    'in_thailand' => "TINYINT(1) NOT NULL DEFAULT 0",
+    'visa_type' => "VARCHAR(60) NOT NULL DEFAULT ''",
+    'visa_no' => "VARCHAR(30) NOT NULL DEFAULT ''",
+    'visa_expiry' => "DATE NULL",
+    'home_line' => "VARCHAR(200) NOT NULL DEFAULT ''",
+    'home_city' => "VARCHAR(100) NOT NULL DEFAULT ''",
+    'home_postal' => "VARCHAR(20) NOT NULL DEFAULT ''",
+    'home_country' => "VARCHAR(80) NOT NULL DEFAULT ''",
+    'prev_edu_level' => "VARCHAR(60) NOT NULL DEFAULT ''",
+    'prev_country' => "VARCHAR(80) NOT NULL DEFAULT ''",
+    'grad_year' => "VARCHAR(4) NOT NULL DEFAULT ''",
+    'grade_text' => "VARCHAR(40) NOT NULL DEFAULT ''",
+    'english_test' => "VARCHAR(30) NOT NULL DEFAULT ''",
+    'english_score' => "VARCHAR(30) NOT NULL DEFAULT ''",
+    'thai_level' => "VARCHAR(30) NOT NULL DEFAULT ''",
+    'funding' => "VARCHAR(40) NOT NULL DEFAULT ''",
+    'sponsor_name' => "VARCHAR(190) NOT NULL DEFAULT ''",
+    'doc_passport' => "VARCHAR(190) NULL",
+    'doc_visa' => "VARCHAR(190) NULL",
+    'doc_financial' => "VARCHAR(190) NULL",
+    'doc_english' => "VARCHAR(190) NULL",
+];
+/** คอลัมน์อื่นที่เพิ่มภายหลัง (ตาราง => [คอลัมน์ => นิยาม]) */
+const EXTRA_COLS = [
+    'users' => ['lang' => "CHAR(2) NOT NULL DEFAULT 'th'"],
+    'programs' => ['name_en' => "VARCHAR(190) NOT NULL DEFAULT ''", 'faculty_en' => "VARCHAR(190) NOT NULL DEFAULT ''"],
+];
+/** ชื่อสาขาภาษาอังกฤษของสาขาเริ่มต้น (ชื่อไทย + ระดับ => [ชื่ออังกฤษ, คณะอังกฤษ]) ใช้เติมให้ระบบเดิมตอนเพิ่มคอลัมน์ */
+const PROGRAM_EN = [
+    'สาขาวิชาพระพุทธศาสนา|ปริญญาตรี' => ['Buddhism', 'Faculty of Buddhism'], 'สาขาวิชาสังคมศึกษา|ปริญญาตรี' => ['Social Studies Education', 'Faculty of Education'], 'สาขาวิชาการสอนภาษาอังกฤษ|ปริญญาตรี' => ['Teaching English', 'Faculty of Education'],
+    'สาขาวิชารัฐศาสตร์|ปริญญาตรี' => ['Political Science', 'Faculty of Social Sciences'], 'สาขาวิชานิติศาสตร์|ปริญญาตรี' => ['Law', 'Faculty of Social Sciences'],
+    'สาขาวิชาพระพุทธศาสนา|ปริญญาโท' => ['Buddhism', 'Graduate School'], 'สาขาวิชารัฐศาสตร์|ปริญญาโท' => ['Political Science', 'Graduate School'], 'สาขาวิชาพระพุทธศาสนา|ปริญญาเอก' => ['Buddhism', 'Graduate School'],
 ];
 
 function schema_pending(): array
@@ -44,6 +86,7 @@ function schema_pending(): array
     if (!$has('programs', 'results_published_at')) $todo[] = 'programs.results_published_at';
     foreach (['doc_housereg', 'doc_qualification', 'doc_monk', 'doc_namechange', 'name_changed'] as $c) if (!$has('applications', $c)) $todo[] = "applications.$c";
     foreach (PERSONAL_COLS as $c => $_) if (!$has('applications', $c)) $todo[] = "applications.$c";   // ข้อมูลส่วนบุคคลเพิ่มเติม (ใบสมัครเวอร์ชันใหม่)
+    foreach (EXTRA_COLS as $tb => $cols) foreach ($cols as $c => $_) if (!$has($tb, $c)) $todo[] = "$tb.$c";
     foreach (['exam_session_id', 'exam_seat', 'exam_notified_at', 'result', 'result_score', 'result_rank', 'result_note', 'result_notified_at'] as $c) {
         if (!$has('applications', $c)) $todo[] = "applications.$c";
     }
@@ -55,6 +98,12 @@ function schema_migrate(): array
     $done = [];
     $pdo = db();
     foreach (schema_pending() as $item) {
+        [$tb0, $col0] = array_pad(explode('.', $item, 2), 2, '');
+        if (isset(EXTRA_COLS[$tb0][$col0])) {
+            $pdo->exec("ALTER TABLE $tb0 ADD COLUMN $col0 " . EXTRA_COLS[$tb0][$col0]);
+            if ($item === 'programs.name_en') foreach (PROGRAM_EN as $k => [$ne, $fe]) { [$nm, $lv] = explode('|', $k); $pdo->prepare('UPDATE programs SET name_en=?, faculty_en=? WHERE name=? AND level=? AND name_en=\'\'')->execute([$ne, $fe, $nm, $lv]); }
+            $done[] = $item; continue;
+        }
         if (str_starts_with($item, 'applications.') && isset(PERSONAL_COLS[substr($item, 13)])) {
             $pdo->exec('ALTER TABLE applications ADD COLUMN ' . substr($item, 13) . ' ' . PERSONAL_COLS[substr($item, 13)]);
             $done[] = $item; continue;
