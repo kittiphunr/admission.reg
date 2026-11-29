@@ -60,6 +60,7 @@ tailwind.config = { theme: { extend: {
 <nav class="bg-maroon text-white" aria-label="เมนูหลัก">
   <div class="max-w-6xl mx-auto px-4 flex flex-wrap items-stretch">
     <?php if ($isAdminArea): ?>
+      <?= $navItem('admin/stats.php', 'สถิติ') ?>
       <?= $navItem('admin/index.php', 'รายการใบสมัคร', ['view.php']) ?>
       <?= $navItem('admin/exams.php', 'กำหนดการสอบ', ['exam_assign.php']) ?>
       <?= $navItem('admin/results.php', 'ผลการคัดเลือก') ?>
