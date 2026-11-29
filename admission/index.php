@@ -85,6 +85,53 @@ $head = fn($icon, $color, $title, $sub) => '<div class="flex items-center gap-3 
   </div>
 </section>
 
+<?php
+$rounds = admission_rounds(); $nowRound = admission_round_now();
+$rTone = [['#3D5FA8', '#F5F8FE', '#D6DFF3'], ['#2F6B3F', '#F5FAF6', '#D3E6D8'], ['#7A5A0C', '#FFFCF0', '#EDE3B8']];
+$qual = [
+    [t('ผู้จบ ม.6, กศน., ปวช., ปวส. หรือเทียบเท่า', 'Upper-secondary (M.6), non-formal education, vocational certificate / diploma holders or equivalent')],
+    [t('ผู้สำเร็จการศึกษาระดับปริญญาตรีทุกสาขา', 'Graduates of a bachelor\'s degree in any field')],
+    [t('ผู้สอบได้ ป.ธ.๓ ขึ้นไป', 'Those who have passed Pali Level 3 (Pa.Tho. 3) or higher')],
+    [t('รองรับการปรับตำแหน่ง ปรับฐานเงินเดือน และปรับวุฒิ', 'Qualifications support position, salary-base and qualification adjustments')],
+    [t('หลักสูตรและวุฒิได้รับการรับรองจากคุรุสภา, สกอ., ก.พ., สภาทนายความ และเนติบัณฑิตยสภา', 'Programmes and degrees are recognised by the Teachers\' Council, the Ministry of Higher Education (OHEC), the Civil Service Commission, the Lawyers Council and the Thai Bar')],
+];
+$welfare = [t('ห้องสมุดเพื่อการศึกษาค้นคว้า', 'Library for study and research'), t('ห้องเรียนคอมพิวเตอร์', 'Computer classrooms'), t('ห้องเรียนศาลจำลอง', 'Mock-court classroom'), t('ห้องให้คำปรึกษา', 'Counselling room'), t('มีทุนการศึกษา', 'Scholarships available'), t('หอพักนิสิต', 'Student dormitory'), t('ฟรีอาหารกลางวัน (ทุกวันอังคาร)', 'Free lunch (every Tuesday)'), t('รถรับ-ส่งฟรี', 'Free shuttle service'), t('กองทุนกู้ยืมเพื่อการศึกษา (กยศ.) ได้ตลอดหลักสูตร', 'Student loan fund (SLF) available throughout the programme')];
+?>
+<section class="max-w-6xl mx-auto px-4 py-10 space-y-5" id="rounds">
+  <div data-anim class="<?= CARD_CLS ?>">
+    <?= $head(icon('calendar'), '#7A5A0C', t('กำหนดการรับสมัคร', 'Application rounds'), t('สมัครตั้งแต่วันนี้ ถึงสิ้นสุดแต่ละรอบ', 'Apply now — each round closes on the date shown')) ?>
+    <div class="grid sm:grid-cols-3 gap-3">
+      <?php foreach ($rounds as $i => [$n, $f, $to]): $c = $rTone[$i % 3]; $cur = $nowRound === $i; ?>
+        <div class="rounded-2xl border-2 p-4 text-center" style="background:<?= $c[1] ?>;border-color:<?= $cur ? $c[0] : $c[2] ?>"<?= $cur ? ' aria-current="date"' : '' ?>>
+          <div class="font-extrabold text-xl" style="color:<?= $c[0] ?>"><?= e(t('รอบที่ ', 'Round ') . $n) ?><?php if ($cur): ?> <span class="align-middle text-xs rounded-full px-2 py-0.5 text-white" style="background:<?= $c[0] ?>"><?= e(t('กำลังรับสมัคร', 'Open now')) ?></span><?php endif; ?></div>
+          <div class="mt-1 font-semibold text-[#3a3036]"><?= e(thai_date($f)) ?><br><?= e(t('ถึง', 'to')) ?> <?= e(thai_date($to)) ?></div>
+        </div>
+      <?php endforeach; ?>
+    </div>
+  </div>
+  <div class="grid md:grid-cols-2 gap-5">
+    <div data-anim class="<?= CARD_CLS ?>" id="qualification">
+      <?= $head(icon('check'), '#3D5FA8', t('คุณสมบัติผู้สมัคร', 'Eligibility'), '') ?>
+      <ul class="space-y-2"><?php foreach ($qual as [$q]): ?><li class="flex gap-2 items-start"><span class="text-[#3D5FA8] mt-0.5"><?= icon('check') ?></span><span><?= e($q) ?></span></li><?php endforeach; ?></ul>
+    </div>
+    <div data-anim class="<?= CARD_CLS ?>" id="welfare">
+      <?= $head(icon('heart'), '#2F6B3F', t('สวัสดิการและสิ่งอำนวยความสะดวก', 'Welfare and facilities'), '') ?>
+      <ul class="grid sm:grid-cols-2 gap-x-4 gap-y-2"><?php foreach ($welfare as $w): ?><li class="flex gap-2 items-start"><span class="text-[#2F6B3F] mt-0.5"><?= icon('check') ?></span><span><?= e($w) ?></span></li><?php endforeach; ?></ul>
+    </div>
+  </div>
+  <div data-anim class="<?= CARD_CLS ?>" id="contact">
+    <?= $head(icon('phone'), '#8B0057', t('สอบถามเพิ่มเติม', 'Contact us'), '') ?>
+    <div class="grid md:grid-cols-2 gap-3 text-[#3a3036]">
+      <div class="space-y-1">
+        <p><?= icon('phone') ?> <b><?= e(t('โทร. ', 'Tel. ')) ?></b><?= e(cfg('contact.phone')) ?></p>
+        <p><?= icon('mail') ?> <a class="underline text-maroon font-semibold" href="mailto:<?= e(cfg('contact.email')) ?>"><?= e(cfg('contact.email')) ?></a></p>
+        <p><b>Facebook:</b> <?= e(is_en() ? cfg('contact.facebook_en', 'MCU Phrae Campus') : cfg('contact.facebook', 'มจร วิทยาเขตแพร่')) ?> · <b>Web:</b> <a class="underline text-maroon font-semibold" href="<?= e(cfg('contact.website', 'https://phrae.mcu.ac.th')) ?>" rel="noopener"><?= e(preg_replace('~^https?://~', '', (string)cfg('contact.website', 'https://phrae.mcu.ac.th'))) ?></a></p>
+      </div>
+      <p><?= icon('map-pin') ?> <?= e(is_en() ? (cfg('contact.address_en') ?: cfg('contact.address')) : cfg('contact.address')) ?></p>
+    </div>
+  </div>
+</section>
+
 <section class="max-w-6xl mx-auto px-4 py-10">
   <h3 class="text-2xl font-bold text-maroon"><?= e(t('สาขาวิชาที่เปิดรับ', 'Programmes open for admission')) ?></h3>
   <p class="text-muted mb-5"><?= e(t('รายละเอียดจำนวนรับและคุณสมบัติ เป็นไปตามประกาศของมหาวิทยาลัย', 'Intake numbers and eligibility follow the university announcement.')) ?></p>
@@ -95,6 +142,11 @@ $head = fn($icon, $color, $title, $sub) => '<div class="flex items-center gap-3 
         <h4 class="font-bold text-maroon mt-2"><?= e(prog_name($p)) ?></h4>
         <p class="text-muted text-sm"><?= e(prog_faculty($p)) ?></p>
       </div>
+    <?php endforeach; ?>
+  </div>
+  <div class="grid md:grid-cols-2 gap-4 mt-5" id="programme-groups">
+    <?php foreach (fee_data() as $g): $names = []; foreach ($g['rows'] as $r) $names[] = fee_prog($r); ?>
+      <div class="<?= CARD_CLS ?> !p-4"><h4 class="font-bold text-maroon"><?= e(fee_title($g)) ?></h4><p class="text-sm text-[#3a3036] mt-1"><?= e(implode(' · ', array_unique($names))) ?></p></div>
     <?php endforeach; ?>
   </div>
 </section>
