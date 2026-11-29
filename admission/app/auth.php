@@ -83,6 +83,7 @@ function require_admin(): array
 {
     $a = current_admin();
     if (!$a) redirect('admin/login.php');
+    if (function_exists('bk_auto_if_due') && basename($_SERVER['SCRIPT_NAME'] ?? '') !== 'backup_download.php') bk_auto_if_due();
     return $a;
 }
 function admin_login(string $username, string $pass): array

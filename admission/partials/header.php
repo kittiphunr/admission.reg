@@ -67,6 +67,7 @@ tailwind.config = { theme: { extend: {
       <?= $navItem('admin/payments.php', 'การชำระเงิน') ?>
       <?= $navItem('admin/reportins.php', 'รายงานตัว', ['reportin_view.php']) ?>
       <?= $navItem('admin/programs.php', 'สาขา') ?>
+      <?= $navItem('admin/backups.php', 'สำรองข้อมูล') ?>
       <?php if (current_admin()): ?>
         <form method="post" action="<?= e(href('admin/logout.php')) ?>" class="ml-auto flex">
           <?= csrf_field() ?>
@@ -93,5 +94,8 @@ tailwind.config = { theme: { extend: {
 </nav>
 <?php if ($isAdminArea && current_admin() && basename($script) !== 'migrate.php' && ($pend = schema_pending())): ?>
 <div class="bg-[#FFF5DB] border-b border-[#F0D9A0]"><div class="max-w-6xl mx-auto px-4 py-3">⚠ ฐานข้อมูลยังไม่ได้อัปเดตสำหรับฟีเจอร์ใหม่ (<?= count($pend) ?> รายการ) — <a class="underline font-bold text-maroon" href="<?= e(href('admin/migrate.php')) ?>">อัปเดตตอนนี้</a></div></div>
+<?php endif; ?>
+<?php if ($isAdminArea && current_admin() && bk_is_stale() && basename($script) !== 'backups.php'): $bkAge = bk_age_hours(); ?>
+<div class="bg-[#FDECEA] border-b border-[#F3B8B3]"><div class="max-w-6xl mx-auto px-4 py-3">🛟 <?= $bkAge === null ? 'ยังไม่เคยมีการสำรองข้อมูล' : 'ไม่มีการสำรองข้อมูลสำเร็จมาแล้ว ' . (int)$bkAge . ' ชั่วโมง' ?> — <a class="underline font-bold text-maroon" href="<?= e(href('admin/backups.php')) ?>">ตั้งค่า/สำรองข้อมูลตอนนี้</a></div></div>
 <?php endif; ?>
 <main class="flex-1">

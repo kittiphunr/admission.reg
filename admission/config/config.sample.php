@@ -34,6 +34,24 @@ return [
         'note'            => '',         // ข้อความเพิ่มเติมในหน้าชำระเงิน
     ],
 
+    // สำรองข้อมูลอัตโนมัติ (ฐานข้อมูล + ไฟล์แนบ) — ตั้ง cron ให้เรียก  php bin/backup.php --quiet  วันละครั้ง
+    'backup' => [
+        'enabled'      => true,
+        'dir'          => 'storage/backups',   // แนะนำให้เป็นพาธเต็มนอก public_html เช่น /home/USER/admission_backups
+        'include_files'=> true,
+        'keep_last'    => 7,                   // เก็บล่าสุดกี่ชุด
+        'keep_weekly'  => 4,                   // + ชุดแรกของแต่ละสัปดาห์ย้อนหลังกี่สัปดาห์
+        'keep_monthly' => 6,                   // + ชุดแรกของแต่ละเดือนย้อนหลังกี่เดือน
+        'passphrase'   => '',                  // ตั้งแล้ว = เข้ารหัส AES-256 (สำรองรหัสนี้ไว้ ถ้าหายกู้ข้อมูลไม่ได้)
+        'cron_token'   => 'CHANGE_ME_LONG_RANDOM',   // ใช้กับ backup_cron.php?token=...
+        'notify_email' => '',                  // อีเมลผู้ดูแล (คั่นด้วย ,) รับแจ้งเมื่อสำรองล้มเหลว
+        'warn_hours'   => 48,                  // เตือนในหลังบ้านถ้าไม่มีการสำรองสำเร็จเกินกี่ชั่วโมง
+        'auto_on_admin_visit' => false,        // โฮสต์ไม่มี cron: สำรองให้เองเมื่อผู้ดูแลเปิดหลังบ้านและชุดล่าสุดเก่ากว่า 24 ชม.
+        'copy_dir'     => '',                  // คัดลอกชุดสำรองไปอีกโฟลเดอร์/ดิสก์ (เช่น /mnt/backup)
+        'copy_keep'    => 14,
+        'ftp'          => ['enabled' => false, 'host' => '', 'port' => 21, 'user' => '', 'pass' => '', 'path' => '/admission_backups', 'ssl' => true, 'passive' => true, 'keep' => 14],
+    ],
+
     'mail' => [
         'driver'     => 'smtp',        // smtp | mail (ฟังก์ชัน mail() ของ PHP) | log (ทดสอบ: เขียนลง storage/mail.log)
         'host'       => 'smtp.example.com',
