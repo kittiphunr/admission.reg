@@ -233,7 +233,9 @@ final class T
     public function appForm(int $i, array $over = []): array
     {
         return $over + ['action' => 'submit', 'prefix' => 'นางสาว', 'first_name' => 'สมหญิง', 'last_name' => 'ทดสอบ', 'national_id' => $this->nid($i), 'birth_date' => '2005-01-02',
-            'phone' => '0812345678', 'address' => 'แพร่', 'school' => 'โรงเรียนทดสอบ', 'gpa' => '3.00', 'program_id' => '1', 'consent' => '1', 'chk1' => '1', 'chk2' => '1', 'chk3' => '1', 'chk4' => '1'];
+            'name_en_first' => 'Somying', 'name_en_last' => 'Tadsorb', 'gender' => 'หญิง', 'nationality' => 'ไทย', 'ethnicity' => 'ไทย', 'religion' => 'พุทธ',
+            'monk_name' => 'ฉายาทดสอบ', 'monk_temple' => 'วัดทดสอบ', 'monk_vassa' => '5', 'phone' => '0812345678', 'line_id' => '', 'father_name' => 'นายสมชาย ทดสอบ', 'mother_name' => 'นางสมบัติ ทดสอบ', 'parent_phone' => '',
+            'reg_line' => '111 หมู่ 5', 'reg_province' => 'แพร่', 'reg_district' => 'เมืองแพร่', 'reg_subdistrict' => 'ในเวียง', 'reg_zip' => '54000', 'cur_same' => '1', 'school' => 'โรงเรียนทดสอบ', 'gpa' => '3.00', 'program_id' => '1', 'consent' => '1', 'chk1' => '1', 'chk2' => '1', 'chk3' => '1', 'chk4' => '1'];
     }
 
 

@@ -32,7 +32,7 @@ return function (Suite $s) {
         $t->redirect('บันทึกร่างสำเร็จ', $r, 'apply.php');
         $row = $t->one('SELECT * FROM applications'); $t->eq('สถานะ draft', 'draft', $row['status']); $t->ok('ยังไม่มีเลขที่ใบสมัคร', $row['app_no'] === null);
         $t->lacks('เลขบัตรไม่เก็บเป็นข้อความจริง', (string)$row['national_id_enc'], $t->nid(3)); $t->eq('hash 64 ตัว', 64, strlen((string)$row['national_id_hash']));
-        $page = $u->get('/apply.php'); $t->has('กลับมาแล้วข้อมูลเดิมยังอยู่ (ชื่อ)', $page->body, 'value="ร่าง"'); $t->has('เลขบัตรถูกถอดรหัสแสดงให้เจ้าของ', $page->body, $t->nid(3));
+        $page = $u->get('/apply.php'); $t->has('กลับมาแล้วข้อมูลเดิมยังอยู่ (ชื่อ)', $page->body, 'value="ร่าง"'); $t->has('เลขบัตรถูกถอดรหัสแสดงให้เจ้าของ', $page->body, nid_format($t->nid(3)));
         $d = $u->get('/dashboard.php'); $t->has('dashboard: ยังไม่ได้เริ่ม/กรอกต่อ', $d->text(), 'กรอกใบสมัครต่อ');
         $t->redirect('draft ยังพิมพ์ใบสมัครไม่ได้', $u->get('/print.php'), 'dashboard.php');
     });
@@ -48,7 +48,7 @@ return function (Suite $s) {
         $r = $t->submitApp($u, 4, ['prefix' => 'พระ']); $t->has('พระ: ต้องแนบเอกสารบรรพชิต', $r->text(), 'กรุณาแนบเอกสารสำหรับบรรพชิต');
         $r = $t->submitApp($u, 4, ['prefix' => 'สามเณร']); $t->has('สามเณร: ต้องแนบเอกสารบรรพชิต', $r->text(), 'กรุณาแนบเอกสารสำหรับบรรพชิต');
         $r = $t->submitApp($u, 4, ['name_changed' => '1']); $t->has('เปลี่ยนชื่อ: ต้องแนบเอกสาร', $r->text(), 'กรุณาแนบเอกสารกรณีเปลี่ยนชื่อ');
-        $r = $t->submitApp($u, 4, ['first_name' => '', 'address' => '', 'school' => '', 'gpa' => '']); foreach (['กรุณากรอกชื่อ', 'กรุณากรอกที่อยู่', 'กรุณากรอกสถานศึกษาเดิม', 'กรุณากรอกเกรดเฉลี่ย'] as $m) $t->has($m, $r->text(), $m);
+        $r = $t->submitApp($u, 4, ['first_name' => '', 'cur_same' => '', 'cur_line' => '', 'school' => '', 'gpa' => '']); foreach (['กรุณากรอกชื่อ', 'กรุณากรอกบ้านเลขที่ หมู่ ถนน', 'กรุณากรอกสถานศึกษาเดิม', 'กรุณากรอกเกรดเฉลี่ย'] as $m) $t->has($m, $r->text(), $m);
     });
 
     $s->test('ไฟล์อัปโหลด: ตรวจชนิดจากเนื้อไฟล์/ขนาด/ไฟล์ว่าง/สคริปต์ปลอมนามสกุล', function (T $t) {

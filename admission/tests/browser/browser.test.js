@@ -54,6 +54,45 @@ const A4_PX = 1122.5;
   const dm = await newCtx({ viewport: { width: 390, height: 800 } }); await login(dm, cfg.draft.email, cfg.draft.pass); await dm.goto(cfg.base + '/apply.php', { waitUntil: 'networkidle' }); await killSwal(dm);
   rec('มือถือ: ฟอร์มสมัครไม่มีแถบเลื่อนแนวนอน', await dm.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2));
 
+  // ---- B2. ช่องกรอกแบบ Formsmith + ส่งใบสมัครจริงผ่านเบราว์เซอร์ ----
+  const e = await newCtx(); await login(e, cfg.e2e.email, cfg.e2e.pass); await e.goto(cfg.base + '/apply.php', { waitUntil: 'networkidle' }); await killSwal(e);
+  const nidHidden = () => e.inputValue('input[name="national_id"]');
+  await e.locator('[data-nid-box="national_id"]').first().click(); await e.keyboard.type('1234000000035');
+  rec('เลขบัตร: พิมพ์ 13 หลักกระโดดช่องเอง → เก็บเป็น 1-2340-00000-03-5', (await nidHidden()) === '1-2340-00000-03-5', await nidHidden());
+  rec('เลขบัตร: ทุกช่องมีตัวเลขหลักเดียว', await e.evaluate(() => [...document.querySelectorAll('[data-nid-box="national_id"]')].map(b => b.value).join('') === '1234000000035'));
+  await e.locator('[data-nid-box="national_id"]').nth(5).click(); await e.keyboard.press('Backspace'); await e.keyboard.press('Backspace');
+  rec('เลขบัตร: Backspace ถอยไปลบช่องก่อนหน้า', (await nidHidden()) === '1-2340-00003-5', await nidHidden());
+  await e.evaluate(() => { const b = document.querySelector('[data-nid-box="national_id"]'); b.focus(); const dt = new DataTransfer(); dt.setData('text', '1-2340-00000-03-5'); b.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); });
+  rec('เลขบัตร: วางเลขแบบมีขีดทั้งชุด', (await nidHidden()) === '1-2340-00000-03-5', await nidHidden());
+  await e.fill('#phone-num', '0812345678'); rec('เบอร์: พิมพ์ 0812345678 → 081-234-5678', (await e.inputValue('#phone-num')) === '081-234-5678' && (await e.inputValue('input[name="phone"]')) === '081-234-5678');
+  rec('เบอร์: แสดงว่ารูปแบบถูกต้อง', (await e.textContent('[data-phone-hint="phone"]')).includes('ถูกต้อง'));
+  await e.click('[data-phone-cc="phone"]'); rec('เบอร์: เปิดรายการประเทศ 19 ประเทศพร้อมธง', (await e.locator('[data-phone-list="phone"] li').count()) === 19 && (await e.locator('[data-phone-list="phone"] img[src^="data:image/svg"]').count()) === 19);
+  await e.click('[data-phone-list="phone"] li[data-cc], [data-phone-list="phone"] li:has-text("+856")'); await e.fill('#phone-num', '201234567 8');
+  rec('เบอร์: เลือกลาว → +856 20 1234 5678', (await e.inputValue('input[name="phone"]')) === '+856 20 1234 5678', await e.inputValue('input[name="phone"]'));
+  await e.fill('#phone-num', '+66 81 234 5678'); rec('เบอร์: พิมพ์ +66 สลับเป็นไทยเอง', (await e.inputValue('input[name="phone"]')) === '081-234-5678' || (await e.inputValue('input[name="phone"]')) === '81-234-5678', await e.inputValue('input[name="phone"]'));
+  await e.fill('#phone-num', '0812345678');
+  await e.waitForFunction(() => document.querySelector('#reg_province').options.length > 70, null, { timeout: 15000 });
+  rec('ที่อยู่: โหลดจังหวัด 77 จังหวัด', (await e.locator('#reg_province option').count()) === 78);
+  rec('ที่อยู่: อำเภอ/ตำบลปิดไว้จนกว่าจะเลือกจังหวัด', await e.evaluate(() => document.querySelector('#reg_district').disabled && document.querySelector('#reg_subdistrict').disabled));
+  await e.selectOption('#reg_province', 'แพร่'); rec('ที่อยู่: เลือกแพร่ → มีอำเภอ', (await e.locator('#reg_district option').count()) > 5 && !(await e.locator('#reg_district').isDisabled()));
+  await e.selectOption('#reg_district', 'เมืองแพร่'); await e.selectOption('#reg_subdistrict', 'ในเวียง'); rec('ที่อยู่: เลือกตำบลแล้วรหัสไปรษณีย์ขึ้นเอง 54000', (await e.inputValue('#reg_zip')) === '54000');
+  await e.fill('#reg_line', '111 หมู่ 5 บ้านหนองห้า');
+  await e.selectOption('#reg_province', 'กรุงเทพมหานคร'); rec('ที่อยู่: เปลี่ยนจังหวัด → อำเภอ/ตำบล/ไปรษณีย์ถูกล้าง', (await e.inputValue('#reg_zip')) === '' && (await e.inputValue('#reg_subdistrict')) === '' && (await e.inputValue('#reg_district')) === '');
+  await e.selectOption('#reg_province', 'แพร่'); await e.selectOption('#reg_district', 'เมืองแพร่'); await e.selectOption('#reg_subdistrict', 'ในเวียง');
+  await e.check('input[name="cur_same"]'); rec('ที่อยู่: ติ๊ก “ใช้ที่อยู่เดียวกัน” → ซ่อนช่องที่อยู่ปัจจุบัน + คัดลอกค่า', await e.evaluate(() => document.querySelector('#cur_line').closest('div').hidden && document.querySelector('#cur_zip').value === '54000' && document.querySelector('#cur_subdistrict').value === 'ในเวียง'));
+  rec('ไม่มีกล่องบรรพชิตตอนเลือกนางสาว', await e.evaluate(() => document.getElementById('monkBox').hidden));
+  await e.selectOption('#prefix', 'พระ'); rec('เลือกพระ → แสดงช่องฉายา/วัด/พรรษา', await e.evaluate(() => !document.getElementById('monkBox').hidden)); await e.selectOption('#prefix', 'นางสาว'); rec('เปลี่ยนกลับ → ซ่อนกล่องบรรพชิต', await e.evaluate(() => document.getElementById('monkBox').hidden));
+  await e.fill('#first_name', 'สมหญิง'); await e.fill('#last_name', 'ทดสอบ'); await e.fill('#name_en_first', 'Somying'); await e.fill('#name_en_last', 'Tadsorb'); await e.check('input[name="gender"][value="หญิง"]'); await e.fill('#birth_date', '2005-01-02');
+  await e.fill('#father_name', 'นายสมชาย ทดสอบ'); await e.fill('#mother_name', 'นางสมบัติ ทดสอบ'); await e.fill('#school', 'โรงเรียนทดสอบ'); await e.fill('#gpa', '3.25'); await e.selectOption('#program_id', { index: 1 });
+  const fs = require('fs'); const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  for (const k of ['idcard', 'photo']) { fs.writeFileSync(`${cfg.qrDir}/${k}.png`, png); await e.setInputFiles(`input[name="${k}"]`, `${cfg.qrDir}/${k}.png`); }
+  fs.writeFileSync(`${cfg.qrDir}/doc.pdf`, cfg.pdfBase64 ? Buffer.from(cfg.pdfBase64, 'base64') : '%PDF-1.4\n'); for (const k of ['housereg', 'qualification', 'transcript']) await e.setInputFiles(`input[name="${k}"]`, `${cfg.qrDir}/doc.pdf`);
+  for (const c of ['chk1', 'chk2', 'chk3', 'chk4', 'consent']) await e.check(`input[name="${c}"]`);
+  if (cfg.shotDir) await e.screenshot({ path: `${cfg.shotDir}/apply_form.png`, fullPage: true });
+  await e.click('button[value="submit"]'); await swalTitle(e); await Promise.all([e.waitForNavigation({ timeout: 30000 }), e.click('.swal2-confirm')]);
+  const okTitle = await swalTitle(e); rec('ส่งใบสมัครจริงผ่านเบราว์เซอร์สำเร็จ (ไปหน้าสถานะ + แจ้งเลขที่ใบสมัคร)', e.url().includes('dashboard.php') && okTitle && /สำเร็จ|เรียบร้อย/.test(okTitle), `${e.url()} ${okTitle}`); await killSwal(e);
+  rec('แดชบอร์ดแสดงเบอร์โทรที่จัดรูปแบบแล้ว', (await e.textContent('body')).includes('081-234-5678'));
+
   // ---- C. ผู้สมัครครบทุกขั้นตอน: แดชบอร์ด + เอกสารพิมพ์ ----
   const f = await newCtx(); await login(f, cfg.full.email, cfg.full.pass); await f.goto(cfg.base + '/dashboard.php', { waitUntil: 'networkidle' }); await killSwal(f);
   rec('แดชบอร์ด: ขั้นตอนเสร็จครบ (✔ ≥ 6)', (await f.locator('ol li:has(svg)').count()) >= 6);

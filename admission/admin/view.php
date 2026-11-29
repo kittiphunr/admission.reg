@@ -52,11 +52,17 @@ $row = fn($k, $v) => '<dt class="text-muted">' . e($k) . '</dt><dd class="font-s
       <h3 class="font-bold text-maroon mb-3">ข้อมูลผู้สมัคร</h3>
       <dl class="grid grid-cols-[auto,1fr] gap-x-4 gap-y-2">
         <?= $row('ชื่อ-นามสกุล', e($app['prefix'] . $app['first_name'] . ' ' . $app['last_name'])) ?>
-        <?= $row('เลขบัตร ปชช.', e($nid)) ?>
+        <?= $row('เลขบัตร ปชช.', e(nid_format($nid))) ?>
         <?= $row('วันเกิด', e(thai_date($app['birth_date']))) ?>
         <?= $row('โทรศัพท์', e($app['phone'])) ?>
         <?= $row('อีเมล', e($app['email'])) ?>
-        <?= $row('ที่อยู่', nl2br(e($app['address']))) ?>
+        <?= $row('ชื่อ (อังกฤษ)', e(trim(($app['name_en_first'] ?? '') . ' ' . ($app['name_en_last'] ?? '')))) ?>
+        <?= $row('เพศ / สัญชาติ', e(($app['gender'] ?? '') . ' · ' . ($app['nationality'] ?? '') . ' · เชื้อชาติ' . ($app['ethnicity'] ?? '') . ' · ศาสนา' . ($app['religion'] ?? ''))) ?>
+        <?php if (in_array($app['prefix'], ['พระ', 'สามเณร'], true)): ?><?= $row('บรรพชิต', e('ฉายา ' . ($app['monk_name'] ?? '') . ' · วัด' . ($app['monk_temple'] ?? '') . ' · พรรษา ' . ($app['monk_vassa'] ?? '-'))) ?><?php endif; ?>
+        <?php if (!empty($app['line_id'])): ?><?= $row('LINE ID', e($app['line_id'])) ?><?php endif; ?>
+        <?= $row('ที่อยู่ตามทะเบียนบ้าน', e(address_compose(['line' => $app['reg_line'] ?? '', 'province' => $app['reg_province'] ?? '', 'district' => $app['reg_district'] ?? '', 'subdistrict' => $app['reg_subdistrict'] ?? '', 'zip' => $app['reg_zip'] ?? '']))) ?>
+        <?= $row('ที่อยู่ปัจจุบัน', nl2br(e($app['address']))) ?>
+        <?= $row('บิดา / มารดา', e(($app['father_name'] ?? '') . ' / ' . ($app['mother_name'] ?? '') . (!empty($app['parent_phone']) ? ' · โทร ' . $app['parent_phone'] : ''))) ?>
         <?= $row('สถานศึกษา', e($app['school'])) ?>
         <?= $row('GPA', e(number_format((float)$app['gpa'], 2))) ?>
         <?= $row('เคยเปลี่ยนชื่อ/นามสกุล', $app['name_changed'] ? 'ใช่' : '<span class="text-muted font-normal">ไม่</span>') ?>
