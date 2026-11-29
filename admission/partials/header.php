@@ -63,6 +63,9 @@ tailwind.config = { theme: { extend: {
       <?= $navItem('admin/index.php', 'รายการใบสมัคร', ['view.php']) ?>
       <?= $navItem('admin/exams.php', 'กำหนดการสอบ', ['exam_assign.php']) ?>
       <?= $navItem('admin/results.php', 'ผลการคัดเลือก') ?>
+      <?= $navItem('admin/payments.php', 'การชำระเงิน') ?>
+      <?= $navItem('admin/reportins.php', 'รายงานตัว', ['reportin_view.php']) ?>
+      <?= $navItem('admin/programs.php', 'สาขา') ?>
       <?php if (current_admin()): ?>
         <form method="post" action="<?= e(href('admin/logout.php')) ?>" class="ml-auto flex">
           <?= csrf_field() ?>

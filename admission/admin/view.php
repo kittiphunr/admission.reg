@@ -62,6 +62,7 @@ $row = fn($k, $v) => '<dt class="text-muted">' . e($k) . '</dt><dd class="font-s
         <?= $row('ส่งเมื่อ', e(thai_date($app['submitted_at'], true))) ?>
         <?= $row('ยอมรับ PDPA', e(thai_date($app['consent_at'], true))) ?>
         <?= $row('รอบสอบ', $app['exam_session_id'] ? e((row('SELECT title FROM exam_sessions WHERE id=?', [$app['exam_session_id']])['title'] ?? '-') . ' · ที่นั่ง ' . $app['exam_seat']) : '<span class="text-muted font-normal">ยังไม่จัด</span>') ?>
+        <?php if (fee_enabled('application')): $pr = latest_payment((int)$app['id'], 'application'); ?><?= $row('ค่าสมัคร', $pr ? pay_badge($pr['status']) : '<span class="text-muted font-normal">ยังไม่ชำระ</span>') ?><?php endif; ?>
         <?= $row('ผลคัดเลือก', $app['result'] ? result_badge($app['result'], $app['result_rank'] ? (int)$app['result_rank'] : null) : '<span class="text-muted font-normal">ยังไม่บันทึก</span>') ?>
       </dl>
     </section>

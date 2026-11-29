@@ -262,12 +262,14 @@ if ($step === 3) {
         'base_url' => detect_base(), 'office' => 'งานรับสมัครนิสิต มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย วิทยาเขตแพร่', 'phone' => '', 'email' => '',
         'open' => '2026-12-01', 'close' => '2027-03-31',
         'driver' => 'smtp', 'host' => '', 'port' => '587', 'enc' => 'tls', 'user' => '', 'pass' => '', 'from_email' => '', 'from_name' => 'งานรับสมัครนิสิต มจร.วิทยาเขตแพร่',
+        'app_fee' => '0', 'enroll_fee' => '0', 'bank_name' => '', 'account_name' => 'มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย วิทยาเขตแพร่', 'account_no' => '', 'promptpay' => '', 'pay_note' => '',
     ];
     $collect = function () use ($s): array {
         $g = fn($k, $d = '') => trim((string)($_POST[$k] ?? $d));
         $in = ['base_url' => rtrim($g('base_url'), '/'), 'office' => $g('office'), 'phone' => $g('phone'), 'email' => $g('email'), 'open' => $g('open'), 'close' => $g('close'),
                'driver' => $g('driver', 'smtp'), 'host' => $g('host'), 'port' => $g('port', '587'), 'enc' => $g('enc', 'tls'), 'user' => $g('user'),
-               'pass' => $g('pass') !== '' ? (string)$_POST['pass'] : $s['pass'], 'from_email' => $g('from_email'), 'from_name' => $g('from_name')];
+               'pass' => $g('pass') !== '' ? (string)$_POST['pass'] : $s['pass'], 'from_email' => $g('from_email'), 'from_name' => $g('from_name'),
+               'app_fee' => $g('app_fee', '0'), 'enroll_fee' => $g('enroll_fee', '0'), 'bank_name' => $g('bank_name'), 'account_name' => $g('account_name'), 'account_no' => $g('account_no'), 'promptpay' => $g('promptpay'), 'pay_note' => $g('pay_note')];
         return $in;
     };
     if (is_post()) {
@@ -295,6 +297,9 @@ if ($step === 3) {
         if (!in_array($in['driver'], ['smtp', 'mail', 'log'], true)) $err[] = 'เลือกวิธีส่งอีเมลไม่ถูกต้อง';
         if ($in['driver'] !== 'log' && !filter_var($in['from_email'], FILTER_VALIDATE_EMAIL)) $err[] = 'อีเมลผู้ส่งไม่ถูกต้อง';
         if ($in['driver'] === 'smtp' && ($in['host'] === '' || !ctype_digit($in['port']))) $err[] = 'กรอกโฮสต์และพอร์ต SMTP';
+        foreach (['app_fee' => 'ค่าสมัคร', 'enroll_fee' => 'ค่าแรกเข้า'] as $k => $l) if (!preg_match('/^\d{1,6}(\.\d{1,2})?$/', $in[$k])) $err[] = "$l ต้องเป็นตัวเลข (ใส่ 0 หากไม่เก็บ)";
+        if (((float)$in['app_fee'] > 0 || (float)$in['enroll_fee'] > 0) && ($in['bank_name'] === '' || $in['account_no'] === '')) $err[] = 'เมื่อเก็บค่าใช้จ่าย ต้องกรอกธนาคารและเลขที่บัญชี';
+        if ($in['promptpay'] !== '' && !in_array(strlen(preg_replace('/\D/', '', $in['promptpay'])), [10, 13, 15], true)) $err[] = 'รหัสพร้อมเพย์ต้องเป็นเบอร์โทร 10 หลัก หรือเลข 13/15 หลัก';
         if ($err) { notice('error', implode(' · ', $err)); go(3); }
         go(4);
     }
@@ -307,6 +312,11 @@ if ($step === 3) {
         . '<div class="sm:col-span-2">' . field('ชื่อหน่วยงาน (ท้ายอีเมล/ใบสมัคร)', 'office', $s['office']) . '</div>'
         . field('โทรศัพท์ติดต่อ', 'phone', $s['phone'], 'text', '', false) . field('อีเมลติดต่อ', 'email', $s['email'], 'email', '', false)
         . field('เปิดรับสมัคร', 'open', $s['open'], 'date') . field('ปิดรับสมัคร', 'close', $s['close'], 'date') . '</section>
+      <section class="grid sm:grid-cols-2 gap-4"><h3 class="sm:col-span-2 font-bold">การชำระเงิน <span class="font-normal text-sm text-muted">(ใส่ 0 = ไม่เก็บ — แก้ภายหลังได้ใน config/config.php)</span></h3>'
+        . field('ค่าสมัครสอบ (บาท)', 'app_fee', $s['app_fee'], 'text', 'ถ้าเก็บ ผู้สมัครต้องชำระก่อนจึงจะถูกจัดรอบสอบ') . field('ค่าธรรมเนียมแรกเข้า (บาท)', 'enroll_fee', $s['enroll_fee'], 'text', 'ชำระตอนรายงานตัว')
+        . field('ธนาคาร', 'bank_name', $s['bank_name'], 'text', 'เช่น ธนาคารกรุงไทย', false) . field('เลขที่บัญชี', 'account_no', $s['account_no'], 'text', '', false)
+        . '<div class="sm:col-span-2">' . field('ชื่อบัญชี', 'account_name', $s['account_name'], 'text', '', false) . '</div>'
+        . field('พร้อมเพย์ (แสดง QR)', 'promptpay', $s['promptpay'], 'text', 'เบอร์โทร 10 หลัก หรือเลขนิติบุคคล 13 หลัก — เว้นว่างเพื่อไม่แสดง QR', false) . field('ข้อความเพิ่มเติมหน้าชำระเงิน', 'pay_note', $s['pay_note'], 'text', '', false) . '</section>
       <section class="grid sm:grid-cols-2 gap-4"><h3 class="sm:col-span-2 font-bold">การส่งอีเมล</h3>
         <div class="sm:col-span-2"><label class="font-semibold" for="driver">วิธีส่ง</label><select class="' . $inp . '" id="driver" name="driver">
           <option value="smtp" ' . $sel('driver', 'smtp') . '>SMTP (แนะนำ)</option><option value="mail" ' . $sel('driver', 'mail') . '>ฟังก์ชัน mail() ของเซิร์ฟเวอร์</option><option value="log" ' . $sel('driver', 'log') . '>ไม่ส่งจริง (บันทึกลงไฟล์ — ใช้ทดสอบเท่านั้น)</option></select></div>'
@@ -384,6 +394,8 @@ if ($step === 5 && is_post()) {
             'cycle' => ['year_be' => (int)date('Y', strtotime($s['close'])) + 543, 'code' => substr((string)((int)date('Y', strtotime($s['close'])) + 543), -2),
                         'open' => date('Y-m-d 00:00:00', strtotime($s['open'])), 'close' => date('Y-m-d 23:59:59', strtotime($s['close']))],
             'upload' => ['max_mb' => 5],
+            'payment' => ['application_fee' => (float)$s['app_fee'], 'enrollment_fee' => (float)$s['enroll_fee'], 'bank_name' => $s['bank_name'], 'account_name' => $s['account_name'],
+                          'account_no' => $s['account_no'], 'promptpay_id' => $s['promptpay'], 'note' => $s['pay_note']],
             'mail' => ['driver' => $s['driver'], 'host' => $s['host'], 'port' => (int)$s['port'], 'encryption' => $s['enc'], 'username' => $s['user'], 'password' => $s['pass'],
                        'from_email' => $s['from_email'], 'from_name' => $s['from_name'], 'reply_to' => $s['from_email']],
             'contact' => ['phone' => $s['phone'], 'email' => $s['email'], 'office' => $s['office']],
@@ -412,6 +424,7 @@ if ($step === 5) {
       <dt class="text-muted">ฐานข้อมูล</dt><dd class="font-semibold">' . ie($d['name']) . ' @ ' . ie($d['host']) . ':' . ie($d['port']) . ' (ผู้ใช้ ' . ie($d['user']) . ')' . (!empty($S['db_has_tables']) ? ' <span class="text-[#9A6200]">— มีตารางเดิม จะไม่ลบข้อมูล</span>' : '') . '</dd>
       <dt class="text-muted">ที่อยู่เว็บ</dt><dd class="font-semibold">' . ie($s['base_url']) . '</dd>
       <dt class="text-muted">ช่วงรับสมัคร</dt><dd class="font-semibold">' . ie($s['open']) . ' ถึง ' . ie($s['close']) . '</dd>
+      <dt class="text-muted">การชำระเงิน</dt><dd class="font-semibold">' . ((float)$s['app_fee'] > 0 || (float)$s['enroll_fee'] > 0 ? 'ค่าสมัคร ' . ie($s['app_fee']) . ' บาท · ค่าแรกเข้า ' . ie($s['enroll_fee']) . ' บาท' : 'ไม่เก็บค่าใช้จ่าย') . '</dd>
       <dt class="text-muted">การส่งอีเมล</dt><dd class="font-semibold">' . ie(['smtp' => 'SMTP ' . $s['host'] . ':' . $s['port'], 'mail' => 'mail()', 'log' => 'ไม่ส่งจริง (ทดสอบ)'][$s['driver']]) . '</dd>
       <dt class="text-muted">ผู้ดูแลระบบ</dt><dd class="font-semibold">' . ie($a['username']) . ' (' . ie($a['name']) . ')</dd></dl>
     <form method="post" class="mt-6 flex gap-3"><input type="hidden" name="_csrf" value="' . csrf() . '">

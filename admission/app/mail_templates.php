@@ -177,3 +177,76 @@ function mail_result(array $app, ?string $programName): array
     $text = "เรียน คุณ{$name}\n\nประกาศผลการคัดเลือก ใบสมัคร {$app['app_no']}\nสาขา: " . ($programName ?? '-') . "\nผล: {$label}\n\n{$msg}\n" . (!empty($app['result_note']) ? "หมายเหตุ: {$app['result_note']}\n" : '') . "\nดูรายละเอียด: " . url('dashboard.php');
     return [$subject, $html, $text];
 }
+
+// 7) ยืนยันการชำระเงิน
+function mail_payment_verified(array $app, array $pay): array
+{
+    $name = trim($app['prefix'] . $app['first_name'] . ' ' . $app['last_name']);
+    $kind = PAY_KINDS[$pay['kind']];
+    $subject = "ยืนยันการชำระเงิน{$kind} ใบสมัคร {$app['app_no']}";
+    $next = $pay['kind'] === 'application' ? 'ท่านมีสิทธิ์ได้รับการจัดรอบสอบ/สัมภาษณ์ ระบบจะแจ้งกำหนดการทางอีเมลเมื่อจัดรอบเรียบร้อย' : 'กรุณาดำเนินการรายงานตัวในระบบให้ครบถ้วนภายในกำหนด';
+    $inner = mail_p('เรียน คุณ' . e($name)) . mail_p('มหาวิทยาลัยฯ ได้ตรวจสอบหลักฐานและยืนยันการรับชำระเงินของท่านเรียบร้อยแล้ว ดังนี้')
+        . mail_box(['เลขที่ใบสมัคร' => e($app['app_no']), 'รายการ' => e($kind), 'จำนวนเงิน' => e(money($pay['amount'])) . ' บาท',
+                    'เลขที่หลักฐาน' => e($pay['receipt_no']), 'วันที่ชำระ' => e(thai_date($pay['paid_at'], true))], '#1E7A46')
+        . mail_p(e($next));
+    $html = mail_layout('ยืนยันการรับชำระเงินแล้ว', 'ยืนยันการรับชำระเงิน', $inner, ['url' => url('dashboard.php'), 'label' => 'ดูสถานะและพิมพ์หลักฐานการชำระเงิน']);
+    $text = "เรียน คุณ{$name}\n\nยืนยันการรับชำระ{$kind} จำนวน " . money($pay['amount']) . " บาท\nเลขที่หลักฐาน: {$pay['receipt_no']}\nใบสมัคร: {$app['app_no']}\n\n{$next}\n\nพิมพ์หลักฐาน: " . url('dashboard.php');
+    return [$subject, $html, $text];
+}
+
+// 8) หลักฐานการชำระเงินไม่ถูกต้อง
+function mail_payment_rejected(array $app, array $pay): array
+{
+    $name = trim($app['prefix'] . $app['first_name'] . ' ' . $app['last_name']);
+    $kind = PAY_KINDS[$pay['kind']];
+    $subject = "หลักฐานการชำระเงินไม่ถูกต้อง ใบสมัคร {$app['app_no']}";
+    $inner = mail_p('เรียน คุณ' . e($name)) . mail_p('เจ้าหน้าที่ตรวจสอบหลักฐานการชำระเงิน' . e($kind) . ' (จำนวน ' . e(money($pay['amount'])) . ' บาท) แล้วพบว่ายังไม่สามารถยืนยันได้')
+        . '<p style="margin:0 0 6px;font-size:14px;color:#6B5F63">เหตุผล:</p><div style="margin:0 0 14px;padding:14px 16px;background:#FDECEA;border:1px solid #F3B8B3;border-radius:8px;font-size:15px">' . nl2br(e($pay['reject_reason'])) . '</div>'
+        . mail_p('กรุณาเข้าสู่ระบบและแนบหลักฐานการชำระเงินที่ถูกต้องอีกครั้ง');
+    $html = mail_layout('กรุณาส่งหลักฐานการชำระเงินใหม่', 'หลักฐานการชำระเงินไม่ถูกต้อง', $inner, ['url' => url('pay.php?kind=' . $pay['kind']), 'label' => 'ส่งหลักฐานการชำระเงินอีกครั้ง']);
+    $text = "เรียน คุณ{$name}\n\nหลักฐานการชำระ{$kind}ของใบสมัคร {$app['app_no']} ไม่ถูกต้อง\nเหตุผล: {$pay['reject_reason']}\n\nส่งหลักฐานอีกครั้ง: " . url('pay.php?kind=' . $pay['kind']);
+    return [$subject, $html, $text];
+}
+
+// 9) รายงานตัวเรียบร้อย
+function mail_reportin_ok(array $app, ?string $programName, ?string $studentNo, ?string $note): array
+{
+    $name = trim($app['prefix'] . $app['first_name'] . ' ' . $app['last_name']);
+    $subject = "ยืนยันการรายงานตัวนิสิตใหม่ ใบสมัคร {$app['app_no']}";
+    $rows = ['เลขที่ใบสมัคร' => e($app['app_no']), 'สาขาวิชา' => e($programName ?? '-'), 'สถานะ' => '<span style="color:#1E7A46">รายงานตัวเรียบร้อย</span>'];
+    if ($studentNo) $rows['รหัสนิสิต'] = '<span style="font-size:18px;color:#B0006A">' . e($studentNo) . '</span>';
+    $inner = mail_p('เรียน คุณ' . e($name)) . mail_p('มหาวิทยาลัยฯ ได้ตรวจสอบเอกสารการรายงานตัวของท่านเรียบร้อยแล้ว ขอต้อนรับเข้าสู่ครอบครัว มจร.วิทยาเขตแพร่')
+        . mail_box($rows, '#1E7A46');
+    if ($note) $inner .= '<div style="margin:0 0 14px;padding:14px 16px;background:#FFF8E6;border:1px solid #F0D9A0;border-radius:8px;font-size:15px"><b>แจ้งเพิ่มเติม:</b> ' . nl2br(e($note)) . '</div>';
+    $inner .= mail_p('กรุณาติดตามประกาศการปฐมนิเทศและการลงทะเบียนเรียนจากมหาวิทยาลัย');
+    $html = mail_layout('ขอต้อนรับนิสิตใหม่', 'รายงานตัวเรียบร้อย', $inner, ['url' => url('dashboard.php'), 'label' => 'ดูสถานะและพิมพ์แบบรายงานตัว']);
+    $text = "เรียน คุณ{$name}\n\nรายงานตัวเรียบร้อย ใบสมัคร {$app['app_no']}" . ($studentNo ? "\nรหัสนิสิต: {$studentNo}" : '') . ($note ? "\n{$note}" : '') . "\n\nติดตามประกาศปฐมนิเทศและลงทะเบียนเรียนจากมหาวิทยาลัย\n" . url('dashboard.php');
+    return [$subject, $html, $text];
+}
+
+// 10) ขอให้แก้ไขเอกสารรายงานตัว
+function mail_reportin_revision(array $app, string $note): array
+{
+    $name = trim($app['prefix'] . $app['first_name'] . ' ' . $app['last_name']);
+    $subject = "แจ้งแก้ไขเอกสารรายงานตัว ใบสมัคร {$app['app_no']}";
+    $inner = mail_p('เรียน คุณ' . e($name)) . mail_p('เจ้าหน้าที่ตรวจเอกสารรายงานตัวของท่านแล้ว พบรายการที่ต้องแก้ไข ดังนี้')
+        . '<div style="margin:0 0 14px;padding:14px 16px;background:#E8F1F8;border:1px solid #B9D3E8;border-radius:8px;font-size:15px">' . nl2br(e($note)) . '</div>'
+        . mail_p('กรุณาเข้าสู่ระบบแก้ไขและส่งใหม่ภายในกำหนดรายงานตัว');
+    $html = mail_layout('กรุณาแก้ไขเอกสารรายงานตัว', 'แจ้งแก้ไขเอกสารรายงานตัว', $inner, ['url' => url('reportin.php'), 'label' => 'แก้ไขข้อมูลรายงานตัว']);
+    $text = "เรียน คุณ{$name}\n\nเอกสารรายงานตัว ใบสมัคร {$app['app_no']} ต้องแก้ไข:\n{$note}\n\nแก้ไขที่: " . url('reportin.php');
+    return [$subject, $html, $text];
+}
+
+// 11) เตือนรายงานตัว
+function mail_reportin_reminder(array $app, array $prog): array
+{
+    $name = trim($app['prefix'] . $app['first_name'] . ' ' . $app['last_name']);
+    $subject = 'เตือนการรายงานตัวนิสิตใหม่ — ใบสมัคร ' . $app['app_no'];
+    $win = ($prog['report_open'] ? thai_date($prog['report_open']) : 'บัดนี้') . ' ถึง ' . ($prog['report_close'] ? thai_date($prog['report_close']) : 'ตามประกาศ');
+    $inner = mail_p('เรียน คุณ' . e($name)) . mail_p('ท่านผ่านการคัดเลือกเข้าศึกษา แต่ระบบยังไม่พบการรายงานตัวของท่าน กรุณาดำเนินการในระบบภายในกำหนด มิฉะนั้นอาจถือว่าสละสิทธิ์')
+        . mail_box(['เลขที่ใบสมัคร' => e($app['app_no']), 'ช่วงรายงานตัว' => e($win)], '#C99D21');
+    if (!empty($prog['report_note'])) $inner .= '<div style="margin:0 0 14px;padding:14px 16px;background:#FFF8E6;border:1px solid #F0D9A0;border-radius:8px;font-size:15px">' . nl2br(e($prog['report_note'])) . '</div>';
+    $html = mail_layout('ถึงเวลารายงานตัวนิสิตใหม่', 'เตือนการรายงานตัว', $inner, ['url' => url('reportin.php'), 'label' => 'รายงานตัวออนไลน์']);
+    $text = "เรียน คุณ{$name}\n\nกรุณารายงานตัวในระบบ ช่วง {$win} (ใบสมัคร {$app['app_no']})\n" . url('reportin.php');
+    return [$subject, $html, $text];
+}

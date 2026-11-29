@@ -22,7 +22,7 @@ require dirname(__DIR__) . '/partials/header.php';
   <div class="<?= CARD_CLS ?>">
     <h2 class="text-xl font-bold text-maroon">อัปเดตโครงสร้างฐานข้อมูล</h2>
     <?php if ($pending): ?>
-      <p class="mt-2">พบรายการที่ต้องเพิ่มสำหรับฟีเจอร์ “กำหนดการสอบ/ประกาศผล”:</p>
+      <p class="mt-2">พบรายการที่ต้องเพิ่มสำหรับฟีเจอร์ใหม่ (ชำระเงิน/รายงานตัว ฯลฯ):</p>
       <ul class="list-disc pl-6 mt-2 text-sm"><?php foreach ($pending as $p): ?><li><code><?= e($p) ?></code></li><?php endforeach; ?></ul>
       <form method="post" class="mt-5"><?= csrf_field() ?><button class="<?= BTN_CLS ?>" data-confirm="อัปเดตฐานข้อมูล?" data-confirm-text="เพิ่มตาราง/คอลัมน์ใหม่เท่านั้น ไม่ลบหรือแก้ข้อมูลเดิม (แนะนำสำรองฐานข้อมูลก่อน)" data-confirm-yes="อัปเดต">อัปเดตตอนนี้</button></form>
     <?php else: ?>

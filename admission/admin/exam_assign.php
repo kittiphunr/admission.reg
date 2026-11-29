@@ -8,6 +8,7 @@ $s = row('SELECT s.*, p.name AS pname FROM exam_sessions s LEFT JOIN programs p 
 if (!$s) { flash('error', 'ไม่พบรอบสอบ'); redirect('admin/exams.php'); }
 
 $progCond = $s['program_id'] ? ' AND a.program_id=' . (int)$s['program_id'] : '';
+$eligCond = $progCond . ' AND ' . sql_paid('a');   // ต้องผ่านเอกสาร และชำระค่าสมัครแล้ว (ถ้าเปิดเก็บค่าสมัคร)
 $assignedCount = fn() => (int)row('SELECT COUNT(*) c FROM applications WHERE exam_session_id=?', [$id])['c'];
 $nextSeat = fn() => (int)row('SELECT COALESCE(MAX(exam_seat),0)+1 n FROM applications WHERE exam_session_id=?', [$id])['n'];
 $room = fn() => $s['capacity'] ? max(0, (int)$s['capacity'] - $assignedCount()) : PHP_INT_MAX;
@@ -18,7 +19,7 @@ if (is_post()) {
     $notify = !empty($_POST['notify']);
     $msg = '';
     if ($act === 'auto') {
-        $cand = rows('SELECT a.id FROM applications a WHERE a.status="approved" AND a.exam_session_id IS NULL' . $progCond . ' ORDER BY a.app_no');
+        $cand = rows('SELECT a.id FROM applications a WHERE a.status="approved" AND a.exam_session_id IS NULL' . $eligCond . ' ORDER BY a.app_no');
         $take = array_slice($cand, 0, min(count($cand), $room()));
         db()->beginTransaction();
         $seat = $nextSeat();
@@ -30,6 +31,7 @@ if (is_post()) {
         $no = strtoupper(post('app_no'));
         $a = row('SELECT a.* FROM applications a WHERE a.app_no=? AND a.status="approved"' . $progCond, [$no]);
         if (!$a) { flash('error', 'ไม่พบเลขที่ใบสมัครนี้ในกลุ่มที่ผ่านการตรวจเอกสาร (และตรงสาขาของรอบนี้)'); redirect('admin/exam_assign.php?id=' . $id); }
+        if (!is_paid((int)$a['id'], 'application')) { flash('error', "$no ยังไม่ได้ชำระค่าสมัคร (หรือยังไม่ได้รับการยืนยัน) จึงจัดรอบสอบไม่ได้"); redirect('admin/exam_assign.php?id=' . $id); }
         if ((int)$a['exam_session_id'] !== $id && $room() < 1) { flash('error', 'ที่นั่งเต็มแล้ว'); redirect('admin/exam_assign.php?id=' . $id); }
         if ((int)$a['exam_session_id'] !== $id) {
             q('UPDATE applications SET exam_session_id=?, exam_seat=?, exam_notified_at=NULL WHERE id=?', [$id, $nextSeat(), $a['id']]);
@@ -58,7 +60,8 @@ if (is_post()) {
 
 $list = rows('SELECT a.id, a.app_no, a.prefix, a.first_name, a.last_name, a.exam_seat, a.exam_notified_at, p.name AS pname
               FROM applications a LEFT JOIN programs p ON p.id=a.program_id WHERE a.exam_session_id=? ORDER BY a.exam_seat', [$id]);
-$waiting = (int)row('SELECT COUNT(*) c FROM applications a WHERE a.status="approved" AND a.exam_session_id IS NULL' . $progCond)['c'];
+$waiting = (int)row('SELECT COUNT(*) c FROM applications a WHERE a.status="approved" AND a.exam_session_id IS NULL' . $eligCond)['c'];
+$unpaid = fee_enabled('application') ? (int)row('SELECT COUNT(*) c FROM applications a WHERE a.status="approved" AND a.exam_session_id IS NULL' . $progCond . ' AND NOT (' . sql_paid('a') . ')')['c'] : 0;
 $unnotified = count(array_filter($list, fn($r) => !$r['exam_notified_at']));
 
 $pageTitle = 'จัดผู้เข้าสอบ';
@@ -75,7 +78,7 @@ require dirname(__DIR__) . '/partials/header.php';
 
   <section class="<?= CARD_CLS ?> no-print space-y-4">
     <h3 class="font-bold text-maroon">จัดผู้เข้าสอบ</h3>
-    <p class="text-sm text-muted">รายชื่อที่จัดได้: ผู้สมัครสถานะ “ผ่านการตรวจเอกสาร” ที่ยังไม่มีรอบสอบ<?= $s['program_id'] ? ' และสมัครสาขา ' . e($s['pname']) : '' ?> — รออยู่ <b><?= $waiting ?></b> คน</p>
+    <p class="text-sm text-muted">รายชื่อที่จัดได้: ผู้สมัครสถานะ “ผ่านการตรวจเอกสาร” ที่ยังไม่มีรอบสอบ<?= $s['program_id'] ? ' และสมัครสาขา ' . e($s['pname']) : '' ?> — รออยู่ <b><?= $waiting ?></b> คน<?= fee_enabled('application') ? ' (เฉพาะที่ชำระค่าสมัครแล้ว' . ($unpaid ? ' · ยังไม่ชำระ/รอตรวจสลิป ' . $unpaid . ' คน' : '') . ')' : '' ?></p>
     <div class="flex flex-wrap gap-3 items-end">
       <form method="post" class="flex items-center gap-3"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="act" value="auto">
         <button class="<?= BTN_CLS ?>" <?= $waiting ? '' : 'disabled style="opacity:.5"' ?> data-confirm="จัดผู้สมัครอัตโนมัติ?" data-confirm-text="จะเรียงตามเลขที่ใบสมัครและกำหนดเลขที่นั่งต่อเนื่อง" data-confirm-yes="จัดเลย">⚙ จัดอัตโนมัติ (<?= $waiting ?> คน)</button>

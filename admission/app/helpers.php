@@ -203,3 +203,125 @@ function results_published(?array $program): bool
 {
     return $program && !empty($program['results_published_at']) && strtotime($program['results_published_at']) <= time();
 }
+
+// ---------- การชำระเงิน / รายงานตัว ----------
+const PAY_LABELS = ['pending' => 'รอตรวจสอบหลักฐาน', 'verified' => 'ยืนยันการชำระแล้ว', 'rejected' => 'หลักฐานไม่ถูกต้อง'];
+const PAY_COLORS = ['pending' => ['#FFF1CC', '#9A6200'], 'verified' => ['#DDF0E4', '#1E7A46'], 'rejected' => ['#F9DEDC', '#B3261E']];
+const PAY_KINDS = ['application' => 'ค่าสมัครสอบ', 'enrollment' => 'ค่าธรรมเนียมแรกเข้า'];
+const REPORT_LABELS = ['submitted' => 'รอตรวจเอกสารรายงานตัว', 'verified' => 'รายงานตัวเรียบร้อย', 'revision' => 'ต้องแก้ไขเอกสาร'];
+const REPORT_COLORS = ['submitted' => ['#FFF1CC', '#9A6200'], 'verified' => ['#DDF0E4', '#1E7A46'], 'revision' => ['#E1EDF8', '#1F5E8C'], 'waived' => ['#EEE8DA', '#6B5F63'], 'none' => ['#F9DEDC', '#B3261E']];
+
+function pay_badge(string $s): string
+{
+    [$bg, $fg] = PAY_COLORS[$s] ?? ['#eee', '#333'];
+    return '<span class="inline-block rounded-full px-3 py-0.5 text-sm font-bold" style="background:' . $bg . ';color:' . $fg . '">' . e(PAY_LABELS[$s] ?? $s) . '</span>';
+}
+function report_badge(string $key, string $label): string
+{
+    [$bg, $fg] = REPORT_COLORS[$key] ?? ['#eee', '#333'];
+    return '<span class="inline-block rounded-full px-3 py-0.5 text-sm font-bold" style="background:' . $bg . ';color:' . $fg . '">' . e($label) . '</span>';
+}
+function money($n): string
+{
+    return number_format((float)$n, 2);
+}
+function fee_amount(string $kind): float
+{
+    return max(0.0, (float)cfg('payment.' . $kind . '_fee', 0));
+}
+function fee_enabled(string $kind): bool
+{
+    return fee_amount($kind) > 0;
+}
+function latest_payment(int $appId, string $kind): ?array
+{
+    return row('SELECT * FROM payments WHERE application_id=? AND kind=? ORDER BY (status="verified") DESC, id DESC LIMIT 1', [$appId, $kind]);
+}
+function is_paid(int $appId, string $kind = 'application'): bool
+{
+    return !fee_enabled($kind) || (bool)row('SELECT 1 FROM payments WHERE application_id=? AND kind=? AND status="verified" LIMIT 1', [$appId, $kind]);
+}
+/** เงื่อนไข SQL “ชำระค่าสมัครแล้ว (หรือไม่เก็บค่าสมัคร)” สำหรับตาราง applications ที่ใช้ alias นี้ */
+function sql_paid(string $alias = 'a'): string
+{
+    return fee_enabled('application') ? "EXISTS (SELECT 1 FROM payments pm WHERE pm.application_id=$alias.id AND pm.kind='application' AND pm.status='verified')" : '1=1';
+}
+function in_report_window(array $prog): bool
+{
+    $today = date('Y-m-d');
+    if (!empty($prog['report_open']) && $today < $prog['report_open']) return false;
+    if (!empty($prog['report_close']) && $today > $prog['report_close']) return false;
+    return true;
+}
+
+// ---------- PromptPay (EMV QR) ----------
+function crc16_ccitt(string $s): string
+{
+    $crc = 0xFFFF;
+    for ($i = 0, $n = strlen($s); $i < $n; $i++) {
+        $crc ^= ord($s[$i]) << 8;
+        for ($b = 0; $b < 8; $b++) $crc = ($crc & 0x8000) ? (($crc << 1) ^ 0x1021) & 0xFFFF : ($crc << 1) & 0xFFFF;
+    }
+    return strtoupper(str_pad(dechex($crc), 4, '0', STR_PAD_LEFT));
+}
+/** สร้างข้อความ QR พร้อมเพย์ จากเบอร์โทร (10 หลัก) / เลขบัตรประชาชนหรือเลขผู้เสียภาษี (13 หลัก) / e-Wallet (15 หลัก) */
+function promptpay_payload(string $id, ?float $amount = null): ?string
+{
+    $id = preg_replace('/\D/', '', $id);
+    if (strlen($id) === 10 && $id[0] === '0') { $type = '01'; $proxy = '0066' . substr($id, 1); }
+    elseif (strlen($id) === 13) { $type = '02'; $proxy = $id; }
+    elseif (strlen($id) === 15) { $type = '03'; $proxy = $id; }
+    else return null;
+    $tlv = fn(string $tag, string $val) => $tag . str_pad((string)strlen($val), 2, '0', STR_PAD_LEFT) . $val;
+    $merchant = $tlv('00', 'A000000677010111') . $tlv($type, $proxy);
+    $p = $tlv('00', '01') . $tlv('01', $amount ? '12' : '11') . $tlv('29', $merchant) . $tlv('53', '764');
+    if ($amount) $p .= $tlv('54', number_format($amount, 2, '.', ''));
+    $p .= $tlv('58', 'TH') . '6304';
+    return $p . crc16_ccitt($p);
+}
+
+function thai_num_text(int $n): string
+{
+    if ($n >= 1000000) return thai_num_text(intdiv($n, 1000000)) . 'ล้าน' . ($n % 1000000 ? thai_num_text($n % 1000000) : '');
+    $w = ['ศูนย์', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'];
+    $pos = ['', 'สิบ', 'ร้อย', 'พัน', 'หมื่น', 'แสน'];
+    $s = strrev((string)$n);
+    $len = strlen($s);
+    $out = '';
+    for ($i = $len - 1; $i >= 0; $i--) {
+        $d = (int)$s[$i];
+        if ($d === 0) continue;
+        if ($i === 0 && $d === 1 && $len > 1) $out .= 'เอ็ด';
+        elseif ($i === 1 && $d === 2) $out .= 'ยี่สิบ';
+        elseif ($i === 1 && $d === 1) $out .= 'สิบ';
+        else $out .= $w[$d] . $pos[$i];
+    }
+    return $out === '' ? $w[0] : $out;
+}
+function thai_baht_text($amount): string
+{
+    $amount = round((float)$amount, 2);
+    $baht = (int)floor($amount);
+    $satang = (int)round(($amount - $baht) * 100);
+    return ($baht === 0 ? 'ศูนย์' : thai_num_text($baht)) . 'บาท' . ($satang === 0 ? 'ถ้วน' : thai_num_text($satang) . 'สตางค์');
+}
+
+/**
+ * ตรวจและบันทึกไฟล์อัปโหลดลง storage/uploads/{appId}/ — คืนชื่อไฟล์ที่บันทึก หรือ null พร้อมข้อความใน $err
+ * ($err = null และคืน null เมื่อไม่ได้เลือกไฟล์)
+ */
+function store_upload(?array $fi, string $prefix, int $appId, array $mimes, ?string &$err): ?string
+{
+    $err = null;
+    if (!$fi || $fi['error'] === UPLOAD_ERR_NO_FILE) return null;
+    if ($fi['error'] !== UPLOAD_ERR_OK) { $err = 'อัปโหลดไม่สำเร็จ (ไฟล์อาจใหญ่เกินไป)'; return null; }
+    $max = (int)cfg('upload.max_mb', 5) * 1024 * 1024;
+    if ($fi['size'] > $max) { $err = 'ไฟล์ต้องมีขนาดไม่เกิน ' . cfg('upload.max_mb', 5) . ' MB'; return null; }
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($fi['tmp_name']);
+    if (!isset($mimes[$mime])) { $err = 'ชนิดไฟล์ไม่ถูกต้อง (รับเฉพาะ ' . implode('/', array_map('strtoupper', array_values($mimes))) . ')'; return null; }
+    $dir = APP_ROOT . '/storage/uploads/' . $appId;
+    if (!is_dir($dir)) mkdir($dir, 0750, true);
+    $name = $prefix . '_' . bin2hex(random_bytes(8)) . '.' . $mimes[$mime];
+    if (!move_uploaded_file($fi['tmp_name'], "$dir/$name")) { $err = 'บันทึกไฟล์ไม่สำเร็จ'; return null; }
+    return $name;
+}

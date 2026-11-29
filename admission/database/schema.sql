@@ -28,7 +28,11 @@ CREATE TABLE IF NOT EXISTS programs (
   faculty VARCHAR(190) NOT NULL DEFAULT '',
   active TINYINT(1) NOT NULL DEFAULT 1,
   sort_order INT NOT NULL DEFAULT 0,
-  results_published_at DATETIME NULL
+  results_published_at DATETIME NULL,
+  seats INT UNSIGNED NULL,
+  report_open DATE NULL,
+  report_close DATE NULL,
+  report_note TEXT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- status: draft=กำลังกรอก, pending=รอตรวจสอบ, approved=ผ่านเอกสาร, revision=แก้ไขเอกสาร, rejected=ไม่ผ่านคุณสมบัติ
@@ -89,6 +93,46 @@ CREATE TABLE IF NOT EXISTS exam_sessions (
   created_at DATETIME NOT NULL,
   INDEX (exam_date),
   INDEX (program_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- การชำระเงิน (kind: application=ค่าสมัคร, enrollment=ค่าธรรมเนียมแรกเข้า/รายงานตัว)
+CREATE TABLE IF NOT EXISTS payments (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  application_id INT UNSIGNED NOT NULL,
+  kind ENUM('application','enrollment') NOT NULL DEFAULT 'application',
+  amount DECIMAL(10,2) NOT NULL,
+  paid_at DATETIME NOT NULL,
+  bank VARCHAR(60) NOT NULL DEFAULT '',
+  slip_file VARCHAR(190) NOT NULL,
+  note VARCHAR(255) NULL,
+  status ENUM('pending','verified','rejected') NOT NULL DEFAULT 'pending',
+  reject_reason VARCHAR(255) NULL,
+  receipt_no VARCHAR(30) NULL UNIQUE,
+  verified_by INT UNSIGNED NULL,
+  verified_at DATETIME NULL,
+  created_at DATETIME NOT NULL,
+  INDEX (application_id, kind),
+  INDEX (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- รายงานตัวนิสิตใหม่
+CREATE TABLE IF NOT EXISTS reportins (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  application_id INT UNSIGNED NOT NULL UNIQUE,
+  decision ENUM('confirm','waive') NOT NULL,
+  emergency_name VARCHAR(190) NOT NULL DEFAULT '',
+  emergency_phone VARCHAR(30) NOT NULL DEFAULT '',
+  emergency_relation VARCHAR(60) NOT NULL DEFAULT '',
+  health_note VARCHAR(255) NULL,
+  doc_house_reg VARCHAR(190) NULL,
+  doc_grad_proof VARCHAR(190) NULL,
+  status ENUM('submitted','verified','revision') NOT NULL DEFAULT 'submitted',
+  admin_note VARCHAR(255) NULL,
+  student_no VARCHAR(30) NULL UNIQUE,
+  submitted_at DATETIME NOT NULL,
+  verified_at DATETIME NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS admin_users (

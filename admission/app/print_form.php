@@ -267,3 +267,84 @@ function render_admit_card(array $app, array $session, string $back): void
       .cut{margin:8mm 0 4mm;text-align:center;font-size:9pt;color:#777;white-space:nowrap;overflow:hidden;position:relative}';
     doc_shell('บัตรประจำตัวผู้เข้าสอบ ' . $app['app_no'], $fileBase, ob_get_clean(), $back, $css);
 }
+
+/** หลักฐานการรับชำระเงิน (ใบเสร็จอย่างไม่เป็นทางการของระบบ) */
+function render_receipt(array $app, array $pay, string $back): void
+{
+    $name = trim($app['prefix'] . $app['first_name'] . ' ' . $app['last_name']);
+    $v = fn($s) => '<span class="val">' . e($s) . '</span>';
+    $fileBase = 'receipt_' . preg_replace('/[^A-Za-z0-9_-]/', '', (string)$pay['receipt_no']);
+    ob_start(); ?>
+  <img class="wm" src="<?= e(href('assets/logo-seal.png')) ?>" alt="">
+  <div class="head">
+    <img class="seal" src="<?= e(href('assets/logo-seal.png')) ?>" alt="">
+    <div class="t">
+      <div class="u">มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย วิทยาเขตแพร่</div>
+      <div class="f">หลักฐานการรับชำระเงิน</div>
+      <div class="y">Payment Receipt · <?= e(PAY_KINDS[$pay['kind']]) ?> ปีการศึกษา <?= e((string)cfg('cycle.year_be', 2570)) ?></div>
+    </div>
+  </div>
+  <div class="meta"><div class="no">เลขที่: <?= e($pay['receipt_no']) ?></div><div>วันที่ออกหลักฐาน: <b><?= e(thai_date($pay['verified_at'])) ?></b></div></div>
+
+  <h2>ข้อมูลผู้ชำระเงิน</h2>
+  <div class="row"><div class="w"><span class="lbl">ได้รับเงินจาก</span><?= $v($name) ?></div></div>
+  <div class="row"><div><span class="lbl">เลขที่ใบสมัคร</span><?= $v($app['app_no']) ?></div><div><span class="lbl">สาขาวิชา</span><?= $v($app['program_name'] ?? '-') ?></div></div>
+
+  <h2>รายการรับชำระ</h2>
+  <table class="rt">
+    <tr><th style="width:12mm">ที่</th><th>รายการ</th><th style="width:42mm;text-align:right">จำนวนเงิน (บาท)</th></tr>
+    <tr><td>1</td><td><?= e(PAY_KINDS[$pay['kind']]) ?> — ใบสมัครเลขที่ <?= e($app['app_no']) ?></td><td style="text-align:right"><?= e(money($pay['amount'])) ?></td></tr>
+    <tr class="tot"><td colspan="2" style="text-align:right">รวมทั้งสิ้น</td><td style="text-align:right"><?= e(money($pay['amount'])) ?></td></tr>
+  </table>
+  <div class="row" style="margin-top:3mm"><div class="w"><span class="lbl">จำนวนเงินตัวอักษร</span><?= $v('(' . thai_baht_text($pay['amount']) . ')') ?></div></div>
+  <div class="row"><div><span class="lbl">วิธีชำระ</span><?= $v('โอนเงิน' . ($pay['bank'] !== '' ? ' ธนาคาร' . $pay['bank'] : '')) ?></div><div><span class="lbl">วัน-เวลาที่โอน</span><?= $v(thai_date($pay['paid_at'], true)) ?></div></div>
+
+  <div class="sign" style="margin-top:16mm"><div class="box">
+    <div class="line"></div><div>(เจ้าหน้าที่ผู้ตรวจสอบ)</div><div>งานรับสมัครนิสิต</div></div></div>
+  <p class="note" style="margin-top:8mm">เอกสารนี้ออกโดยระบบรับสมัครนิสิตออนไลน์ เพื่อเป็นหลักฐานว่ามหาวิทยาลัยได้ตรวจสอบและยืนยันการรับชำระเงินแล้ว ไม่ใช่ใบกำกับภาษี</p>
+  <div class="foot"><span>พิมพ์จากระบบรับสมัครนิสิตออนไลน์ · <?= e(url('')) ?></span><span>พิมพ์เมื่อ <?= e(thai_date(now(), true)) ?></span></div>
+    <?php
+    $css = '.rt{width:100%;border-collapse:collapse;position:relative}.rt th,.rt td{border:1px solid #444;padding:2mm 3mm}.rt th{background:#F6E9EF}.rt .tot td{font-weight:700;font-size:13pt;background:#FFF8E6}';
+    doc_shell('หลักฐานการรับชำระเงิน ' . $pay['receipt_no'], $fileBase, ob_get_clean(), $back, $css);
+}
+
+/** แบบรายงานตัวนิสิตใหม่ (ใช้เป็นหลักฐาน) */
+function render_reportin_form(array $app, array $ri, string $back): void
+{
+    $name = trim($app['prefix'] . $app['first_name'] . ' ' . $app['last_name']);
+    $photo = $app['doc_photo'] ? href('file.php?a=' . $app['id'] . '&t=photo') : '';
+    $v = fn($s, $d = 14) => trim((string)$s) !== '' ? '<span class="val">' . e($s) . '</span>' : '<span class="val blank">' . str_repeat('&nbsp;', $d) . '</span>';
+    $check = fn(bool $on) => '<span class="cb">' . ($on ? '&#10003;' : '') . '</span>';
+    $fileBase = 'reportin_' . preg_replace('/[^A-Za-z0-9_-]/', '', (string)$app['app_no']);
+    ob_start(); ?>
+  <img class="wm" src="<?= e(href('assets/logo-seal.png')) ?>" alt="">
+  <div class="head">
+    <img class="seal" src="<?= e(href('assets/logo-seal.png')) ?>" alt="">
+    <div class="t">
+      <div class="u">มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย วิทยาเขตแพร่</div>
+      <div class="f">แบบรายงานตัวนิสิตใหม่</div>
+      <div class="y">ปีการศึกษา <?= e((string)cfg('cycle.year_be', 2570)) ?></div>
+    </div>
+    <div class="photo <?= $photo ? 'has' : '' ?>"><?php if ($photo): ?><img src="<?= e($photo) ?>" alt=""><?php else: ?>ติดรูปถ่าย<br>ขนาด 1 นิ้ว<?php endif; ?></div>
+  </div>
+  <div class="meta"><div class="no">เลขที่ใบสมัคร: <?= e($app['app_no']) ?></div><div>รหัสนิสิต: <b><?= e($ri['student_no'] ?: '-') ?></b></div></div>
+
+  <h2>๑. ข้อมูลนิสิต</h2>
+  <div class="row"><div class="w"><span class="lbl">ชื่อ-นามสกุล</span><?= $v($name, 30) ?></div></div>
+  <div class="row"><div><span class="lbl">สาขาวิชา</span><?= $v($app['program_name'] ?? '', 16) ?></div><div><span class="lbl">คณะ</span><?= $v($app['faculty'] ?? '', 12) ?></div></div>
+  <div class="row"><div><span class="lbl">โทรศัพท์</span><?= $v($app['phone'], 10) ?></div><div><span class="lbl">อีเมล</span><?= $v($app['email'] ?? '', 10) ?></div></div>
+  <h2>๒. ผู้ติดต่อกรณีฉุกเฉิน</h2>
+  <div class="row"><div><span class="lbl">ชื่อ-นามสกุล</span><?= $v($ri['emergency_name'], 16) ?></div><div style="flex:.6"><span class="lbl">ความสัมพันธ์</span><?= $v($ri['emergency_relation'], 8) ?></div></div>
+  <div class="row"><div><span class="lbl">โทรศัพท์</span><?= $v($ri['emergency_phone'], 12) ?></div><div><span class="lbl">โรคประจำตัว/แพ้ยา</span><?= $v($ri['health_note'] ?: 'ไม่มี', 6) ?></div></div>
+  <h2>๓. เอกสารรายงานตัว</h2>
+  <div class="docs"><span><?= $check((bool)$ri['doc_house_reg']) ?>สำเนาทะเบียนบ้าน</span><span><?= $check((bool)$ri['doc_grad_proof']) ?>หลักฐานการสำเร็จการศึกษา</span>
+    <span><?= $check(is_paid((int)$app['id'], 'enrollment') && fee_enabled('enrollment')) ?>ชำระค่าธรรมเนียมแรกเข้า<?= fee_enabled('enrollment') ? '' : ' (ไม่มี)' ?></span></div>
+  <p class="note">ข้าพเจ้าขอรับรองว่าข้อมูลและเอกสารที่ส่งเป็นความจริง และยืนยันสิทธิ์เข้าศึกษาในสาขาดังกล่าว ส่งข้อมูลทางระบบออนไลน์เมื่อ <?= e(thai_date($ri['submitted_at'], true)) ?></p>
+  <div class="sign"><div class="box"><div class="line"></div><div>(<?= e($name) ?>)</div><div>นิสิต</div><div>วันที่ ........../........../..............</div></div></div>
+  <div class="staff"><div class="ttl">สำหรับเจ้าหน้าที่</div>
+    <div style="margin-top:1mm"><?= $check($ri['status'] === 'verified') ?>ตรวจเอกสารครบถ้วน &nbsp;&nbsp; <?= $check(false) ?>เอกสารไม่ครบ (ระบุ) ......................................................</div>
+    <div class="cols"><div>ลงชื่อ .......................................... เจ้าหน้าที่ทะเบียน</div><div>วันที่ ........../........../..............</div></div></div>
+  <div class="foot"><span>พิมพ์จากระบบรับสมัครนิสิตออนไลน์ · <?= e(url('')) ?></span><span>พิมพ์เมื่อ <?= e(thai_date(now(), true)) ?></span></div>
+    <?php
+    doc_shell('แบบรายงานตัว ' . $app['app_no'], $fileBase, ob_get_clean(), $back);
+}

@@ -13,10 +13,25 @@ $pageTitle = 'สถานะการสมัครของฉัน';
 require __DIR__ . '/partials/header.php';
 
 // แถบขั้นตอน
-$steps = [['draft', 'กรอกใบสมัคร'], ['pending', 'รอตรวจสอบ'], ['approved', 'ผ่านเอกสาร'], ['exam', 'สอบ/สัมภาษณ์'], ['result', 'ประกาศผล']];
-$idx = ['draft' => 0, 'revision' => 0, 'pending' => 1, 'approved' => 2, 'rejected' => 1][$status] ?? -1;
-if ($status === 'approved' && $exam) $idx = 3;
-if ($showResult) $idx = 4;
+$feeOn = fee_enabled('application');
+$paid = $app ? is_paid((int)$app['id'], 'application') : false;
+$payRow = $app && $feeOn ? latest_payment((int)$app['id'], 'application') : null;
+$reportRow = $app ? row('SELECT * FROM reportins WHERE application_id=?', [$app['id']]) : null;
+$passedPub = $showResult && $app['result'] === 'passed';
+$enrollOn = fee_enabled('enrollment');
+$enrollRow = $app && $passedPub && $enrollOn ? latest_payment((int)$app['id'], 'enrollment') : null;
+$steps = [['draft', 'กรอกใบสมัคร'], ['pending', 'ตรวจเอกสาร'], ['approved', 'ผ่านเอกสาร']];
+if ($feeOn) $steps[] = ['pay', 'ชำระค่าสมัคร'];
+$steps[] = ['exam', 'สอบ/สัมภาษณ์'];
+$steps[] = ['result', 'ประกาศผล'];
+if ($passedPub) $steps[] = ['report', 'รายงานตัว'];
+$doneMap = [
+    'draft' => in_array($status, ['pending', 'approved', 'rejected'], true), 'pending' => $status === 'approved', 'approved' => $status === 'approved',
+    'pay' => $status === 'approved' && $paid, 'exam' => (bool)$exam, 'result' => (bool)$showResult,
+    'report' => $reportRow && $reportRow['status'] === 'verified' && $reportRow['decision'] === 'confirm',
+];
+$curKey = null;
+if ($status !== 'rejected') foreach ($steps as [$k]) if (empty($doneMap[$k])) { $curKey = $k; break; }
 ?>
 <div class="max-w-4xl mx-auto px-4 py-8 space-y-6">
   <div>
@@ -44,17 +59,24 @@ if ($showResult) $idx = 4;
         </div>
       </div>
 
-      <ol class="mt-6 grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-sm" aria-label="ขั้นตอน">
+      <ol class="mt-6 grid gap-2 text-center text-sm" style="grid-template-columns:repeat(auto-fit,minmax(105px,1fr))" aria-label="ขั้นตอน">
         <?php foreach ($steps as $i => [$k, $label]):
-            $done = $i < $idx || ($i === $idx && $status === 'approved' && $i < 3) || ($i === 4 && $showResult); $cur = $i === $idx;
-            $bad = $status === 'rejected' && $i === 1; $fix = $status === 'revision' && $i === 0; ?>
+            $done = !empty($doneMap[$k]); $cur = $k === $curKey;
+            $bad = $status === 'rejected' && $k === 'pending'; $fix = $status === 'revision' && $k === 'draft'; ?>
           <li class="rounded-xl py-3 px-2 font-semibold <?= $bad ? 'bg-[#F9DEDC] text-[#B3261E]' : ($fix ? 'bg-[#E1EDF8] text-[#1F5E8C]' : ($done ? 'bg-[#DDF0E4] text-[#1E7A46]' : ($cur ? 'bg-maroon text-white' : 'bg-[#F1E4EB] text-muted'))) ?>">
             <?= $done ? '✔ ' : ($bad ? '✖ ' : ($i + 1) . '. ') ?><?= e($bad ? 'ไม่ผ่านคุณสมบัติ' : ($fix ? 'ต้องแก้ไขเอกสาร' : $label)) ?>
           </li>
         <?php endforeach; ?>
       </ol>
 
-      <p class="mt-5"><?= e($status === 'approved' && $showResult ? 'ผลการคัดเลือกประกาศแล้ว ดูรายละเอียดด้านล่าง' : ($status === 'approved' && $exam ? 'ท่านได้รับการจัดรอบสอบแล้ว กรุณาดูกำหนดการด้านล่างและพิมพ์บัตรประจำตัวผู้เข้าสอบ' : STATUS_HELP[$status])) ?></p>
+      <p class="mt-5"><?php
+        $help = STATUS_HELP[$status];
+        if ($status === 'approved') {
+            if ($passedPub) $help = 'ยินดีด้วย ท่านผ่านการคัดเลือก กรุณาดำเนินการรายงานตัวตามรายละเอียดด้านล่าง';
+            elseif ($showResult) $help = 'ผลการคัดเลือกประกาศแล้ว ดูรายละเอียดด้านล่าง';
+            elseif ($exam) $help = 'ท่านได้รับการจัดรอบสอบแล้ว กรุณาดูกำหนดการด้านล่างและพิมพ์บัตรประจำตัวผู้เข้าสอบ';
+            elseif ($feeOn && !$paid) $help = 'เอกสารของท่านผ่านการตรวจแล้ว กรุณาชำระค่าสมัครสอบและแจ้งหลักฐานการชำระเงิน เพื่อรับการจัดรอบสอบ';
+        } ?><?= e($help) ?></p>
       <div class="mt-4"><a href="<?= e(href('print.php')) ?>" target="_blank" class="<?= BTN2_CLS ?>">🖨 พิมพ์ใบสมัคร / บันทึก PDF / PNG</a>
         <span class="block text-sm text-muted mt-1">ใบสมัครแทรกรูปถ่ายของท่านให้อัตโนมัติ พร้อมช่องลงนาม</span></div>
       <?php if ($status === 'revision'): ?>
@@ -65,6 +87,20 @@ if ($showResult) $idx = 4;
         <div class="mt-3 rounded-lg border border-[#F0D9A0] bg-[#FFF8E6] p-4 whitespace-pre-line"><b>เหตุผล:</b><br><?= e($history[0]['note']) ?></div>
       <?php endif; ?>
     </section>
+
+    <?php if ($status === 'approved' && $feeOn): ?>
+      <section class="<?= CARD_CLS ?> flex flex-wrap items-center gap-3">
+        <div><h3 class="text-lg font-bold text-maroon">ค่าสมัครสอบ <?= e(money(fee_amount('application'))) ?> บาท</h3>
+          <p class="text-sm text-muted"><?= $paid ? 'ชำระเรียบร้อยแล้ว' : 'ต้องชำระและได้รับการยืนยัน จึงจะถูกจัดรอบสอบ/สัมภาษณ์' ?></p></div>
+        <div class="ml-auto flex flex-wrap items-center gap-2">
+          <?= $payRow ? pay_badge($payRow['status']) : '<span class="text-sm font-bold text-[#B3261E]">ยังไม่ได้ชำระ</span>' ?>
+          <?php if ($paid && $payRow): ?><a class="<?= BTN2_CLS ?> !py-2" target="_blank" href="<?= e(href('print_receipt.php?id=' . $payRow['id'])) ?>">🧾 หลักฐานการชำระเงิน</a>
+          <?php elseif (!$payRow || $payRow['status'] === 'rejected'): ?><a class="<?= BTN_CLS ?> !py-2" href="<?= e(href('pay.php')) ?>">💳 ชำระเงินและแจ้งหลักฐาน</a>
+          <?php else: ?><a class="underline text-maroon" href="<?= e(href('pay.php')) ?>">ดูรายละเอียด</a><?php endif; ?>
+        </div>
+        <?php if ($payRow && $payRow['status'] === 'rejected'): ?><p class="w-full rounded-lg bg-[#FDECEA] p-3 text-sm"><b>เหตุผล:</b> <?= e($payRow['reject_reason']) ?></p><?php endif; ?>
+      </section>
+    <?php endif; ?>
 
     <?php if ($showResult): $r = $app['result']; [$rbg, $rfg] = RESULT_COLORS[$r]; ?>
       <section class="rounded-2xl border-2 p-6 text-center" style="background:<?= $rbg ?>;border-color:<?= $rfg ?>">
@@ -78,6 +114,27 @@ if ($showResult) $idx = 4;
       </section>
     <?php elseif ($status === 'approved' && $prog && !$prog['results_published_at'] && $exam): ?>
       <p class="rounded-xl bg-[#E8F1F8] border-l-8 border-[#1F5E8C] p-4">ผลการคัดเลือกยังไม่ประกาศ ระบบจะแจ้งทางอีเมลเมื่อประกาศผล และแสดงผลในหน้านี้</p>
+    <?php endif; ?>
+
+    <?php if ($passedPub): $inWin = in_report_window($prog); ?>
+      <section class="<?= CARD_CLS ?>">
+        <h3 class="text-lg font-bold text-maroon mb-2">รายงานตัวนิสิตใหม่</h3>
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="text-sm text-muted">ช่วงรายงานตัว: <b><?= $prog['report_open'] ? e(thai_date($prog['report_open'])) : 'เปิดแล้ว' ?> – <?= $prog['report_close'] ? e(thai_date($prog['report_close'])) : 'ตามประกาศ' ?></b></div>
+          <div class="ml-auto flex flex-wrap items-center gap-2">
+            <?php if ($reportRow && $reportRow['decision'] === 'waive'): ?><?= report_badge('waived', 'สละสิทธิ์แล้ว') ?>
+            <?php elseif ($reportRow): ?><?= report_badge($reportRow['status'], REPORT_LABELS[$reportRow['status']]) ?>
+              <?php if ($reportRow['student_no']): ?><span class="font-bold text-maroon">รหัสนิสิต <?= e($reportRow['student_no']) ?></span><?php endif; ?>
+            <?php else: ?><?= report_badge('none', $inWin ? 'ยังไม่ได้รายงานตัว' : 'อยู่นอกช่วงรายงานตัว') ?><?php endif; ?>
+            <?php if ((!$reportRow && $inWin) || ($reportRow && $reportRow['status'] === 'revision')): ?><a class="<?= BTN_CLS ?> !py-2" href="<?= e(href('reportin.php')) ?>">🎓 <?= $reportRow ? 'แก้ไขข้อมูลรายงานตัว' : 'รายงานตัวออนไลน์' ?></a>
+            <?php elseif ($reportRow): ?><a class="underline text-maroon" href="<?= e(href('reportin.php')) ?>">ดูรายละเอียด</a><?php endif; ?>
+            <?php if ($reportRow && $reportRow['decision'] === 'confirm'): ?><a class="<?= BTN2_CLS ?> !py-2" target="_blank" href="<?= e(href('print_reportin.php')) ?>">🖨 แบบรายงานตัว</a><?php endif; ?>
+          </div>
+        </div>
+        <?php if ($enrollOn): ?><p class="mt-3 text-sm">ค่าธรรมเนียมแรกเข้า <?= e(money(fee_amount('enrollment'))) ?> บาท: <?= $enrollRow ? pay_badge($enrollRow['status']) : '<b class="text-[#B3261E]">ยังไม่ได้ชำระ</b>' ?>
+          <?php if (!$enrollRow || $enrollRow['status'] === 'rejected'): ?><a class="underline text-maroon ml-2 font-bold" href="<?= e(href('pay.php?kind=enrollment')) ?>">ชำระเงิน →</a><?php endif; ?></p><?php endif; ?>
+        <?php if ($reportRow && $reportRow['status'] === 'revision'): ?><p class="mt-3 rounded-lg bg-[#E8F1F8] p-3 text-sm"><b>เจ้าหน้าที่ให้แก้ไข:</b> <?= e($reportRow['admin_note']) ?></p><?php endif; ?>
+      </section>
     <?php endif; ?>
 
     <?php if ($status === 'approved'): ?>

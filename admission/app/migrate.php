@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * อัปเดตโครงสร้างฐานข้อมูลสำหรับระบบที่ติดตั้งไว้ก่อนมีฟีเจอร์ "กำหนดการสอบ/ประกาศผล" (รันซ้ำได้ ปลอดภัย)
+ * อัปเดตโครงสร้างฐานข้อมูลสำหรับระบบที่ติดตั้งไว้ก่อนมีฟีเจอร์ใหม่ (กำหนดการสอบ/ประกาศผล/ชำระเงิน/รายงานตัว) (รันซ้ำได้ ปลอดภัย)
  * @return string[] รายการที่ดำเนินการ
  */
 function schema_pending(): array
@@ -11,6 +11,9 @@ function schema_pending(): array
     $has = fn(string $t, string $c) => (bool)row('SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?', [$t, $c]);
     $tbl = fn(string $t) => (bool)row('SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?', [$t]);
     if (!$tbl('exam_sessions')) $todo[] = 'table:exam_sessions';
+    if (!$tbl('payments')) $todo[] = 'table:payments';
+    if (!$tbl('reportins')) $todo[] = 'table:reportins';
+    foreach (['seats', 'report_open', 'report_close', 'report_note'] as $c) if (!$has('programs', $c)) $todo[] = "programs.$c";
     if (!$has('programs', 'results_published_at')) $todo[] = 'programs.results_published_at';
     foreach (['exam_session_id', 'exam_seat', 'exam_notified_at', 'result', 'result_score', 'result_rank', 'result_note', 'result_notified_at'] as $c) {
         if (!$has('applications', $c)) $todo[] = "applications.$c";
@@ -32,6 +35,28 @@ function schema_migrate(): array
                   note TEXT NULL, active TINYINT(1) NOT NULL DEFAULT 1, created_at DATETIME NOT NULL, INDEX (exam_date), INDEX (program_id)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
                 break;
+            case 'table:payments':
+                $pdo->exec("CREATE TABLE IF NOT EXISTS payments (
+                  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, application_id INT UNSIGNED NOT NULL,
+                  kind ENUM('application','enrollment') NOT NULL DEFAULT 'application', amount DECIMAL(10,2) NOT NULL, paid_at DATETIME NOT NULL,
+                  bank VARCHAR(60) NOT NULL DEFAULT '', slip_file VARCHAR(190) NOT NULL, note VARCHAR(255) NULL,
+                  status ENUM('pending','verified','rejected') NOT NULL DEFAULT 'pending', reject_reason VARCHAR(255) NULL, receipt_no VARCHAR(30) NULL UNIQUE,
+                  verified_by INT UNSIGNED NULL, verified_at DATETIME NULL, created_at DATETIME NOT NULL, INDEX (application_id, kind), INDEX (status)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+                break;
+            case 'table:reportins':
+                $pdo->exec("CREATE TABLE IF NOT EXISTS reportins (
+                  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, application_id INT UNSIGNED NOT NULL UNIQUE, decision ENUM('confirm','waive') NOT NULL,
+                  emergency_name VARCHAR(190) NOT NULL DEFAULT '', emergency_phone VARCHAR(30) NOT NULL DEFAULT '', emergency_relation VARCHAR(60) NOT NULL DEFAULT '',
+                  health_note VARCHAR(255) NULL, doc_house_reg VARCHAR(190) NULL, doc_grad_proof VARCHAR(190) NULL,
+                  status ENUM('submitted','verified','revision') NOT NULL DEFAULT 'submitted', admin_note VARCHAR(255) NULL, student_no VARCHAR(30) NULL UNIQUE,
+                  submitted_at DATETIME NOT NULL, verified_at DATETIME NULL, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+                break;
+            case 'programs.seats': $pdo->exec('ALTER TABLE programs ADD COLUMN seats INT UNSIGNED NULL'); break;
+            case 'programs.report_open': $pdo->exec('ALTER TABLE programs ADD COLUMN report_open DATE NULL'); break;
+            case 'programs.report_close': $pdo->exec('ALTER TABLE programs ADD COLUMN report_close DATE NULL'); break;
+            case 'programs.report_note': $pdo->exec('ALTER TABLE programs ADD COLUMN report_note TEXT NULL'); break;
             case 'programs.results_published_at': $pdo->exec('ALTER TABLE programs ADD COLUMN results_published_at DATETIME NULL'); break;
             case 'applications.exam_session_id': $pdo->exec('ALTER TABLE applications ADD COLUMN exam_session_id INT UNSIGNED NULL, ADD INDEX (exam_session_id)'); break;
             case 'applications.exam_seat': $pdo->exec('ALTER TABLE applications ADD COLUMN exam_seat INT UNSIGNED NULL'); break;
