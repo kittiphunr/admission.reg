@@ -53,6 +53,7 @@ require __DIR__ . '/helpers.php';
 require __DIR__ . '/form_widgets.php';
 require __DIR__ . '/fees.php';
 require __DIR__ . '/options.php';
+require __DIR__ . '/promo.php';
 require __DIR__ . '/auth.php';
 require __DIR__ . '/mailer.php';
 require __DIR__ . '/mail_templates.php';

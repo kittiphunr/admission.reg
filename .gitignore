@@ -5,3 +5,4 @@ admission/storage/*.log
 admission/storage/install.lock
 admission/storage/install_code.txt
 admission/storage/backups/
+admission/storage/promo/

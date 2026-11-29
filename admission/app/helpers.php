@@ -141,6 +141,23 @@ function cycle_open(): bool
     return $n >= strtotime((string)cfg('cycle.open')) && $n <= strtotime((string)cfg('cycle.close'));
 }
 
+/** รอบรับสมัครที่แสดงหน้าแรก [ [n, from(Y-m-d), to(Y-m-d)] ] — ปรับได้ด้วย config cycle.rounds (ค่าเริ่มต้นตามประกาศ ปีการศึกษา ๒๕๗๐) */
+function admission_rounds(): array
+{
+    $cfg = cfg('cycle.rounds');
+    $def = [[1, '2026-09-01', '2026-11-22'], [2, '2026-11-23', '2027-03-21'], [3, '2027-03-22', '2027-05-23']];
+    $out = [];
+    foreach (is_array($cfg) && $cfg ? $cfg : $def as $i => $r) if (is_array($r) && count($r) >= 3 && strtotime((string)$r[1]) && strtotime((string)$r[2])) $out[] = [(int)$r[0] ?: $i + 1, (string)$r[1], (string)$r[2]];
+    return $out ?: $def;
+}
+/** ดัชนีรอบที่กำลังรับสมัครอยู่ตอนนี้ (null = ไม่อยู่ในรอบใด) */
+function admission_round_now(?int $ts = null): ?int
+{
+    $ts ??= time();
+    foreach (admission_rounds() as $i => [$n, $f, $to]) if ($ts >= strtotime($f . ' 00:00:00') && $ts <= strtotime($to . ' 23:59:59')) return $i;
+    return null;
+}
+
 function status_badge(string $s): string
 {
     [$bg, $fg] = STATUS_COLORS[$s] ?? ['#eee', '#333'];

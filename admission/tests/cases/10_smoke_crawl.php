@@ -78,6 +78,6 @@ return function (Suite $s) {
         $t->ok('ครอบคลุมหน้าตรวจใบสมัคร ≥ 6', count(array_filter($keys, fn($k) => str_contains($k, 'admin/view.php?id='))) >= 6); $t->ok('ครอบคลุมหน้าจัดผู้เข้าสอบ', (bool)array_filter($keys, fn($k) => str_contains($k, 'exam_assign.php')));
         $t->ok('ครอบคลุมการดาวน์โหลดชุดสำรอง', (bool)array_filter($keys, fn($k) => str_contains($k, 'backup_download.php'))); $t->ok('ครอบคลุมไฟล์เอกสารผู้สมัคร', (bool)array_filter($keys, fn($k) => str_contains($k, 'file.php?a=')));
         $t->ok('ครอบคลุมส่งออก CSV', (bool)array_filter($keys, fn($k) => str_contains($k, 'export=csv'))); $t->ok('ครอบคลุมหน้าพิมพ์ใบสมัคร/ใบเสร็จ', (bool)array_filter($keys, fn($k) => str_contains($k, 'admin/print.php')) && (bool)array_filter($keys, fn($k) => str_contains($k, 'print_receipt.php')));
-        $t->ok('เมนูผู้ดูแลครบ 8 รายการ', substr_count($pages['/admin/index.php']->body, 'class="px-4 py-3 font-semibold border-b-[3px]') >= 8);
+        $t->ok('เมนูผู้ดูแลครบ 8 รายการ', preg_match_all('~class="px-[0-9.]+ py-3 font-semibold border-b-\[3px\]~', $pages['/admin/index.php']->body) >= 8);
     });
 };
