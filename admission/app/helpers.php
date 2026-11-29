@@ -378,6 +378,7 @@ function app_doc_links(array $app): array
 {
     $out = [];
     foreach (application_docs(($app['applicant_type'] ?? 'thai') === 'foreign' ? 'foreign' : 'thai') as $d) if ($d['col'] && !empty($app[$d['col']])) $out[] = [doc_label($d), $d['key']];
+    if (!empty($app['doc_abbot'])) $out[] = [t('หนังสือรับรอง/อนุญาตจากเจ้าอาวาส', 'Abbot\'s letter'), 'abbot'];
     return $out;
 }
 

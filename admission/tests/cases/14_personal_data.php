@@ -99,4 +99,31 @@ return function (Suite $s) {
         $u2 = $t->registerUser('h2@example.com', 'Eng Two', 'Passw0rdX', 'en'); $r = $u2->submit('/apply.php', $t->appFormForeign(42, ['blood_type' => '', 'chronic_disease' => '']), $t->docsForeign()); $t->has('ต่างชาติ: ต้องกรอก Blood group', $r->text(), 'Please enter: blood group'); $t->has('ต่างชาติ: ต้องกรอก chronic illness', $r->text(), 'Please enter: chronic illness (enter "None" if you have none)');
         $t->exec('ALTER TABLE applications DROP COLUMN blood_type'); $t->ok('migrate ตรวจพบคอลัมน์ที่ขาด', in_array('applications.blood_type', schema_pending(), true)); schema_migrate(); $t->eq('migrate เติมคอลัมน์แล้ว', [], schema_pending());
     });
+    $s->test('ข้อมูลบรรพชิตเพิ่มเติม: บังคับ (ชื่อเดิม วันบวช อุปัชฌาย์ ที่อยู่วัด) + ไม่บังคับ (นักธรรม เปรียญธรรม นิกาย หนังสือเจ้าอาวาส)', function (T $t) {
+        $t->reset(); $a = $t->admin(); $u = $t->registerUser('m9@example.com'); $monk = $t->docs(['monk' => ['m.pdf', $t->pdf(), 'application/pdf']]);
+        $b = $u->get('/apply.php')->body; foreach (['lay_first_name', 'lay_last_name', 'monk_ordain_date', 'monk_preceptor', 'monk_temple_addr', 'monk_temple_province', 'naktham', 'parian', 'nikaya', 'abbot'] as $n) $t->has("ฟอร์มมีช่อง $n", $b, 'name="' . $n . '"');
+        $blank = ['lay_first_name' => '', 'lay_last_name' => '', 'monk_ordain_date' => '', 'monk_preceptor' => '', 'monk_temple_addr' => '', 'monk_temple_province' => ''];
+        $r = $t->submitApp($u, 1, ['prefix' => 'พระ'] + $blank, $monk); foreach (['กรุณากรอกชื่อเดิมก่อนบวช', 'กรุณากรอกนามสกุลเดิมก่อนบวช', 'กรุณากรอกวันที่บรรพชา/อุปสมบท', 'กรุณากรอกพระอุปัชฌาย์', 'กรุณากรอกจังหวัดที่ตั้งวัด', 'กรุณากรอกที่อยู่วัดที่จำพรรษา'] as $m) $t->has("พระต้องกรอก: $m", $r->text(), $m);
+        $r = $t->submitApp($u, 1, ['prefix' => 'สามเณร'] + $blank, $monk); $t->has('สามเณรก็ต้องกรอก', $r->text(), 'กรุณากรอกพระอุปัชฌาย์');
+        $r = $t->submitApp($u, 1, ['prefix' => 'นาย'] + $blank, $t->docs()); $t->redirect('ฆราวาสไม่ต้องกรอกข้อมูลบรรพชิตเลย', $r, 'dashboard.php');
+        $t->exec("UPDATE applications SET status='draft', submitted_at=NULL"); $u2 = $t->registerUser('m10@example.com');
+        foreach ([['monk_ordain_date' => '2999-01-01'], ['monk_ordain_date' => '2005-01-01', 'birth_date' => '2010-01-01'], ['monk_ordain_date' => 'abc'], ['naktham' => 'นักธรรมพิเศษ'], ['parian' => 'Parian 12'], ['nikaya' => 'x'], ['monk_preceptor' => str_repeat('ก', 191)]] as $bad) {
+            $r = $t->submitApp($u2, 2, ['prefix' => 'พระ'] + $bad, $monk); $k = array_key_first($bad); $t->ok("ปฏิเสธ $k", str_contains($r->text(), 'ไม่ถูกต้อง') || str_contains($r->text(), 'ยาวเกินไป'), $k);
+        }
+        // ส่งสำเร็จพร้อมข้อมูลไม่บังคับ + ไฟล์หนังสือเจ้าอาวาส
+        $r = $t->submitApp($u2, 2, ['prefix' => 'พระ', 'monk_ordain_date' => '2021-05-01', 'monk_preceptor' => 'พระครูสมาธิ วัดพระธาตุ', 'lay_first_name' => 'สมศักดิ์', 'lay_last_name' => 'ใจดี', 'monk_temple_addr' => '9 ต.ในเวียง อ.เมือง', 'monk_temple_province' => 'แพร่', 'naktham' => 'Naktham Tho', 'parian' => 'Parian 5', 'nikaya' => 'Dhammayut'], $monk + ['abbot' => ['a.pdf', $t->pdf(), 'application/pdf']]);
+        $t->redirect('พระส่งสำเร็จ', $r, 'dashboard.php'); $row = $t->one('SELECT * FROM applications WHERE user_id=(SELECT id FROM users WHERE email=?)', ['m10@example.com']);
+        $t->eq('บันทึกข้อมูลบรรพชิต', ['2021-05-01', 'พระครูสมาธิ วัดพระธาตุ', 'สมศักดิ์', 'ใจดี', '9 ต.ในเวียง อ.เมือง', 'แพร่', 'Naktham Tho', 'Parian 5', 'Dhammayut'], [$row['monk_ordain_date'], $row['monk_preceptor'], $row['lay_first_name'], $row['lay_last_name'], $row['monk_temple_addr'], $row['monk_temple_province'], $row['naktham'], $row['parian'], $row['nikaya']]);
+        $t->ok('เก็บไฟล์หนังสือเจ้าอาวาส', (bool)preg_match('/^abbot_[0-9a-f]{16}\.pdf$/', (string)$row['doc_abbot']));
+        $t->status('เจ้าหน้าที่เปิดไฟล์หนังสือเจ้าอาวาส', $a->get('/file.php?a=' . $row['id'] . '&t=abbot'), 200); $t->status('เจ้าของเปิดได้', $u2->get('/file.php?a=' . $row['id'] . '&t=abbot'), 200); $t->status('ผู้สมัครอื่นเปิดไม่ได้', $u->get('/file.php?a=' . $row['id'] . '&t=abbot'), 404);
+        $v = $a->get('/admin/view.php?id=' . $row['id']); $x = $v->text(); foreach (['สมศักดิ์ ใจดี', 'พระครูสมาธิ วัดพระธาตุ', '9 ต.ในเวียง อ.เมือง แพร่', 'นักธรรมโท', 'เปรียญธรรม ๕ ประโยค', 'ธรรมยุต'] as $m) $t->has("หลังบ้าน: $m", $x, $m); $t->has('หลังบ้านมีลิงก์ดูหนังสือเจ้าอาวาส', $v->body, 't=abbot');
+        $p = $u2->get('/print.php')->text(); foreach (['ชื่อเดิมก่อนบวช', 'สมศักดิ์ ใจดี', 'พระอุปัชฌาย์', 'พระครูสมาธิ วัดพระธาตุ', 'วัดที่จำพรรษา', 'นักธรรมโท'] as $m) $t->has("ใบสมัครพิมพ์: $m", $p, $m);
+        $pe = $u2->get('/print.php?lang=en')->text(); foreach (['Lay name', 'Preceptor', 'Temple address', 'Naktham Tho'] as $m) $t->has("ใบสมัครพิมพ์ EN: $m", $pe, $m);
+        // เปลี่ยนจากพระเป็นฆราวาสในร่าง → ข้อมูลบรรพชิตถูกล้าง
+        $u3 = $t->registerUser('m11@example.com'); $u3->submit('/apply.php', ['action' => 'save', 'prefix' => 'พระ', 'monk_preceptor' => 'xx', 'naktham' => 'Naktham Ek', 'lay_first_name' => 'ก', 'monk_temple_addr' => 'y']); $u3->submit('/apply.php', ['action' => 'save', 'prefix' => 'นาย', 'monk_preceptor' => 'xx', 'naktham' => 'Naktham Ek']);
+        $d = $t->one('SELECT * FROM applications WHERE user_id=(SELECT id FROM users WHERE email=?)', ['m11@example.com']); $t->eq('เปลี่ยนเป็นฆราวาส → ล้างข้อมูลบรรพชิต', ['', '', '', '', null], [$d['monk_preceptor'], $d['naktham'], $d['lay_first_name'], $d['monk_temple_addr'], $d['monk_ordain_date']]);
+        // ต่างชาติ: Venerable ต้องกรอก
+        $e = $t->registerUser('m12@example.com', 'Ven Test', 'Passw0rdX', 'en'); $r = $e->submit('/apply.php', $t->appFormForeign(77, ['prefix_f' => 'Venerable', 'monk_name' => 'Dhammadipa', 'monk_temple' => 'Wat Test', 'monk_vassa' => '3']), $t->docsForeign(['monk' => ['m.pdf', $t->pdf(), 'application/pdf']]));
+        foreach (['Please enter: lay first name (before ordination)', 'Please enter: ordination date', 'Please enter: preceptor (name and affiliation)', 'Please enter: address of the temple where you stay', 'Please enter: province / state of the temple'] as $m) $t->has("Venerable ต้องกรอก: $m", $r->text(), $m);
+    });
 };
