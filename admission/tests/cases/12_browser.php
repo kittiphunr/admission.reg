@@ -13,13 +13,22 @@ return function (Suite $s) {
         $t->exec("UPDATE applications SET result='passed' WHERE id=?", [$fid]); $t->exec('UPDATE programs SET results_published_at=NOW() WHERE id=1');
         $fu->submit('/reportin.php', ['decision' => 'confirm', 'emergency_name' => 'นางสมบัติ ทดสอบ', 'emergency_phone' => '0898765432', 'emergency_relation' => 'มารดา', 'truth' => '1'], [], '/reportin.php');
         $t->payAndVerify($fu, $a, $fid, 'enrollment'); $a->submit("/admin/reportin_view.php?id=$fid", ['id' => $fid, 'act' => 'verify', 'student_no' => '7000001', 'notify' => ''], [], '/admin/reportin_view.php');
+        $qrDir = $t->env->tmp . '/qr'; @mkdir($qrDir, 0777, true);
         $data = ['base' => $t->env->base, 'draft' => ['email' => 'b_draft@example.com', 'pass' => 'Passw0rdX'], 'pay' => ['email' => 't1@example.com', 'pass' => 'Passw0rdX'], 'full' => ['email' => 't2@example.com', 'pass' => 'Passw0rdX'],
-                 'admin' => ['user' => 'staff', 'pass' => 'Test1234pw'], 'receiptId' => $payId, 'appId' => $pid, 'studentNo' => '7000001'];
+                 'admin' => ['user' => 'staff', 'pass' => 'Test1234pw'], 'receiptId' => $payId, 'appId' => $pid, 'fullId' => $fid, 'studentNo' => '7000001', 'qrDir' => $qrDir, 'appNo' => $t->val('SELECT app_no FROM applications WHERE id=?', [$fid]), 'appSig' => app_qr_sig((string)$t->val('SELECT app_no FROM applications WHERE id=?', [$fid])), 'shotDir' => getenv('TEST_SHOTS') ?: ''];
         $out = (string)shell_exec('cd ' . escapeshellarg(__DIR__ . '/..') . ' && node browser/browser.test.js ' . escapeshellarg(json_encode($data)) . ' 2>&1');
         $line = trim((string)array_slice(array_filter(explode("\n", $out)), -1)[0]); $j = json_decode($line, true);
         if (!$j) throw new RuntimeException('อ่านผลจากสคริปต์เบราว์เซอร์ไม่ได้: ' . mb_substr($out, 0, 400));
         if (isset($j['skip'])) $t->skip($j['skip']); if (isset($j['fatal']) && empty($j['results'])) $t->skip($j['fatal']);
         foreach ($j['results'] ?? [] as $r) $t->ok($r['name'], $r['ok'], $r['detail']);
         if (isset($j['fatal'])) $t->ok('สคริปต์เบราว์เซอร์ทำงานจบ', false, $j['fatal']);
+        // ถอดรหัส QR จากภาพที่เบราว์เซอร์วาดจริง (ต้องมี python3 + opencv; ไม่มีก็ข้ามเฉพาะส่วนนี้)
+        exec('python3 -c "import cv2" 2>&1', $o2, $rc2);
+        if ($rc2 === 0) {
+            $py = 'import cv2,sys;im=cv2.imread(sys.argv[1]);v,_,_=cv2.QRCodeDetector().detectAndDecode(im);print(v)';
+            foreach (glob($qrDir . '/qr_*.png') as $png) { $expect = trim((string)file_get_contents(substr($png, 0, -4) . '.txt')); $got = trim((string)shell_exec('python3 -c ' . escapeshellarg($py) . ' ' . escapeshellarg($png) . ' 2>&1'));
+                $t->eq('สแกน QR ' . basename($png) . ' ได้ลิงก์ตรวจสอบตรงกับในระบบ', $expect, $got); }
+            $t->ok('ถอดรหัส QR ได้อย่างน้อย 4 ภาพ', count(glob($qrDir . '/qr_*.png')) >= 4);
+        }
     });
 };

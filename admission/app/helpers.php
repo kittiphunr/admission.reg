@@ -414,3 +414,36 @@ function icon(string $name, string $size = '1.1em', string $class = ''): string
     if (!isset($paths[$name])) return '';
     return '<svg xmlns="http://www.w3.org/2000/svg" width="' . $size . '" height="' . $size . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="display:inline-block;vertical-align:-0.16em;flex:none"' . ($class !== '' ? ' class="' . htmlspecialchars($class, ENT_QUOTES) . '"' : '') . '>' . $paths[$name] . '</svg>';
 }
+
+// ---------- QR Code ตรวจสอบใบสมัคร (สำหรับเจ้าหน้าที่) ----------
+// ลิงก์ใน QR = admin/check.php?no=เลขที่ใบสมัคร&k=ลายเซ็น HMAC (สร้างจาก app_key เดาไม่ได้)
+// เจ้าหน้าที่ต้องล็อกอินจึงจะเห็นข้อมูล — QR เองไม่มีข้อมูลส่วนบุคคล มีแค่เลขที่ใบสมัครกับลายเซ็น
+function app_qr_sig(string $appNo): string
+{
+    return substr(hash_hmac('sha256', 'qr|' . $appNo, app_key()), 0, 12);
+}
+function app_qr_valid(string $appNo, string $sig): bool
+{
+    return $appNo !== '' && $sig !== '' && hash_equals(app_qr_sig($appNo), $sig);
+}
+function app_qr_url(array $app): string
+{
+    return url('admin/check.php') . '?no=' . rawurlencode((string)$app['app_no']) . '&k=' . app_qr_sig((string)$app['app_no']);
+}
+/** แท็ก canvas ที่ assets/js/qr-render.js วาด QR ให้ (qrcode-generator) — ถ้าไม่มี JS แสดงเลขที่ใบสมัครแทน */
+function app_qr_tag(array $app, string $size = '18mm', string $class = 'qr'): string
+{
+    return '<canvas class="' . e($class) . '" data-qr="' . e(app_qr_url($app)) . '" data-app-no="' . e($app['app_no']) . '" width="2" height="2" style="width:' . e($size) . ';height:' . e($size) . ';image-rendering:pixelated" role="img" aria-label="QR Code ตรวจสอบใบสมัคร ' . e($app['app_no']) . '"></canvas>';
+}
+/** สคริปต์ที่หน้าที่มี QR ต้องโหลด */
+function qr_scripts(): string
+{
+    return '<script src="' . e(href('assets/vendor/qrcode/qrcode.js')) . '"></script><script src="' . e(href('assets/js/qr-render.js')) . '"></script>';
+}
+/** @font-face ของ Sarabun (ฝังในเว็บ ไม่ต้องพึ่ง Google Fonts) — Sarabun (Cadson Demak) SIL OFL 1.1 */
+function font_face_css(?string $dir = null): string
+{
+    $dir = $dir ?? href('assets/fonts/');   // ตัวติดตั้งส่ง path สัมพัทธ์ เพราะยังไม่มี base_url
+    $f = fn(int $w, string $file) => "@font-face{font-family:'Sarabun';font-style:normal;font-weight:$w;font-display:swap;src:url('" . $dir . $file . "') format('woff2')}";
+    return $f(400, 'Sarabun-400Regular.woff2') . $f(600, 'Sarabun-600SemiBold.woff2') . $f(700, 'Sarabun-700Bold.woff2') . $f(800, 'Sarabun-700Bold.woff2');
+}

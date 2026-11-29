@@ -193,7 +193,7 @@ return function (Suite $s) {
     $s->test('ไม่มีอิโมจิในโค้ดหน้าเว็บ — ใช้ Feather Icons (icon()) แทน', function (T $t) {
         $re = '/[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{2B00}-\x{2BFF}\x{2300}-\x{23FF}\x{2190}-\x{21FF}\x{FE0F}]/u'; $bad = [];
         $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(APP_ROOT, FilesystemIterator::SKIP_DOTS));
-        foreach ($it as $f) { $p = $f->getPathname(); if (!preg_match('/\.(php|js)$/', $p) || str_contains($p, '/tests/') || str_contains($p, '/storage/')) continue;
+        foreach ($it as $f) { $p = $f->getPathname(); if (!preg_match('/\.(php|js)$/', $p) || str_contains($p, '/tests/') || str_contains($p, '/storage/') || str_contains($p, '/assets/vendor/')) continue;
             foreach (file($p) as $i => $line) { $code = preg_replace('~^\s*(//|\*|/\*|#).*$~', '', $line); $code = preg_replace('~\s//\s.*$~u', '', $code); if (preg_match($re, $code, $m) && !preg_match('/audit\(|fwrite|echo .*STDERR/', $code)) $bad[] = substr($p, strlen(APP_ROOT) + 1) . ':' . ($i + 1) . ' ' . $m[0]; } }
         $t->eq('ไม่พบอิโมจิ/ลูกศรสัญลักษณ์ในซอร์ส', [], $bad);
         $t->ok('icon() ใช้งานได้ + ชื่อที่ไม่มีคืนค่าว่าง', str_contains(icon('check'), '<svg') && icon('no-such-icon') === '');

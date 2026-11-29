@@ -113,7 +113,7 @@ $err = fn($k) => field_err($errors, $k);
   <p><a class="text-maroon underline" href="<?= e(href('dashboard.php')) ?>"><?= icon('arrow-left') ?> กลับหน้าสถานะ</a></p>
 </div>
 <?php if (!empty($pp)): ?>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script>new QRCode(document.getElementById('qr'),{text:<?= json_encode($pp) ?>,width:180,height:180,correctLevel:QRCode.CorrectLevel.M});</script>
+<script src="<?= e(href('assets/vendor/qrcode/qrcode.js')) ?>"></script>
+<script>(function(){var qr=qrcode(0,'M');qr.addData(<?= json_encode($pp) ?>,'Byte');qr.make();var cv=document.createElement('canvas'),n=qr.getModuleCount(),px=8,m=2,s=(n+m*2)*px,x;cv.width=cv.height=s;cv.style.cssText='width:180px;height:180px;image-rendering:pixelated';cv.setAttribute('role','img');cv.setAttribute('aria-label','QR พร้อมเพย์');x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,s,s);x.fillStyle='#000';for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(qr.isDark(r,c))x.fillRect((c+m)*px,(r+m)*px,px,px);document.getElementById('qr').appendChild(cv)})();</script>
 <?php endif; ?>
 <?php require __DIR__ . '/partials/footer.php'; ?>

@@ -43,7 +43,7 @@ $head = fn($icon, $color, $title, $sub) => '<div class="flex items-center gap-3 
       <?php endforeach; ?>
     </ol>
   </div>
-  <div class="<?= CARD_CLS ?>" id="docs">
+  <div data-anim class="<?= CARD_CLS ?>" id="docs">
     <?= $head(icon('file-text'), '#8B0057', 'เอกสารพื้นฐานที่ควรเตรียม', 'จัดเตรียมเอกสารให้ครบถ้วน อ่านได้ชัดเจน และมีข้อมูลตรงกันทุกฉบับ') ?>
     <div class="grid md:grid-cols-2 gap-3">
       <?php foreach (application_docs() as $i => $d): $tone = doc_tone($i); ?>
@@ -54,7 +54,7 @@ $head = fn($icon, $color, $title, $sub) => '<div class="flex items-center gap-3 
       <?php endforeach; ?>
     </div>
   </div>
-  <div class="<?= CARD_CLS ?>">
+  <div data-anim class="<?= CARD_CLS ?>">
     <?= $head(icon('check'), '#A67F1F', 'ตรวจสอบก่อนยื่นสมัคร', 'ตรวจรายการสำคัญอีกครั้งก่อนส่งใบสมัครให้เจ้าหน้าที่') ?>
     <div class="grid md:grid-cols-2 gap-3">
       <?php foreach ($checks4 as $i => $t): $tone = doc_tone($i); ?>
@@ -69,7 +69,7 @@ $head = fn($icon, $color, $title, $sub) => '<div class="flex items-center gap-3 
   <p class="text-muted mb-5">รายละเอียดจำนวนรับและคุณสมบัติ เป็นไปตามประกาศของมหาวิทยาลัย</p>
   <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
     <?php foreach ($programs as $p): ?>
-      <div class="<?= CARD_CLS ?>">
+      <div data-anim class="<?= CARD_CLS ?>">
         <span class="inline-block rounded-full bg-[#E1EDF8] text-[#1F5E8C] text-sm font-bold px-3"><?= e($p['level']) ?></span>
         <h4 class="font-bold text-maroon mt-2"><?= e($p['name']) ?></h4>
         <p class="text-muted text-sm"><?= e($p['faculty']) ?></p>
@@ -82,11 +82,11 @@ $head = fn($icon, $color, $title, $sub) => '<div class="flex items-center gap-3 
       $anyResults = (int)row('SELECT COUNT(*) c FROM programs WHERE results_published_at IS NOT NULL AND results_published_at <= NOW()')['c']; ?>
 <section class="max-w-6xl mx-auto px-4 pb-10">
   <div class="grid md:grid-cols-2 gap-4">
-    <div class="<?= CARD_CLS ?>"><h3 class="font-bold text-maroon text-lg"><?= icon('calendar') ?> กำหนดการสอบ/สัมภาษณ์</h3>
+    <div data-anim class="<?= CARD_CLS ?>"><h3 class="font-bold text-maroon text-lg"><?= icon('calendar') ?> กำหนดการสอบ/สัมภาษณ์</h3>
       <?php foreach ($upcoming as $s): ?><p class="mt-2 text-sm"><b><?= e(thai_date($s['exam_date'])) ?> <?= e(exam_time_range($s)) ?></b><br><?= e($s['title']) ?> · <?= e($s['pname'] ?? 'ทุกสาขา') ?></p><?php endforeach; ?>
       <?php if (!$upcoming): ?><p class="mt-2 text-sm text-muted">ยังไม่มีการประกาศกำหนดการ</p><?php endif; ?>
       <a class="inline-block mt-3 underline text-maroon font-semibold" href="<?= e(href('schedule.php')) ?>">ดูกำหนดการทั้งหมด <?= icon('arrow-right') ?></a></div>
-    <div class="<?= CARD_CLS ?>"><h3 class="font-bold text-maroon text-lg"><?= icon('volume-2') ?> ประกาศผลการคัดเลือก</h3>
+    <div data-anim class="<?= CARD_CLS ?>"><h3 class="font-bold text-maroon text-lg"><?= icon('volume-2') ?> ประกาศผลการคัดเลือก</h3>
       <p class="mt-2 text-sm <?= $anyResults ? '' : 'text-muted' ?>"><?= $anyResults ? 'ประกาศผลแล้วบางสาขา ผู้สมัครเข้าสู่ระบบเพื่อดูผลของตนเองได้ทันที' : 'ยังไม่มีการประกาศผล ระบบจะแจ้งทางอีเมลเมื่อประกาศ' ?></p>
       <a class="inline-block mt-3 underline text-maroon font-semibold" href="<?= e(href('results.php')) ?>">ดูประกาศผล <?= icon('arrow-right') ?></a></div>
   </div>

@@ -17,8 +17,6 @@ $navItem = function (string $path, string $label, array $also = []) use ($script
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= e($pageTitle ?? 'ระบบรับสมัครนิสิต') ?> | รับสมัครนิสิต ๒๕๗๐ มจร.แพร่</title>
 <link rel="icon" type="image/png" href="<?= e(href('assets/favicon.png')) ?>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.16"></script>
 <script>
 tailwind.config = { theme: { extend: {
@@ -26,8 +24,9 @@ tailwind.config = { theme: { extend: {
   colors: { maroon: { DEFAULT:'#B0006A', dk:'#7E004B' }, saffron:'#C99D21', gold:'#C9922B', cream:'#FDF6F9', line:'#EBDCE3', ink:'#2A2024', muted:'#6B5F63' }
 }}};
 </script>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
+<script src="<?= e(href('assets/vendor/sweetalert2/sweetalert2.all.min.js')) ?>"></script>
 <style>
+<?= font_face_css() ?>
   html{font-size:var(--fs,16px)}
   input:focus,select:focus,textarea:focus{outline:3px solid #C99D21;outline-offset:0;border-color:#B0006A}
   .swal2-popup{font-family:Sarabun,system-ui,sans-serif}

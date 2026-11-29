@@ -18,11 +18,11 @@ return function (Suite $s) {
     $s->test('หน้าชำระเงิน: บัญชี ยอดเป็นตัวอักษร และ QR พร้อมเพย์ที่ถูกต้อง', function (T $t) {
         $t->reset(); [$u, $id] = $t->makeApplicant(2); $t->approve($t->admin(), $id);
         $r = $u->get('/pay.php'); $t->has('ธนาคาร', $r->text(), 'ธนาคารทดสอบ'); $t->has('เลขบัญชี', $r->text(), '123-4-56789-0'); $t->has('ยอด', $r->text(), '200.00'); $t->has('ยอดเป็นตัวอักษร', $r->text(), 'สองร้อยบาทถ้วน');
-        $t->has('หมายเหตุจากมหาวิทยาลัย', $r->text(), 'ระบุเลขที่ใบสมัคร'); $t->has('โหลดไลบรารี QR', $r->body, 'qrcode.min.js');
-        $t->ok('มี payload QR', preg_match('/text:("00020101[^"]+")/', $r->body, $m) === 1);
+        $t->has('หมายเหตุจากมหาวิทยาลัย', $r->text(), 'ระบุเลขที่ใบสมัคร'); $t->has('โหลดไลบรารี QR', $r->body, 'assets/vendor/qrcode/qrcode.js');
+        $t->ok('มี payload QR', preg_match('/addData\(("00020101[^"]+")/', $r->body, $m) === 1);
         $payload = json_decode($m[1]); $t->eq('CRC ของ payload ถูกต้อง', crc16_ccitt(substr($payload, 0, -4)), substr($payload, -4));
         $t->has('payload มียอด 200.00', $payload, '5406200.00'); $t->has('payload มีเบอร์พร้อมเพย์ที่ตั้งไว้', $payload, '0066812345678');
-        $t->setConfig(['payment.promptpay_id' => '']); $t->lacks('ไม่ตั้งพร้อมเพย์ → ไม่มี QR', $u->get('/pay.php')->body, 'new QRCode');
+        $t->setConfig(['payment.promptpay_id' => '']); $t->lacks('ไม่ตั้งพร้อมเพย์ → ไม่มี QR', $u->get('/pay.php')->body, 'addData(');
     });
 
     $s->test('ส่งสลิป: ตรวจข้อมูล/ไฟล์ปลอม/ส่งซ้ำขณะรอตรวจ/ควบคุมการเข้าถึงสลิป', function (T $t) {

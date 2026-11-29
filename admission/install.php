@@ -127,10 +127,10 @@ function page(string $title, string $body, int $step = 0, bool $stepper = true):
     echo '<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>' . ie($title) . ' | ติดตั้งระบบรับสมัครนิสิต</title>
 <link rel="icon" type="image/png" href="assets/favicon.png">
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>' . font_face_css('assets/fonts/') . '</style>
 <script src="https://cdn.tailwindcss.com/3.4.16"></script>
 <script>tailwind.config={theme:{extend:{fontFamily:{sans:["Sarabun","system-ui","sans-serif"]},colors:{maroon:{DEFAULT:"#B0006A",dk:"#7E004B"},saffron:"#C99D21",cream:"#FDF6F9",line:"#EBDCE3",muted:"#6B5F63"}}}}</script>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
+<script src="assets/vendor/sweetalert2/sweetalert2.all.min.js"></script>
 <style>input:focus,select:focus,textarea:focus{outline:3px solid #C99D21;border-color:#B0006A}.swal2-popup{font-family:Sarabun,sans-serif}</style></head>
 <body class="bg-cream text-[#2A2024] font-sans min-h-screen">
 <header class="bg-white border-b-4 border-saffron"><div class="max-w-3xl mx-auto px-4 py-3 flex items-center gap-4">

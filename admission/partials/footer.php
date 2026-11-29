@@ -7,6 +7,9 @@
     <p class="opacity-80">ข้อมูลส่วนบุคคลของท่านได้รับการคุ้มครองตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. ๒๕๖๒</p>
   </div>
 </footer>
+<?php if (!empty($needQr)) echo qr_scripts(), "\n"; ?>
+<script src="<?= e(href('assets/vendor/animejs/anime.umd.min.js')) ?>" defer></script>
+<script src="<?= e(href('assets/js/motion.js')) ?>" defer></script>
 <script>
 (function(){
   var NAVY='#B0006A';

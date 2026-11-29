@@ -69,6 +69,11 @@ const A4_PX = 1122.5;
     rec(`${name}: ปุ่มบันทึก PDF ได้ไฟล์ PDF จริง`, buf.slice(0, 5).toString() === '%PDF-' && buf.length > 5000 && dl.suggestedFilename().endsWith('.pdf'), dl.suggestedFilename() + ' ' + buf.length); await killSwal(f); await f.waitForTimeout(300);
     const [dl2] = await Promise.all([f.waitForEvent('download', { timeout: 60000 }), f.click('#bPng')]); const buf2 = fs.readFileSync(await dl2.path());
     rec(`${name}: ปุ่มบันทึก PNG ได้ภาพ PNG จริง`, buf2.slice(1, 4).toString() === 'PNG' && buf2.length > 20000 && dl2.suggestedFilename().endsWith('.png'), dl2.suggestedFilename() + ' ' + buf2.length); await killSwal(f);
+    if (cfg.shotDir) await f.screenshot({ path: `${cfg.shotDir}/print_${prints.findIndex(x => x[0] === path)}.png`, fullPage: true });
+    const qr = await f.evaluate(() => { const c = document.querySelector('canvas.qr[data-qr]'); if (!c) return null; const x = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let dark = 0; for (let i = 0; i < x.length; i += 4) if (x[i] < 100) dark++; return { ready: c.dataset.qrReady === '1', modules: +c.dataset.qrModules, w: c.getBoundingClientRect().width, ratio: dark / (x.length / 4), url: c.dataset.qr, png: c.toDataURL('image/png') }; });
+    rec(`${name}: มี QR Code ที่วาดเสร็จ`, qr && qr.ready && qr.modules >= 21 && qr.ratio > 0.25 && qr.ratio < 0.65, qr ? `modules=${qr.modules} dark=${qr.ratio.toFixed(2)}` : 'ไม่พบ canvas');
+    rec(`${name}: QR ใหญ่พอสแกน (≥ 15 มม.)`, qr && qr.w / 3.7795 >= 15, qr ? `${(qr.w / 3.7795).toFixed(1)}mm` : '');
+    if (qr) { require('fs').writeFileSync(`${cfg.qrDir}/qr_${prints.findIndex(x => x[0] === path)}.png`, Buffer.from(qr.png.split(',')[1], 'base64')); require('fs').writeFileSync(`${cfg.qrDir}/qr_${prints.findIndex(x => x[0] === path)}.txt`, qr.url); }
     rec(`${name}: ปุ่มพิมพ์อยู่ในแถบเครื่องมือและซ่อนตอนพิมพ์`, await f.evaluate(() => { const tb = document.querySelector('.toolbar'); return !!document.getElementById('bPrint') && !!tb; }));
   }
   rec('หน้าพิมพ์ใบสมัครแทรกรูปถ่ายและตราสัญลักษณ์', await (async () => { await f.goto(cfg.base + '/print.php', { waitUntil: 'networkidle' }); return f.evaluate(() => { const i = document.querySelector('.photo img'); return !!i && i.naturalWidth > 0 && document.querySelector('img.seal').naturalWidth > 0; }); })());
@@ -87,6 +92,17 @@ const A4_PX = 1122.5;
   await a.setViewportSize({ width: 390, height: 800 }); await a.reload({ waitUntil: 'networkidle' }); await a.waitForTimeout(500); await killSwal(a); rec('สถิติบนมือถือ: ไม่มีแถบเลื่อนแนวนอนของหน้า', await a.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2)); await a.setViewportSize({ width: 1100, height: 900 });
   await a.goto(cfg.base + '/admin/backups.php', { waitUntil: 'networkidle' }); await killSwal(a); await a.click('button:has-text("สำรองข้อมูลตอนนี้")'); const t4 = await swalTitle(a); rec('สำรองข้อมูล → กล่องยืนยัน', t4 && t4.includes('สำรองข้อมูลตอนนี้'), t4); await a.click('.swal2-cancel');
   await a.goto(cfg.base + '/admin/view.php?id=' + cfg.appId, { waitUntil: 'networkidle' }); await killSwal(a); await a.click('button:has-text("บันทึก")'); const t5 = await swalTitle(a); rec('เปลี่ยนสถานะ → กล่องยืนยัน', t5 && t5.includes('บันทึกสถานะ'), t5); await a.click('.swal2-cancel');
+  await a.goto(cfg.base + '/admin/view.php?id=' + cfg.fullId, { waitUntil: 'networkidle' }); await killSwal(a);
+  rec('ตรวจใบสมัคร: QR ประจำใบสมัครวาดเสร็จ', await a.evaluate(() => document.querySelector('canvas.qr[data-qr-ready="1"]') !== null));
+  if (cfg.shotDir) await a.screenshot({ path: `${cfg.shotDir}/admin_view.png`, fullPage: true });
+  const pv = a.locator('[data-preview]').first(); const nPrev = await a.locator('[data-preview]').count(); rec('ตรวจใบสมัคร: มีปุ่มดูตัวอย่างเอกสารครบทุกไฟล์', nPrev >= 6, 'พบ ' + nPrev);
+  let pdfOk = false, imgOk = false;
+  for (let i = 0; i < nPrev; i++) { await a.locator('[data-preview]').nth(i).click(); await a.waitForTimeout(1500); try { await a.waitForSelector('#docPrev canvas[data-pdf-page], #docPrev img, #docPrev p[style*="B3261E"]', { timeout: 15000 }); } catch (e) {}
+    if (await a.locator('#docPrev canvas[data-pdf-page]').count() > 0) { pdfOk = pdfOk || await a.evaluate(() => { const c = document.querySelector('#docPrev canvas[data-pdf-page]'); const x = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let j = 0; j < x.length; j += 4) if (x[j] < 200) return true; return false; }); }
+    if (await a.locator('#docPrev img').count() > 0) imgOk = imgOk || await a.evaluate(() => document.querySelector('#docPrev img').naturalWidth > 0);
+    await killSwal(a); }
+  if (cfg.shotDir) { await a.locator('[data-preview]').first().click(); await a.waitForTimeout(2500); await a.screenshot({ path: `${cfg.shotDir}/preview.png` }); await killSwal(a); await a.goto(cfg.base + '/admin/check.php?no=' + cfg.appNo + '&k=' + cfg.appSig, { waitUntil: 'networkidle' }); await a.waitForTimeout(3600); await a.screenshot({ path: `${cfg.shotDir}/check.png`, fullPage: true }); }
+  rec('ดูตัวอย่าง PDF ด้วย PDF.js ได้ (วาดหน้าเอกสารลง canvas)', pdfOk); rec('ดูตัวอย่างรูปภาพในหน้าได้', imgOk);
   await a.goto(cfg.base + '/admin/exams.php', { waitUntil: 'networkidle' }); await killSwal(a); await a.click('button:has-text("ลบ")'); const t6 = await swalTitle(a); rec('ลบรอบสอบ → กล่องยืนยัน (ป้องกันกดพลาด)', t6 && t6.includes('ลบรอบสอบ'), t6); await a.click('.swal2-cancel'); rec('ยกเลิกแล้วรอบสอบยังอยู่', (await a.locator('table tbody tr').count()) >= 1);
   await a.click('button:has-text("ออกจากระบบ")'); const t7 = await swalTitle(a); rec('ออกจากระบบ → กล่องยืนยัน', t7 && t7.includes('ออกจากระบบ'), t7); await a.click('.swal2-cancel');
 

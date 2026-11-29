@@ -49,7 +49,7 @@ if ($status !== 'rejected') foreach ($steps as [$k]) if (empty($doneMap[$k])) { 
       <a href="<?= e(href('apply.php')) ?>" class="<?= BTN_CLS ?> mt-5"><?= $started ? 'กรอกใบสมัครต่อ' : 'เริ่มกรอกใบสมัคร' ?></a>
     </section>
   <?php else: ?>
-    <section class="<?= CARD_CLS ?>">
+    <section data-anim class="<?= CARD_CLS ?>">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div class="text-sm text-muted">เลขที่ใบสมัคร</div>
@@ -81,6 +81,11 @@ if ($status !== 'rejected') foreach ($steps as [$k]) if (empty($doneMap[$k])) { 
         } ?><?= e($help) ?></p>
       <div class="mt-4"><a href="<?= e(href('print.php')) ?>" target="_blank" class="<?= BTN2_CLS ?>"><?= icon('printer') ?> พิมพ์ใบสมัคร / บันทึก PDF / PNG</a>
         <span class="block text-sm text-muted mt-1">ใบสมัครแทรกรูปถ่ายของท่านให้อัตโนมัติ พร้อมช่องลงนาม</span></div>
+      <?php $needQr = true; ?>
+      <div class="mt-4 flex items-center gap-4 rounded-lg border border-line bg-cream p-3">
+        <?= app_qr_tag($app, '104px', 'qr rounded bg-white') ?>
+        <div class="text-sm"><b class="text-maroon">QR Code ประจำใบสมัคร <?= e($app['app_no']) ?></b><br>เจ้าหน้าที่ใช้สแกนตรวจสอบใบสมัคร — พิมพ์อยู่ท้ายใบสมัคร บัตรประจำตัวผู้เข้าสอบ หลักฐานการชำระเงิน และแบบรายงานตัวทุกฉบับ<br><span class="text-muted">QR ไม่มีข้อมูลส่วนตัว เปิดดูได้เฉพาะเจ้าหน้าที่ที่ล็อกอิน</span></div>
+      </div>
       <?php if ($status === 'revision'): ?>
         <?php $n = array_values(array_filter($history, fn($h) => $h['status'] === 'revision'))[0]['note'] ?? ''; ?>
         <?php if ($n): ?><div class="mt-3 rounded-lg border border-[#F0D9A0] bg-[#FFF8E6] p-4 whitespace-pre-line"><b>ข้อความจากเจ้าหน้าที่:</b><br><?= e($n) ?></div><?php endif; ?>
@@ -119,7 +124,7 @@ if ($status !== 'rejected') foreach ($steps as [$k]) if (empty($doneMap[$k])) { 
     <?php endif; ?>
 
     <?php if ($passedPub): $inWin = in_report_window($prog); ?>
-      <section class="<?= CARD_CLS ?>">
+      <section data-anim class="<?= CARD_CLS ?>">
         <h3 class="text-lg font-bold text-maroon mb-2">รายงานตัวนิสิตใหม่</h3>
         <div class="flex flex-wrap items-center gap-3">
           <div class="text-sm text-muted">ช่วงรายงานตัว: <b><?= $prog['report_open'] ? e(thai_date($prog['report_open'])) : 'เปิดแล้ว' ?> – <?= $prog['report_close'] ? e(thai_date($prog['report_close'])) : 'ตามประกาศ' ?></b></div>
@@ -140,7 +145,7 @@ if ($status !== 'rejected') foreach ($steps as [$k]) if (empty($doneMap[$k])) { 
     <?php endif; ?>
 
     <?php if ($status === 'approved'): ?>
-      <section class="<?= CARD_CLS ?>">
+      <section data-anim class="<?= CARD_CLS ?>">
         <h3 class="text-lg font-bold text-maroon mb-3">กำหนดการสอบ / สัมภาษณ์ของท่าน</h3>
         <?php if ($exam): ?>
           <div class="grid sm:grid-cols-[1fr,auto] gap-4 items-center">
@@ -161,7 +166,7 @@ if ($status !== 'rejected') foreach ($steps as [$k]) if (empty($doneMap[$k])) { 
     <?php endif; ?>
 
     <div class="grid md:grid-cols-2 gap-6">
-      <section class="<?= CARD_CLS ?>">
+      <section data-anim class="<?= CARD_CLS ?>">
         <h3 class="text-lg font-bold text-maroon mb-3">ข้อมูลที่ท่านส่ง</h3>
         <dl class="grid grid-cols-[auto,1fr] gap-x-4 gap-y-2 text-[0.95rem]">
           <dt class="text-muted">ชื่อ-นามสกุล</dt><dd class="font-semibold"><?= e($app['prefix'] . $app['first_name'] . ' ' . $app['last_name']) ?></dd>
@@ -179,7 +184,7 @@ if ($status !== 'rejected') foreach ($steps as [$k]) if (empty($doneMap[$k])) { 
         </dl>
       </section>
 
-      <section class="<?= CARD_CLS ?>">
+      <section data-anim class="<?= CARD_CLS ?>">
         <h3 class="text-lg font-bold text-maroon mb-3">ประวัติการดำเนินการ</h3>
         <ol class="relative border-l-2 border-line ml-2 space-y-4">
           <?php foreach ($history as $h): ?>

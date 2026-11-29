@@ -212,7 +212,18 @@ final class T
         return implode('', $d) . ((11 - $s % 11) % 10);
     }
     public function png(): string { return base64_decode(self::PNG_B64); }
-    public function pdf(): string { return "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"; }
+    /** PDF 1 หน้าที่ถูกต้องตามมาตรฐาน (มีตาราง xref) — เปิดด้วย PDF.js ได้จริง */
+    public function pdf(): string
+    {
+        $objs = ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>', '<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>',
+                null, '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>'];
+        $stream = "BT /F1 24 Tf 40 100 Td (TEST PDF) Tj ET"; $objs[3] = '<</Length ' . strlen($stream) . ">>\nstream\n$stream\nendstream";
+        $out = "%PDF-1.4\n"; $off = [];
+        foreach ($objs as $i => $o) { $off[] = strlen($out); $out .= ($i + 1) . " 0 obj\n$o\nendobj\n"; }
+        $x = strlen($out); $out .= "xref\n0 " . (count($objs) + 1) . "\n0000000000 65535 f \n";
+        foreach ($off as $o) $out .= sprintf("%010d 00000 n \n", $o);
+        return $out . "trailer\n<</Size " . (count($objs) + 1) . "/Root 1 0 R>>\nstartxref\n$x\n%%EOF";
+    }
     /** ไฟล์เอกสาร 5 รายการที่จำเป็นเสมอ (+ $extra) */
     public function docs(array $extra = []): array
     {
