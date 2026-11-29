@@ -1,6 +1,6 @@
 <?php
 // ค่าธรรมเนียมการศึกษา ปีการศึกษา ๒๕๗๐ — ตามประกาศมหาวิทยาลัย (ตารางอัตราค่าธรรมเนียมการศึกษา)
-// แก้ไขตัวเลขได้ที่ไฟล์นี้ไฟล์เดียว: หน้า fees.php, ส่วนสรุปในหน้าแรก และกล่องค่าใช้จ่ายในฟอร์มสมัครอ่านจากข้อมูลชุดนี้
+// ค่าเริ่มต้นอยู่ในไฟล์นี้ (fee_defaults) · ผู้ดูแลแก้ไขได้ที่ admin/fees.php (เก็บในตาราง fee_revisions) · ใช้ที่: หน้า fees.php, ส่วนสรุปในหน้าแรก และกล่องค่าใช้จ่ายในฟอร์มสมัครอ่านจากข้อมูลชุดนี้
 // หมายเหตุ: เป็นค่าธรรมเนียมการศึกษา "ไม่รวม" ค่าสมัครสอบ/ค่าแรกเข้า (ตั้งที่ payment.* ใน config และแจ้งในหน้าชำระเงิน)
 //   null = “-” (ไม่มีรายการ/ไม่เก็บ ตามตารางประกาศ)
 
@@ -8,7 +8,7 @@
  * ระดับปริญญาตรี: แต่ละแถว = [คณะ, สาขาวิชา, ภาคการศึกษาละ (บรรพชิต, คฤหัสถ์), ภาคฤดูร้อน (บรรพชิต, คฤหัสถ์), ตลอดหลักสูตร (บรรพชิต, คฤหัสถ์ — ถ้าตารางประกาศตัวเลขเดียวใส่ไว้ที่ lay และ monk = null, 'single' => true)]
  * 'match' = [ระดับในตาราง programs, ชื่อสาขาไม่รวมคำว่า “สาขาวิชา”] ใช้จับคู่กับสาขาที่เปิดรับสมัคร
  */
-function fee_data(): array
+function fee_defaults(): array
 {
     return [
         'bachelor_weekday' => [
@@ -43,6 +43,42 @@ function fee_data(): array
             ],
         ],
     ];
+}
+/** ตรวจโครงสร้างข้อมูลค่าธรรมเนียม: คืนรายการข้อผิดพลาด (ว่าง = ใช้ได้) */
+function fee_validate(array $d): array
+{
+    $err = []; $keys = ['bachelor_weekday', 'bachelor_weekend', 'master', 'doctor'];
+    foreach ($keys as $k) {
+        $g = $d[$k] ?? null;
+        if (!is_array($g) || !isset($g['rows']) || !is_array($g['rows'])) { $err[] = "ไม่พบกลุ่ม $k"; continue; }
+        foreach ($g['rows'] as $i => $r) {
+            $n = $i + 1; $lbl = $g['title'] . " แถว $n";
+            if (trim((string)($r['program'] ?? '')) === '') $err[] = "$lbl: ต้องระบุชื่อสาขาวิชา";
+            $nums = $g['kind'] === 'bachelor' ? array_merge($r['term'] ?? [], $r['summer'] ?? [], $r['total'] ?? [])
+                : [$r['terms'] ?? 0, $r['per_term'] ?? 0, $r['total'] ?? 0, $r['thesis'] ?? null];
+            foreach ($nums as $v) if ($v !== null && (!is_int($v) || $v < 0 || $v > 10000000)) { $err[] = "$lbl: ตัวเลขต้องเป็นจำนวนเต็มบาท 0–10,000,000"; break; }
+        }
+    }
+    return $err;
+}
+/** ข้อมูลค่าธรรมเนียมที่ใช้งานจริง = ฉบับแก้ไขล่าสุดในฐานข้อมูล (ถ้าไม่มี/ผิดรูป ใช้ค่าเริ่มต้น) */
+function fee_data(): array
+{
+    static $cache = null;
+    if ($cache !== null) return $cache;
+    $cache = fee_defaults();
+    try {
+        $r = row('SELECT data FROM fee_revisions ORDER BY id DESC LIMIT 1');
+        $d = $r ? json_decode((string)$r['data'], true) : null;
+        if (is_array($d) && !fee_validate($d)) $cache = $d;
+    } catch (Throwable $e) { /* ยังไม่มีตาราง: ใช้ค่าเริ่มต้น */ }
+    return $cache;
+}
+/** ฉบับที่ใช้อยู่ (id, note, created_at) หรือ null เมื่อใช้ค่าเริ่มต้น */
+function fee_current_revision(): ?array
+{
+    try { return row('SELECT r.id, r.note, r.created_at, a.name AS admin_name FROM fee_revisions r LEFT JOIN admin_users a ON a.id=r.admin_id ORDER BY r.id DESC LIMIT 1') ?: null; }
+    catch (Throwable $e) { return null; }
 }
 function fee_baht($n): string { return $n === null ? '-' : number_format((float)$n); }
 /** ชื่อกลุ่ม/สาขา/คณะ ตามภาษา (ข้อมูลภาษาอังกฤษอยู่ในคีย์ title_en / program_en / faculty_en) */
