@@ -7,7 +7,7 @@ return function (Suite $s) {
         $t->reset(); $a = $t->admin();
         $t->registerUser('b_draft@example.com'); $t->registerUser('b_e2e@example.com'); $t->registerUser('b_fe2e@example.com', 'Foreign E2E', 'Passw0rdX', 'en');
         [$pu, $pid] = $t->makeApplicant(1); $t->approve($a, $pid);   // ผ่านเอกสาร ยังไม่ชำระ
-        [$fu, $fid] = $t->makeApplicant(2, 1, ['prefix' => 'พระ'], $t->docs(['monk' => ['m.pdf', $t->pdf(), 'application/pdf']])); $t->approve($a, $fid); $payId = $t->payAndVerify($fu, $a, $fid);
+        [$fu, $fid] = $t->makeApplicant(2, 1, ['prefix' => 'พระ', 'line_id' => 'sumedho.line', 'naktham' => 'Naktham Ek', 'parian' => 'Parian 9', 'nikaya' => 'Dhammayut', 'chronic_disease' => 'เบาหวาน ความดันโลหิตสูง ภูมิแพ้ฝุ่น และโรคหอบหืด (รักษาต่อเนื่อง)', 'father_name' => 'นายสมชาย ทดสอบนามสกุลยาวมากเป็นพิเศษ', 'monk_preceptor' => 'พระครูสมาธิวิหารกิจ เจ้าอาวาสวัดพระธาตุช่อแฮ จังหวัดแพร่'], $t->docs(['monk' => ['m.pdf', $t->pdf(), 'application/pdf']])); $t->approve($a, $fid); $payId = $t->payAndVerify($fu, $a, $fid);
         $a->submit('/admin/exams.php?edit=new', ['act' => 'save', 'id' => '0', 'title' => 'สอบ', 'kind' => 'both', 'exam_date' => '2027-01-17', 'start_time' => '09:00', 'end_time' => '12:00', 'venue' => 'ห้อง', 'room' => '1', 'program_id' => '', 'capacity' => '', 'note' => ''], [], '/admin/exams.php');
         $a->submit('/admin/exam_assign.php?id=1', ['id' => 1, 'act' => 'auto', 'notify' => ''], [], '/admin/exam_assign.php');
         $t->exec("UPDATE applications SET result='passed' WHERE id=?", [$fid]); $t->exec('UPDATE programs SET results_published_at=NOW() WHERE id=1');
