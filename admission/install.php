@@ -139,7 +139,7 @@ function page(string $title, string $body, int $step = 0, bool $stepper = true):
     if ($stepper) {
         echo '<ol class="flex flex-wrap gap-2 mb-6 text-sm">';
         foreach ($labels as $i => $l) {
-            $cls = $i < $step ? 'bg-[#DDF0E4] text-[#1E7A46]' : ($i === $step ? 'bg-maroon text-white' : 'bg-[#F1E4EB] text-muted');
+            $cls = $i < $step ? 'bg-[#DDF0E4] text-[#176338]' : ($i === $step ? 'bg-maroon text-white' : 'bg-[#F1E4EB] text-muted');
             echo '<li class="rounded-full px-3 py-1 font-semibold ' . $cls . '">' . ($i < $step ? icon('check') : $i) . ' ' . ie($l) . '</li>';
         }
         echo '</ol>';
