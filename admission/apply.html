@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>สมัครเรียน | รับสมัครนิสิต 2570 มจร.แพร่</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css"></head><body>
+<div class="util"><div class="wrap">
+ <span>ขนาดอักษร:</span>
+ <button data-fs="n" aria-label="ขนาดปกติ">A</button><button data-fs="l" aria-label="ขนาดใหญ่" style="font-size:1.1em">A</button><button data-fs="xl" aria-label="ขนาดใหญ่พิเศษ" style="font-size:1.3em">A</button>
+ <span class="sep">|</span><a href="#">TH</a><a href="#">EN</a>
+ <span class="sep">|</span><a href="#">กระทู้ถามตอบ</a><a href="admin.html">เจ้าหน้าที่</a>
+</div></div>
+<header class="brand"><div class="wrap"><div class="logo" aria-hidden="true">มจร</div>
+ <div><h1>ระบบรับสมัครนิสิตใหม่ ปีการศึกษา ๒๕๗๐</h1><p>มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย วิทยาเขตแพร่</p></div></div></header>
+<nav class="main" aria-label="เมนูหลัก"><div class="wrap"><a href="index.html">หน้าหลัก</a><a href="apply.html" aria-current="page">สมัครเรียน</a><a href="status.html">ตรวจสอบสถานะ</a><a href="index.html#dates">กำหนดการ</a><a href="index.html#faq">คำถามที่พบบ่อย</a></div></nav>
+<section><div class="wrap" style="max-width:860px">
+ <h3 class="sec">สมัครเรียนออนไลน์ ปีการศึกษา ๒๕๗๐</h3>
+ <p class="lead">กรอกข้อมูลให้ครบถ้วน ใช้เวลาประมาณ 10–15 นาที</p>
+ <ol class="stepper"><li class="on">1 ข้อมูลส่วนตัว</li><li>2 เลือกสาขา</li><li>3 แนบเอกสาร</li><li>4 ยืนยัน</li></ol>
+ <div class="notice"><b>เตรียมให้พร้อม:</b> รูปถ่าย · สำเนาบัตรประชาชน · ใบแสดงผลการเรียน · อีเมลและเบอร์มือถือที่ติดต่อได้จริง</div>
+ <form id="f" novalidate>
+ <div class="form"><fieldset><legend>ส่วนที่ 1 ข้อมูลผู้สมัคร</legend>
+  <div class="row"><div><label>รหัสผู้สมัคร</label><input readonly value="MCUPR70-ออกให้หลังกดยืนยัน"><p class="hint">ระบบสร้างให้อัตโนมัติ ไม่สามารถแก้ไขได้</p></div>
+  <div data-f><label for="t">คำนำหน้า / สถานะ <span class="req">*</span></label><select id="t" required><option value="">— เลือก —</option><option>นาย</option><option>นางสาว</option><option>นาง</option><option>พระภิกษุ</option><option>สามเณร</option></select><p class="err">ฟิลด์นี้จำเป็นต้องระบุ</p></div></div>
+  <div class="row"><div data-f><label for="fn">ชื่อ <span class="req">*</span></label><input id="fn" name="fn" type="text" required placeholder=""><p class="err">ฟิลด์นี้จำเป็นต้องระบุ</p></div><div data-f><label for="ln">นามสกุล / ฉายา <span class="req">*</span></label><input id="ln" name="ln" type="text" required placeholder=""><p class="err">ฟิลด์นี้จำเป็นต้องระบุ</p></div></div>
+  <div class="row"><div data-f><label for="cid">เลขบัตรประชาชน 13 หลัก <span class="req">*</span></label><input id="cid" name="cid" type="text" required placeholder=""><p class="hint">ใช้เพื่อยืนยันตัวตนเท่านั้น ระบบจะเข้ารหัสเก็บไว้</p><p class="err">ฟิลด์นี้จำเป็นต้องระบุ</p></div><div data-f><label for="dob">วันเกิด <span class="req">*</span></label><input id="dob" name="dob" type="date" required placeholder=""><p class="err">ฟิลด์นี้จำเป็นต้องระบุ</p></div></div>
+  <div class="row"><div data-f><label for="em">อีเมล <span class="req">*</span></label><input id="em" name="em" type="email" required placeholder=""><p class="hint">ใช้รับแจ้งผลการพิจารณา</p><p class="err">ฟิลด์นี้จำเป็นต้องระบุ</p></div><div data-f><label for="tel">โทรศัพท์มือถือ <span class="req">*</span></label><input id="tel" name="tel" type="tel" required placeholder="0xx-xxx-xxxx"><p class="err">ฟิลด์นี้จำเป็นต้องระบุ</p></div></div></fieldset></div>
+ <div class="form"><fieldset><legend>ส่วนที่ 2 เลือกสาขาที่สมัคร</legend>
+  <div class="row"><div data-f><label for="pg">สาขาวิชา <span class="req">*</span></label><select id="pg" required><option value="">— เลือก —</option><option>พระพุทธศาสนา</option><option>รัฐศาสตร์</option><option>การสอนภาษาอังกฤษ</option><option>พยาบาลศาสตร์</option></select><p class="err">ฟิลด์นี้จำเป็นต้องระบุ</p></div>
+  <div data-f><label for="sch">สถานศึกษาเดิม <span class="req">*</span></label><input id="sch" name="sch" type="text" required placeholder=""><p class="err">ฟิลด์นี้จำเป็นต้องระบุ</p></div></div></fieldset></div>
+ <div class="form"><fieldset><legend>ส่วนที่ 3 แนบเอกสาร</legend>
+  <div class="row"><div data-f><label for="ph1">รูปถ่าย (JPG/PNG) <span class="req">*</span></label><input id="ph1" name="ph1" type="file" required placeholder=""><p class="hint">ไม่เกิน 5 MB</p><p class="err">ฟิลด์นี้จำเป็นต้องระบุ</p></div><div data-f><label for="id1">สำเนาบัตรประชาชน <span class="req">*</span></label><input id="id1" name="id1" type="file" required placeholder=""><p class="hint">JPG/PNG/PDF ไม่เกิน 5 MB</p><p class="err">ฟิลด์นี้จำเป็นต้องระบุ</p></div><div data-f><label for="tr1">ใบแสดงผลการเรียน <span class="req">*</span></label><input id="tr1" name="tr1" type="file" required placeholder=""><p class="hint">PDF ไม่เกิน 5 MB</p><p class="err">ฟิลด์นี้จำเป็นต้องระบุ</p></div></div></fieldset></div>
+ <div class="form"><label style="font-weight:400"><input type="checkbox" id="pdpa" style="width:auto" required> ข้าพเจ้ายินยอมให้มหาวิทยาลัยเก็บและใช้ข้อมูลส่วนบุคคลเพื่อการรับสมัครนักศึกษา ตาม <a href="#">นโยบายความเป็นส่วนตัว</a> <span class="req">*</span></label>
+  <p class="err" id="pe">กรุณากดยอมรับก่อนส่งใบสมัคร</p>
+  <p style="margin-top:16px"><button class="btn solid" type="submit">ยืนยันการสมัคร</button></p></div>
+ </form>
+ <div id="done" class="form" hidden><h4 class="fs">✅ สมัครเรียบร้อยแล้ว</h4><p>ขอบคุณ คุณ<b id="nm"></b> ใบสมัครของท่านถูกส่งแล้ว</p>
+  <p>รหัสผู้สมัครของท่าน</p><p><span class="code">MCUPR70-A7K29</span></p>
+  <div class="notice"><b>สำคัญ:</b> โปรดจดหรือถ่ายภาพรหัสนี้เก็บไว้ ใช้ตรวจสอบสถานะและแจ้งชำระเงิน (ส่งสำเนาไปยังอีเมลของท่านด้วย)</div>
+  <a class="btn solid" href="status.html">ไปหน้าตรวจสอบสถานะ</a></div>
+</div></section>
+<footer><div class="wrap">
+ <p><b>งานรับสมัครนิสิต มจร. วิทยาเขตแพร่</b> · โทร. (ใส่หมายเลข) · อีเมล (ใส่อีเมล)</p>
+ <p>ข้อมูลส่วนบุคคลของท่านได้รับการคุ้มครองตาม พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล พ.ศ. ๒๕๖๒ · <a href="#">นโยบายความเป็นส่วนตัว</a></p>
+ <p class="sample">ต้นแบบหน้าจอ (Prototype) — ข้อมูลทั้งหมดเป็นข้อมูลตัวอย่าง</p></div></footer>
+<script src="assets/app.js"></script><script>
+var p=new URLSearchParams(location.search).get("program");if(p)document.getElementById("pg").value=p;
+document.getElementById("f").addEventListener("submit",function(e){e.preventDefault();var bad=false;
+ this.querySelectorAll("[data-f]").forEach(function(d){var i=d.querySelector("input,select");var v=!i.value;d.classList.toggle("invalid",v);bad=bad||v});
+ var c=document.getElementById("pdpa");document.getElementById("pe").style.display=c.checked?"none":"block";bad=bad||!c.checked;
+ if(bad){var x=document.querySelector(".invalid");if(x)x.scrollIntoView({behavior:"smooth",block:"center"});return}
+ document.getElementById("nm").textContent=" "+document.getElementById("fn").value;
+ this.hidden=true;document.getElementById("done").hidden=false;scrollTo(0,0)});
+</script></body></html>

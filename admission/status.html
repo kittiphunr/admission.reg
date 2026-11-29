@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ตรวจสอบสถานะ | รับสมัครนิสิต 2570 มจร.แพร่</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css"></head><body>
+<div class="util"><div class="wrap">
+ <span>ขนาดอักษร:</span>
+ <button data-fs="n" aria-label="ขนาดปกติ">A</button><button data-fs="l" aria-label="ขนาดใหญ่" style="font-size:1.1em">A</button><button data-fs="xl" aria-label="ขนาดใหญ่พิเศษ" style="font-size:1.3em">A</button>
+ <span class="sep">|</span><a href="#">TH</a><a href="#">EN</a>
+ <span class="sep">|</span><a href="#">กระทู้ถามตอบ</a><a href="admin.html">เจ้าหน้าที่</a>
+</div></div>
+<header class="brand"><div class="wrap"><div class="logo" aria-hidden="true">มจร</div>
+ <div><h1>ระบบรับสมัครนิสิตใหม่ ปีการศึกษา ๒๕๗๐</h1><p>มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย วิทยาเขตแพร่</p></div></div></header>
+<nav class="main" aria-label="เมนูหลัก"><div class="wrap"><a href="index.html">หน้าหลัก</a><a href="apply.html">สมัครเรียน</a><a href="status.html" aria-current="page">ตรวจสอบสถานะ</a><a href="index.html#dates">กำหนดการ</a><a href="index.html#faq">คำถามที่พบบ่อย</a></div></nav>
+<section><div class="wrap"><h3 class="sec">ตรวจสอบสถานะการสมัคร</h3><p class="lead">พิมพ์รหัสผู้สมัคร (MCUPR70-…) หรือชื่อของท่านในช่องค้นหา</p>
+ <div class="legend">
+  <div><span class="badge b-wait">รอตรวจสอบ</span><p>เจ้าหน้าที่กำลังตรวจเอกสาร ยังไม่ต้องดำเนินการใด</p></div>
+  <div><span class="badge b-ok">ผ่านเอกสาร</span><p>ชำระค่าสมัคร (ถ้ามี) แล้วแจ้งชำระเงิน</p></div>
+  <div><span class="badge b-fix">แก้ไขเอกสาร</span><p>ดูข้อเสนอแนะทางอีเมล แล้วส่งเอกสารใหม่</p></div>
+  <div><span class="badge b-no">ไม่ผ่านคุณสมบัติ</span><p>ไม่เข้าเกณฑ์ตามประกาศ</p></div></div>
+ <div class="bar"><input type="search" data-filter="#tb" placeholder="🔎 ค้นหารหัสผู้สมัครหรือชื่อ" aria-label="ค้นหา"></div>
+ <div class="tbl-wrap" id="tb"><table class="t"><thead><tr><th>รหัสผู้สมัคร</th><th>ชื่อ-นามสกุล</th><th>สาขา</th><th>สถานะเอกสาร</th><th>การชำระเงิน</th></tr></thead><tbody><tr><td><b>MCUPR70-A7K29</b></td><td>พระมหา… (ตัวอย่าง)</td><td>พระพุทธศาสนา</td><td><span class="badge b-wait">รอตรวจสอบ</span></td><td>—</td></tr><tr><td><b>MCUPR70-B3M81</b></td><td>นางสาว… (ตัวอย่าง)</td><td>รัฐศาสตร์</td><td><span class="badge b-ok">ผ่านเอกสาร</span></td><td>รอชำระ</td></tr><tr><td><b>MCUPR70-C5Q12</b></td><td>นาย… (ตัวอย่าง)</td><td>การสอนภาษาอังกฤษ</td><td><span class="badge b-fix">แก้ไขเอกสาร</span></td><td>—</td></tr><tr><td><b>MCUPR70-D9T44</b></td><td>สามเณร… (ตัวอย่าง)</td><td>พระพุทธศาสนา</td><td><span class="badge b-ok">ผ่านเอกสาร</span></td><td>ชำระแล้ว</td></tr><tr><td><b>MCUPR70-E2R67</b></td><td>นางสาว… (ตัวอย่าง)</td><td>พยาบาลศาสตร์</td><td><span class="badge b-no">ไม่ผ่านคุณสมบัติ</span></td><td>—</td></tr></tbody></table></div>
+ <p class="sample">ข้อมูลตัวอย่าง · ระบบจริงจะแสดงชื่อแบบปิดบังบางส่วน และไม่แสดงเลขบัตรประชาชน</p></div></section>
+<section id="pay" style="background:#fff"><div class="wrap" style="max-width:860px"><h3 class="sec">แจ้งชำระเงินค่าสมัคร</h3>
+ <div class="form"><div class="row">
+  <div><label>รหัสผู้สมัคร *</label><input placeholder="MCUPR70-…"></div><div><label>จำนวนเงิน (บาท) *</label><input type="number"></div>
+  <div><label>วันที่โอน *</label><input type="date"></div><div><label>เวลา *</label><input type="time"></div>
+  <div><label>หลักฐานการโอน (สลิป) *</label><input type="file"></div></div>
+  <button class="btn solid">แจ้งชำระเงิน</button></div></div></section>
+<footer><div class="wrap">
+ <p><b>งานรับสมัครนิสิต มจร. วิทยาเขตแพร่</b> · โทร. (ใส่หมายเลข) · อีเมล (ใส่อีเมล)</p>
+ <p>ข้อมูลส่วนบุคคลของท่านได้รับการคุ้มครองตาม พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล พ.ศ. ๒๕๖๒ · <a href="#">นโยบายความเป็นส่วนตัว</a></p>
+ <p class="sample">ต้นแบบหน้าจอ (Prototype) — ข้อมูลทั้งหมดเป็นข้อมูลตัวอย่าง</p></div></footer>
+<script src="assets/app.js"></script></body></html>
