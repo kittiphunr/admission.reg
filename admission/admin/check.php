@@ -19,14 +19,15 @@ $pays = $app ? rows('SELECT kind, amount, status, receipt_no FROM payments WHERE
 $ri = $app ? row('SELECT status, decision, student_no FROM reportins WHERE application_id=?', [$app['id']]) : null;
 $pageTitle = 'ตรวจสอบใบสมัครด้วย QR';
 require dirname(__DIR__) . '/partials/header.php';
-$tone = $sigOk ? ['#E2F1E8', '#1E7A46', 'check-circle', 'QR Code ถูกต้อง — ออกโดยระบบนี้'] : ($bad ? ['#F9DEDC', '#B3261E', 'alert-triangle', 'QR Code ไม่ถูกต้อง — อาจถูกแก้ไขหรือปลอมแปลง'] : ['#FFF3D6', '#9A6200', 'search', 'ค้นหาด้วยเลขที่ใบสมัคร (ไม่ได้สแกนจาก QR)']);
+$tone = $sigOk ? ['#E2F1E8', '#1E7A46', 'check-circle', 'QR Code ถูกต้อง — ออกโดยระบบนี้'] : ($bad ? ['#F9DEDC', '#B3261E', 'alert-triangle', 'QR Code ไม่ถูกต้อง — อาจถูกแก้ไขหรือปลอมแปลง'] : ['#FFF3D6', '#9A6200', 'search', 'ค้นหาด้วยเลขที่ใบสมัคร / สแกนบาร์โค้ด (ไม่ได้สแกนจาก QR)']);
 ?>
 <div class="max-w-3xl mx-auto px-4 py-8 space-y-5">
   <h2 class="text-2xl font-bold text-maroon">ตรวจสอบใบสมัครด้วย QR Code</h2>
 
+  <p class="text-muted -mt-2">สแกน QR Code ด้วยกล้องมือถือ หรือใช้เครื่องสแกนบาร์โค้ด (USB/Bluetooth) ยิงที่บาร์โค้ดเลขที่ใบสมัคร — เคอร์เซอร์อยู่ในช่องด้านล่างอยู่แล้ว เครื่องสแกนจะกรอกและค้นหาให้ทันที</p>
   <form method="get" class="<?= CARD_CLS ?> flex flex-wrap gap-3 items-end">
     <div class="flex-1 min-w-[14rem]"><label class="font-semibold" for="no">เลขที่ใบสมัคร</label>
-      <input class="<?= INPUT_CLS ?>" id="no" name="no" value="<?= e($no) ?>" placeholder="เช่น MCUPR<?= e(cfg('cycle.code', '70')) ?>-00001" autocomplete="off" autofocus></div>
+      <input class="<?= INPUT_CLS ?>" id="no" name="no" value="<?= e($no) ?>" placeholder="เช่น MCUPR<?= e(cfg('cycle.code', '70')) ?>-00001" autocomplete="off" autofocus onfocus="this.select()"></div>
     <button class="<?= BTN_CLS ?>"><?= icon('search') ?> ตรวจสอบ</button>
   </form>
 

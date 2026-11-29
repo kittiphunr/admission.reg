@@ -78,6 +78,21 @@ $head = fn($icon, $color, $title, $sub) => '<div class="flex items-center gap-3 
   </div>
 </section>
 
+<section class="max-w-6xl mx-auto px-4 pb-10" id="fees">
+  <div data-anim class="<?= CARD_CLS ?>">
+    <h3 class="text-2xl font-bold text-maroon"><?= icon('credit-card') ?> ค่าใช้จ่ายตลอดหลักสูตร</h3>
+    <p class="text-muted mb-4">ค่าธรรมเนียมการศึกษา ปีการศึกษา ๒๕๗๐ ตามประกาศมหาวิทยาลัย (ไม่รวมค่าสมัครสอบและค่าแรกเข้า)</p>
+    <div class="grid sm:grid-cols-3 gap-4">
+      <?php foreach (fee_ranges() as $lv => $r): ?>
+        <div class="rounded-xl border border-line bg-cream p-4"><span class="inline-block rounded-full bg-[#E1EDF8] text-[#1F5E8C] text-sm font-bold px-3"><?= e($lv) ?></span>
+          <div class="mt-2 text-2xl font-extrabold text-maroon tabular-nums"><?= $r['min'] === $r['max'] ? e(number_format($r['min'])) : e(number_format($r['min'])) . ' – ' . e(number_format($r['max'])) ?> <span class="text-base font-semibold">บาท</span></div>
+          <div class="text-sm text-muted">ตลอดหลักสูตร (แตกต่างตามสาขา/ภาคเรียน)</div></div>
+      <?php endforeach; ?>
+    </div>
+    <a class="inline-block mt-4 underline text-maroon font-semibold" href="<?= e(href('fees.php')) ?>">ดูตารางค่าธรรมเนียมแต่ละสาขา <?= icon('arrow-right') ?></a>
+  </div>
+</section>
+
 <?php $upcoming = rows('SELECT s.*, p.name AS pname FROM exam_sessions s LEFT JOIN programs p ON p.id=s.program_id WHERE s.active=1 AND s.exam_date >= CURDATE() ORDER BY s.exam_date, s.start_time LIMIT 3');
       $anyResults = (int)row('SELECT COUNT(*) c FROM programs WHERE results_published_at IS NOT NULL AND results_published_at <= NOW()')['c']; ?>
 <section class="max-w-6xl mx-auto px-4 pb-10">

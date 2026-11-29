@@ -20,20 +20,30 @@ $prefixes = ['นาย', 'นางสาว', 'นาง', 'พระ', 'ส�
 
 $errors = [];
 $nameChanged = (bool)$app['name_changed'];
-$f = [
-    'prefix' => $app['prefix'], 'first_name' => $app['first_name'], 'last_name' => $app['last_name'],
-    'national_id' => dec_value($app['national_id_enc']), 'birth_date' => (string)$app['birth_date'],
-    'phone' => $app['phone'], 'address' => (string)$app['address'], 'school' => $app['school'],
-    'gpa' => $app['gpa'] !== null ? (string)$app['gpa'] : '', 'program_id' => (string)$app['program_id'],
-];
+$PLAIN = ['prefix', 'first_name', 'last_name', 'name_en_first', 'name_en_last', 'gender', 'birth_date', 'nationality', 'ethnicity', 'religion', 'monk_name', 'monk_temple', 'monk_vassa',
+          'line_id', 'father_name', 'mother_name', 'school'];
+$f = [];
+foreach ($PLAIN as $k) $f[$k] = $app[$k] === null ? '' : (string)$app[$k];
+foreach (['nationality' => 'ไทย', 'ethnicity' => 'ไทย', 'religion' => 'พุทธ'] as $k => $d) if ($f[$k] === '') $f[$k] = $d;   // ค่าเริ่มต้นที่พบบ่อย แก้ไขได้
+$f += ['national_id' => dec_value($app['national_id_enc']), 'phone' => (string)$app['phone'], 'parent_phone' => (string)$app['parent_phone'],
+       'gpa' => $app['gpa'] !== null ? (string)$app['gpa'] : '', 'program_id' => (string)$app['program_id']];
+foreach (['reg', 'cur'] as $pf) foreach (ADDR_PARTS as $pt) $f["{$pf}_$pt"] = (string)$app["{$pf}_$pt"];
+$curSame = $app['reg_line'] !== '' && $app['reg_line'] === $app['cur_line'] && $app['reg_zip'] === $app['cur_zip'] && $app['reg_subdistrict'] === $app['cur_subdistrict'];
 
 if (is_post()) {
     csrf_check();
     $submit = post('action') === 'submit';
     foreach ($f as $k => $_) $f[$k] = post($k);
-    $f['national_id'] = preg_replace('/\D/', '', $f['national_id']);
-    $f['phone'] = preg_replace('/[^\d+\-\s]/', '', $f['phone']);
+    foreach (['reg', 'cur'] as $pf) foreach (ADDR_PARTS as $pt) $f["{$pf}_$pt"] = post("{$pf}_$pt");
+    $f['national_id'] = preg_replace('/\D/', '', $f['national_id']);   // รับทั้ง 1-2345-67890-12-3 และตัวเลขล้วน
     $nameChanged = !empty($_POST['name_changed']);
+    $curSame = !empty($_POST['cur_same']);
+    if ($curSame) foreach (ADDR_PARTS as $pt) $f["cur_$pt"] = $f["reg_$pt"];   // ใช้ที่อยู่เดียวกับทะเบียนบ้าน
+    $isMonk = in_array($f['prefix'], ['พระ', 'สามเณร'], true);
+    foreach (['phone' => 'เบอร์โทรศัพท์', 'parent_phone' => 'เบอร์โทรผู้ปกครอง'] as $pk => $pl) {   // จัดรูปแบบเบอร์แบบเดียวกับ Formsmith: 081-234-5678 / +856 20 1234 5678
+        [$fmt, $okp] = phone_normalize($f[$pk]);
+        if (!$okp) $errors[$pk] = 'รูปแบบ' . $pl . 'ไม่ถูกต้อง (ตัวอย่าง 081-234-5678 หรือ +856 20 1234 5678)'; else $f[$pk] = $fmt;
+    }
 
     // ---- ตรวจรูปแบบ (ทั้งบันทึกร่างและส่ง) ----
     if ($f['prefix'] !== '' && !in_array($f['prefix'], $prefixes, true)) $errors['prefix'] = 'ตัวเลือกไม่ถูกต้อง';
@@ -41,7 +51,17 @@ if (is_post()) {
     if ($f['birth_date'] !== '' && (!($t = strtotime($f['birth_date'])) || $t > time() || $t < strtotime('1930-01-01'))) $errors['birth_date'] = 'วันเกิดไม่ถูกต้อง';
     if ($f['gpa'] !== '' && (!is_numeric($f['gpa']) || (float)$f['gpa'] < 0 || (float)$f['gpa'] > 4)) $errors['gpa'] = 'เกรดเฉลี่ยต้องอยู่ระหว่าง 0.00 – 4.00';
     if ($f['program_id'] !== '' && !in_array((int)$f['program_id'], array_column($programs, 'id'), true)) $errors['program_id'] = 'กรุณาเลือกสาขา';
-    if ($f['phone'] !== '' && strlen(preg_replace('/\D/', '', $f['phone'])) < 9) $errors['phone'] = 'เบอร์โทรศัพท์ไม่ถูกต้อง';
+    foreach (['name_en_first' => 'ชื่อ (อังกฤษ)', 'name_en_last' => 'นามสกุล (อังกฤษ)'] as $k => $l)
+        if ($f[$k] !== '' && !preg_match("/^[A-Za-z][A-Za-z .'-]{0,99}$/", $f[$k])) $errors[$k] = $l . 'ต้องเป็นตัวอักษรภาษาอังกฤษ';
+    if ($f['gender'] !== '' && !in_array($f['gender'], ['ชาย', 'หญิง'], true)) $errors['gender'] = 'ตัวเลือกไม่ถูกต้อง';
+    foreach (['first_name' => 100, 'last_name' => 100, 'monk_name' => 100, 'monk_temple' => 190, 'nationality' => 60, 'ethnicity' => 60, 'religion' => 60, 'line_id' => 60, 'father_name' => 190, 'mother_name' => 190, 'school' => 190] as $k => $max)
+        if (mb_strlen($f[$k]) > $max) $errors[$k] = "ยาวเกินไป (ไม่เกิน $max ตัวอักษร)";
+    if ($f['line_id'] !== '' && !preg_match('/^[A-Za-z0-9._@-]{2,60}$/', $f['line_id'])) $errors['line_id'] = 'LINE ID ใช้ได้เฉพาะ A-Z 0-9 . _ - @';
+    if ($f['monk_vassa'] !== '' && (!ctype_digit($f['monk_vassa']) || (int)$f['monk_vassa'] > 99)) $errors['monk_vassa'] = 'พรรษาต้องเป็นตัวเลข 0–99';
+    foreach (['reg', 'cur'] as $pf) {
+        $v = []; foreach (ADDR_PARTS as $pt) $v[$pt] = $f["{$pf}_$pt"];
+        foreach (address_errors($v, $submit) as $pt => $m) $errors["{$pf}_$pt"] = $m;
+    }
 
     // ---- ตรวจไฟล์ที่อัปโหลดใหม่ ----
     $newFiles = [];
@@ -58,8 +78,12 @@ if (is_post()) {
     // ---- เงื่อนไขเพิ่มเติมตอนกด "ส่งใบสมัคร" ----
     if ($submit) {
         if (!cycle_open()) $errors['_'] = 'ขณะนี้ไม่อยู่ในช่วงรับสมัคร (' . thai_date(cfg('cycle.open')) . ' – ' . thai_date(cfg('cycle.close')) . ')';
-        foreach (['prefix' => 'คำนำหน้า', 'first_name' => 'ชื่อ', 'last_name' => 'นามสกุล', 'national_id' => 'เลขบัตรประชาชน', 'birth_date' => 'วันเกิด',
-                  'phone' => 'เบอร์โทรศัพท์', 'address' => 'ที่อยู่', 'school' => 'สถานศึกษาเดิม', 'gpa' => 'เกรดเฉลี่ย', 'program_id' => 'สาขาวิชา'] as $k => $label) {
+        $req = ['prefix' => 'คำนำหน้า', 'first_name' => 'ชื่อ', 'last_name' => 'นามสกุล', 'name_en_first' => 'ชื่อภาษาอังกฤษ', 'name_en_last' => 'นามสกุลภาษาอังกฤษ', 'gender' => 'เพศ',
+                'national_id' => 'เลขบัตรประชาชน', 'birth_date' => 'วันเกิด', 'nationality' => 'สัญชาติ', 'ethnicity' => 'เชื้อชาติ', 'religion' => 'ศาสนา',
+                'phone' => 'เบอร์โทรศัพท์', 'father_name' => 'ชื่อบิดา (ถ้าไม่ทราบ/ถึงแก่กรรม ให้ระบุ “-”)', 'mother_name' => 'ชื่อมารดา (ถ้าไม่ทราบ/ถึงแก่กรรม ให้ระบุ “-”)',
+                'school' => 'สถานศึกษาเดิม', 'gpa' => 'เกรดเฉลี่ย', 'program_id' => 'สาขาวิชา'];
+        if ($isMonk) $req += ['monk_name' => 'ฉายา', 'monk_temple' => 'วัดที่สังกัด', 'monk_vassa' => 'พรรษา'];
+        foreach ($req as $k => $label) {
             if ($f[$k] === '' && !isset($errors[$k])) $errors[$k] = "กรุณากรอก{$label}";
         }
         foreach ($docs as $key => $d) {
@@ -91,12 +115,19 @@ if (is_post()) {
     }
 
     if (!$errors) {
+        $curAddr = []; foreach (ADDR_PARTS as $pt) $curAddr[$pt] = $f["cur_$pt"];
+        $cols = [];   // ข้อมูลส่วนบุคคลเพิ่มเติม (เก็บตามชื่อคอลัมน์)
+        foreach (['name_en_first', 'name_en_last', 'gender', 'nationality', 'ethnicity', 'religion', 'monk_name', 'monk_temple', 'line_id', 'father_name', 'mother_name', 'parent_phone'] as $k) $cols[$k] = $f[$k];
+        $cols['monk_vassa'] = $isMonk && $f['monk_vassa'] !== '' ? (int)$f['monk_vassa'] : null;
+        if (!$isMonk) { $cols['monk_name'] = ''; $cols['monk_temple'] = ''; }
+        foreach (['reg', 'cur'] as $pf) foreach (ADDR_PARTS as $pt) $cols["{$pf}_$pt"] = $f["{$pf}_$pt"];
+        foreach ($cols as $c => $v) { $set[] = "$c=?"; $par[] = $v; }
         $set = array_merge($set, ['prefix=?', 'first_name=?', 'last_name=?', 'national_id_enc=?', 'national_id_hash=?', 'birth_date=?', 'phone=?', 'address=?', 'school=?', 'gpa=?', 'program_id=?', 'name_changed=?', 'updated_at=?']);
         $par = array_merge($par, [
             $f['prefix'], $f['first_name'], $f['last_name'],
             $f['national_id'] !== '' ? enc_value($f['national_id']) : null,
             $f['national_id'] !== '' ? hash_value($f['national_id']) : null,
-            $f['birth_date'] ?: null, $f['phone'], $f['address'], $f['school'],
+            $f['birth_date'] ?: null, $f['phone'], address_compose($curAddr), $f['school'],
             $f['gpa'] !== '' ? number_format((float)$f['gpa'], 2, '.', '') : null,
             $f['program_id'] !== '' ? (int)$f['program_id'] : null, $nameChanged ? 1 : 0, now(),
         ]);
@@ -150,7 +181,7 @@ $req = '<span class="text-[#B3261E]">*</span>';
     <?= csrf_field() ?>
 
     <section class="<?= CARD_CLS ?>">
-      <h3 class="text-lg font-bold text-maroon mb-4">1. ข้อมูลผู้สมัคร</h3>
+      <h3 class="text-lg font-bold text-maroon mb-4">1. ข้อมูลส่วนบุคคล</h3>
       <div class="grid sm:grid-cols-3 gap-4">
         <div>
           <label class="font-semibold" for="prefix">คำนำหน้า <?= $req ?></label>
@@ -159,28 +190,80 @@ $req = '<span class="text-[#B3261E]">*</span>';
             <?php foreach ($prefixes as $p): ?><option <?= $f['prefix'] === $p ? 'selected' : '' ?>><?= e($p) ?></option><?php endforeach; ?>
           </select><?= $err('prefix') ?>
         </div>
-        <div><label class="font-semibold" for="first_name">ชื่อ / ฉายา <?= $req ?></label>
-          <input class="<?= INPUT_CLS ?>" id="first_name" name="first_name" value="<?= e($f['first_name']) ?>"><?= $err('first_name') ?></div>
-        <div><label class="font-semibold" for="last_name">นามสกุล <?= $req ?></label>
-          <input class="<?= INPUT_CLS ?>" id="last_name" name="last_name" value="<?= e($f['last_name']) ?>"><?= $err('last_name') ?></div>
+        <div><label class="font-semibold" for="first_name">ชื่อ <?= $req ?> <span class="font-normal text-muted">(ภาษาไทย)</span></label>
+          <input class="<?= INPUT_CLS ?>" id="first_name" name="first_name" autocomplete="given-name" value="<?= e($f['first_name']) ?>"><?= $err('first_name') ?></div>
+        <div><label class="font-semibold" for="last_name">นามสกุล <?= $req ?> <span class="font-normal text-muted">(ภาษาไทย)</span></label>
+          <input class="<?= INPUT_CLS ?>" id="last_name" name="last_name" autocomplete="family-name" value="<?= e($f['last_name']) ?>"><?= $err('last_name') ?></div>
+        <div class="sm:col-start-2"><label class="font-semibold" for="name_en_first">First name <?= $req ?> <span class="font-normal text-muted">(ภาษาอังกฤษ)</span></label>
+          <input class="<?= INPUT_CLS ?>" id="name_en_first" name="name_en_first" autocapitalize="words" spellcheck="false" value="<?= e($f['name_en_first']) ?>" placeholder="Somying"><?= $err('name_en_first') ?></div>
+        <div><label class="font-semibold" for="name_en_last">Last name <?= $req ?> <span class="font-normal text-muted">(ภาษาอังกฤษ)</span></label>
+          <input class="<?= INPUT_CLS ?>" id="name_en_last" name="name_en_last" autocapitalize="words" spellcheck="false" value="<?= e($f['name_en_last']) ?>" placeholder="Tadsorb"><?= $err('name_en_last') ?></div>
       </div>
+
+      <div id="monkBox" class="mt-4 rounded-xl border border-line bg-cream p-4" <?= in_array($f['prefix'], ['พระ', 'สามเณร'], true) ? '' : 'hidden' ?>>
+        <b class="text-maroon">ข้อมูลบรรพชิต</b> <span class="text-sm text-muted">(กรอกเมื่อเลือกคำนำหน้า พระ / สามเณร)</span>
+        <div class="grid sm:grid-cols-3 gap-4 mt-3">
+          <div><label class="font-semibold" for="monk_name">ฉายา <?= $req ?></label><input class="<?= INPUT_CLS ?>" id="monk_name" name="monk_name" value="<?= e($f['monk_name']) ?>"><?= $err('monk_name') ?></div>
+          <div><label class="font-semibold" for="monk_temple">วัดที่สังกัด <?= $req ?></label><input class="<?= INPUT_CLS ?>" id="monk_temple" name="monk_temple" value="<?= e($f['monk_temple']) ?>"><?= $err('monk_temple') ?></div>
+          <div><label class="font-semibold" for="monk_vassa">พรรษา <?= $req ?></label><input class="<?= INPUT_CLS ?>" id="monk_vassa" name="monk_vassa" inputmode="numeric" maxlength="2" value="<?= e($f['monk_vassa']) ?>" placeholder="0 – 99"><?= $err('monk_vassa') ?></div>
+        </div>
+      </div>
+
       <div class="grid sm:grid-cols-2 gap-4 mt-4">
-        <div><label class="font-semibold" for="national_id">เลขบัตรประชาชน 13 หลัก <?= $req ?></label>
-          <input class="<?= INPUT_CLS ?>" id="national_id" name="national_id" inputmode="numeric" maxlength="17" value="<?= e($f['national_id']) ?>">
-          <p class="text-sm text-muted mt-1">ใช้ยืนยันตัวตนเท่านั้น ระบบเข้ารหัสเก็บไว้</p><?= $err('national_id') ?></div>
-        <div><label class="font-semibold" for="birth_date">วันเกิด <?= $req ?></label>
-          <input class="<?= INPUT_CLS ?>" type="date" id="birth_date" name="birth_date" value="<?= e($f['birth_date']) ?>"><?= $err('birth_date') ?></div>
-        <div><label class="font-semibold" for="phone">โทรศัพท์มือถือ <?= $req ?></label>
-          <input class="<?= INPUT_CLS ?>" type="tel" id="phone" name="phone" value="<?= e($f['phone']) ?>" placeholder="0xx-xxx-xxxx"><?= $err('phone') ?></div>
-        <div><label class="font-semibold">อีเมล</label>
-          <input class="<?= INPUT_CLS ?> bg-[#F6E9EF] font-bold text-maroon" value="<?= e($user['email']) ?>" readonly></div>
+        <div class="sm:col-span-2"><label class="font-semibold" id="national_id-l" for="national_id">เลขบัตรประชาชน 13 หลัก <?= $req ?></label>
+          <?= widget_nid('national_id', $f['national_id']) ?>
+          <p class="text-sm text-muted mt-1">รูปแบบ x-xxxx-xxxxx-xx-x · ใช้ยืนยันตัวตนเท่านั้น ระบบเข้ารหัสเก็บไว้ · วางเลขทั้งชุดลงในช่องแรกได้</p><?= $err('national_id') ?></div>
+        <div><label class="font-semibold" for="birth_date">วัน/เดือน/ปีเกิด <?= $req ?></label>
+          <input class="<?= INPUT_CLS ?>" type="date" id="birth_date" name="birth_date" autocomplete="bday" value="<?= e($f['birth_date']) ?>"><?= $err('birth_date') ?></div>
+        <div><span class="font-semibold" id="gender-l">เพศ <?= $req ?></span>
+          <div class="flex gap-6 mt-2" role="radiogroup" aria-labelledby="gender-l">
+            <?php foreach (['ชาย', 'หญิง'] as $g): ?><label class="inline-flex items-center gap-2 cursor-pointer"><input type="radio" name="gender" value="<?= e($g) ?>" class="h-5 w-5" <?= $f['gender'] === $g ? 'checked' : '' ?>> <?= e($g) ?></label><?php endforeach; ?>
+          </div><?= $err('gender') ?></div>
       </div>
-      <div class="mt-4"><label class="font-semibold" for="address">ที่อยู่ปัจจุบัน <?= $req ?></label>
-        <textarea class="<?= INPUT_CLS ?>" rows="3" id="address" name="address"><?= e($f['address']) ?></textarea><?= $err('address') ?></div>
+      <datalist id="dl-nat"><option value="ไทย"><option value="ลาว"><option value="เมียนมา"><option value="กัมพูชา"><option value="เวียดนาม"><option value="จีน"></datalist>
+      <datalist id="dl-eth"><option value="ไทย"><option value="ไทใหญ่"><option value="ลาว"><option value="เมียนมา"><option value="จีน"></datalist>
+      <datalist id="dl-rel"><option value="พุทธ"><option value="คริสต์"><option value="อิสลาม"><option value="ฮินดู"><option value="ซิกข์"></datalist>
+      <div class="grid sm:grid-cols-3 gap-4 mt-4">
+        <div><label class="font-semibold" for="nationality">สัญชาติ <?= $req ?></label><input class="<?= INPUT_CLS ?>" id="nationality" name="nationality" list="dl-nat" value="<?= e($f['nationality']) ?>"><?= $err('nationality') ?></div>
+        <div><label class="font-semibold" for="ethnicity">เชื้อชาติ <?= $req ?></label><input class="<?= INPUT_CLS ?>" id="ethnicity" name="ethnicity" list="dl-eth" value="<?= e($f['ethnicity']) ?>"><?= $err('ethnicity') ?></div>
+        <div><label class="font-semibold" for="religion">ศาสนา <?= $req ?></label><input class="<?= INPUT_CLS ?>" id="religion" name="religion" list="dl-rel" value="<?= e($f['religion']) ?>"><?= $err('religion') ?></div>
+      </div>
     </section>
 
     <section class="<?= CARD_CLS ?>">
-      <h3 class="text-lg font-bold text-maroon mb-4">2. การศึกษาและสาขาที่สมัคร</h3>
+      <h3 class="text-lg font-bold text-maroon mb-4">2. ข้อมูลติดต่อ</h3>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div><label class="font-semibold" for="phone-num">โทรศัพท์มือถือ <?= $req ?></label>
+          <?= widget_phone('phone', $f['phone']) ?><?= $err('phone') ?></div>
+        <div><label class="font-semibold">อีเมล</label>
+          <input class="<?= INPUT_CLS ?> bg-[#F6E9EF] font-bold text-maroon" value="<?= e($user['email']) ?>" readonly>
+          <p class="text-sm text-muted mt-1">อีเมลที่ยืนยันแล้วของบัญชี ใช้รับการแจ้งผล</p></div>
+        <div><label class="font-semibold" for="line_id">LINE ID <span class="font-normal text-muted">(ถ้ามี)</span></label>
+          <input class="<?= INPUT_CLS ?>" id="line_id" name="line_id" autocomplete="off" autocapitalize="off" spellcheck="false" value="<?= e($f['line_id']) ?>"><?= $err('line_id') ?></div>
+      </div>
+    </section>
+
+    <section class="<?= CARD_CLS ?>">
+      <h3 class="text-lg font-bold text-maroon mb-1">3. ที่อยู่</h3>
+      <h4 class="font-bold mt-3 mb-2">ที่อยู่ตามทะเบียนบ้าน <?= $req ?></h4>
+      <?= widget_address('reg', array_combine(ADDR_PARTS, array_map(fn($pt) => $f["reg_$pt"], ADDR_PARTS)), $errors) ?>
+      <h4 class="font-bold mt-6 mb-2">ที่อยู่ปัจจุบัน (ที่ติดต่อได้) <?= $req ?></h4>
+      <?= widget_address('cur', array_combine(ADDR_PARTS, array_map(fn($pt) => $f["cur_$pt"], ADDR_PARTS)), $errors, 'reg', $curSame) ?>
+    </section>
+
+    <section class="<?= CARD_CLS ?>">
+      <h3 class="text-lg font-bold text-maroon mb-4">4. ข้อมูลครอบครัว</h3>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div><label class="font-semibold" for="father_name">ชื่อ-นามสกุลบิดา <?= $req ?></label><input class="<?= INPUT_CLS ?>" id="father_name" name="father_name" value="<?= e($f['father_name']) ?>"><?= $err('father_name') ?></div>
+        <div><label class="font-semibold" for="mother_name">ชื่อ-นามสกุลมารดา <?= $req ?></label><input class="<?= INPUT_CLS ?>" id="mother_name" name="mother_name" value="<?= e($f['mother_name']) ?>"><?= $err('mother_name') ?></div>
+        <div class="sm:col-span-2"><label class="font-semibold" for="parent_phone-num">โทรศัพท์บิดา/มารดา/ผู้ปกครอง <span class="font-normal text-muted">(ถ้ามี)</span></label>
+          <?= widget_phone('parent_phone', $f['parent_phone']) ?><?= $err('parent_phone') ?></div>
+      </div>
+      <p class="text-sm text-muted mt-2">ถ้าไม่ทราบหรือท่านถึงแก่กรรม ให้ระบุเครื่องหมาย “-” ในช่องชื่อ</p>
+    </section>
+
+    <section class="<?= CARD_CLS ?>">
+      <h3 class="text-lg font-bold text-maroon mb-4">5. การศึกษาและสาขาที่สมัคร</h3>
       <div class="grid sm:grid-cols-3 gap-4">
         <div class="sm:col-span-2"><label class="font-semibold" for="school">สถานศึกษาเดิม <?= $req ?></label>
           <input class="<?= INPUT_CLS ?>" id="school" name="school" value="<?= e($f['school']) ?>"><?= $err('school') ?></div>
@@ -194,12 +277,19 @@ $req = '<span class="text-[#B3261E]">*</span>';
             <option value="<?= (int)$p['id'] ?>" <?= $f['program_id'] === (string)$p['id'] ? 'selected' : '' ?>><?= e($p['level'] . ' · ' . $p['name'] . ' (' . $p['faculty'] . ')') ?></option>
           <?php endforeach; ?>
         </select><?= $err('program_id') ?></div>
+      <div id="feeBox" class="mt-3 rounded-xl border border-line bg-cream p-4 text-sm" hidden>
+        <b class="text-maroon"><?= icon('credit-card') ?> ค่าใช้จ่ายโดยประมาณของสาขานี้ (ค่าธรรมเนียมการศึกษา ปีการศึกษา ๒๕๗๐)</b>
+        <?php foreach ($programs as $p): $fl = fee_summary_lines($p); if (!$fl) continue; ?>
+          <ul class="list-disc ml-5 mt-1 space-y-0.5" data-fee-for="<?= (int)$p['id'] ?>" hidden><?php foreach ($fl as $l): ?><li><?= e($l) ?></li><?php endforeach; ?></ul>
+        <?php endforeach; ?>
+        <p class="text-muted mt-2">ไม่รวมค่าสมัครสอบและค่าแรกเข้า · <a class="underline text-maroon" target="_blank" href="<?= e(href('fees.php')) ?>">ดูตารางค่าธรรมเนียมทั้งหมด</a></p>
+      </div>
     </section>
 
     <section class="<?= CARD_CLS ?>">
       <div class="flex items-center gap-3 mb-1">
         <div class="grid place-items-center w-11 h-11 rounded-xl text-white text-xl" style="background:#8B0057" aria-hidden="true"><?= icon('file-text') ?></div>
-        <div><h3 class="text-xl font-extrabold" style="color:#8B0057">3. เอกสารพื้นฐานที่ควรเตรียม</h3>
+        <div><h3 class="text-xl font-extrabold" style="color:#8B0057">6. เอกสารพื้นฐานที่ควรเตรียม</h3>
           <p class="text-sm text-muted">จัดเตรียมเอกสารให้ครบถ้วน อ่านได้ชัดเจน และมีข้อมูลตรงกันทุกฉบับ · ไฟล์ละไม่เกิน <?= (int)cfg('upload.max_mb', 5) ?> MB · หากเคยแนบแล้ว ไม่ต้องแนบซ้ำ เว้นแต่ต้องการเปลี่ยนไฟล์</p></div>
       </div>
       <div class="grid md:grid-cols-2 gap-4 mt-4">
@@ -270,8 +360,14 @@ $req = '<span class="text-[#B3261E]">*</span>';
 (function(){
   function tag(kind,on){var t=document.querySelector('.doc-tag[data-tag="'+kind+'"]');if(!t)return;t.textContent=on?'จำเป็น':'ไม่บังคับ';t.className='doc-tag '+(on?'text-[#B3261E]':'text-muted')}
   var p=document.getElementById('prefix'),n=document.getElementById('name_changed');
-  function sync(){tag('monk',p&&(p.value==='พระ'||p.value==='สามเณร'));tag('namechange',n&&n.checked)}
+  var pg=document.getElementById('program_id'),fb=document.getElementById('feeBox');
+  function fee(){if(!pg||!fb)return;var any=false;fb.querySelectorAll('[data-fee-for]').forEach(function(u){var on=u.getAttribute('data-fee-for')===pg.value;u.hidden=!on;if(on)any=true});fb.hidden=!any}
+  if(pg){pg.addEventListener('change',fee);fee()}
+  var mb=document.getElementById('monkBox');
+  function sync(){var m=p&&(p.value==='พระ'||p.value==='สามเณร');tag('monk',m);tag('namechange',n&&n.checked);if(mb)mb.hidden=!m}
   if(p)p.addEventListener('change',sync);if(n)n.addEventListener('change',sync);sync();
 })();
 </script>
+<script src="<?= e(href('assets/vendor/flag-icons/flag-icons.js')) ?>"></script>
+<script src="<?= e(href('assets/js/fields.js')) ?>" data-addr-src="<?= e(href('assets/data/th-address.json')) ?>"></script>
 <?php require __DIR__ . '/partials/footer.php'; ?>

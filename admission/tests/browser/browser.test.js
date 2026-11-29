@@ -39,6 +39,34 @@ const A4_PX = 1122.5;
   const mob = await newCtx({ viewport: { width: 390, height: 800 } });
   for (const path of ['/index.php', '/login.php', '/register.php', '/schedule.php', '/results.php']) { await mob.goto(cfg.base + path, { waitUntil: 'networkidle' }); rec('มือถือ 390px ไม่มีแถบเลื่อนแนวนอน: ' + path, await mob.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2)); }
 
+  // ---- A2. มาสคอต + หน้าค่าใช้จ่าย ----
+  const mp = await newCtx({ viewport: { width: 1100, height: 900 } }); await mp.goto(cfg.base + '/index.php', { waitUntil: 'networkidle' }); await mp.waitForTimeout(500);
+  rec('มาสคอต: แสดงที่มุมจอ (ปุ่ม + สไปรต์)', await mp.evaluate(() => { const h = document.getElementById('mascot-host'), b = h && h.querySelector('button'); return !!b && !h.hidden && b.getBoundingClientRect().width >= 50 && getComputedStyle(h).position === 'fixed'; }));
+  rec('มาสคอต: ภาพสไปรต์โหลดได้จริง (จิ้งจอกเป็นค่าเริ่มต้น)', await mp.evaluate(() => new Promise(res => { const u = document.querySelector('#mascot-host span span').style.backgroundImage.match(/url\("(.+)"\)/)[1]; const i = new Image(); i.onload = () => res(i.naturalWidth > 100 && u.includes('fox-directions')); i.onerror = () => res(false); i.src = u; })));
+  const pos = () => mp.evaluate(() => document.querySelector('#mascot-host span span').style.backgroundPosition);
+  await mp.mouse.move(5, 5); await mp.waitForTimeout(150); const p1 = await pos(); await mp.mouse.move(1090, 890); await mp.waitForTimeout(150); const p2 = await pos();
+  rec('มาสคอต: หันหน้าตามเมาส์ (ตำแหน่งสไปรต์เปลี่ยนตามทิศ)', p1 !== p2 && p1 !== '50% 50%', `${p1} → ${p2}`);
+  await mp.click('#mascot-host button'); await mp.waitForTimeout(180); rec('มาสคอต: สะกิดแล้วแสดงอารมณ์ (ชั้น reactions โผล่)', await mp.evaluate(() => document.querySelectorAll('#mascot-host span span')[1].style.opacity === '1'));
+  await mp.waitForTimeout(1500); rec('มาสคอต: กลับมาหันหน้าตามเมาส์หลังอารมณ์จบ', await mp.evaluate(() => document.querySelectorAll('#mascot-host span span')[1].style.opacity === '0'));
+  await mp.selectOption('#mascotSelect', 'panda'); await mp.waitForTimeout(300); rec('มาสคอต: เปลี่ยนเป็นแพนด้าได้', await mp.evaluate(() => document.querySelector('#mascot-host span span').style.backgroundImage.includes('panda-directions')));
+  if (cfg.shotDir) { await mp.evaluate(() => window.Mascot.react('heart', 4000)); await mp.waitForTimeout(250); await mp.screenshot({ path: `${cfg.shotDir}/mascot.png`, clip: { x: 700, y: 560, width: 400, height: 340 } }); }
+  await mp.reload({ waitUntil: 'networkidle' }); rec('มาสคอต: จำตัวที่เลือกไว้หลังโหลดหน้าใหม่', (await mp.inputValue('#mascotSelect')) === 'panda');
+  await mp.selectOption('#mascotSelect', 'off'); rec('มาสคอต: เลือก “ปิด” แล้วซ่อน', await mp.evaluate(() => document.getElementById('mascot-host').hidden && !document.querySelector('#mascot-host button')));
+  await mp.reload({ waitUntil: 'networkidle' }); rec('มาสคอต: ปิดแล้วยังปิดอยู่หลังโหลดใหม่', await mp.evaluate(() => document.getElementById('mascot-host').hidden));
+  const rm = await newCtx(); await rm.emulateMedia({ reducedMotion: 'reduce' }); await rm.goto(cfg.base + '/index.php', { waitUntil: 'networkidle' }); rec('ลดการเคลื่อนไหว: เนื้อหาแสดงครบทันที (ไม่ซ่อนด้วยเอฟเฟกต์)', await rm.evaluate(() => [...document.querySelectorAll('[data-anim]')].every(e => getComputedStyle(e).opacity === '1')));
+  await mp.goto(cfg.base + '/fees.php', { waitUntil: 'networkidle' }); await mp.waitForTimeout(3300);
+  rec('หน้าค่าใช้จ่าย: ตาราง 4 กลุ่มและตัวเลขสำคัญ', await mp.evaluate(() => document.querySelectorAll('table').length === 4 && ['33,000 / 44,000', '222,000', '52,500', '54,000'].every(t => document.body.innerText.includes(t))));
+  if (cfg.shotDir) await mp.screenshot({ path: `${cfg.shotDir}/fees.png`, fullPage: true });
+  const fm = await newCtx({ viewport: { width: 390, height: 800 } }); await fm.goto(cfg.base + '/fees.php', { waitUntil: 'networkidle' }); await fm.waitForTimeout(3300);
+  rec('มือถือ: หน้าค่าใช้จ่ายไม่เกิดแถบเลื่อนแนวนอนของหน้า (ตารางเลื่อนในกรอบของมันเอง)', await fm.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2 && document.querySelector('.overflow-x-auto').scrollWidth > document.querySelector('.overflow-x-auto').clientWidth));
+  rec('มือถือ: มาสคอตตัวเล็กลงและไม่บังเนื้อหาทั้งหน้า', await fm.evaluate(() => { const b = document.querySelector('#mascot-host button').getBoundingClientRect(); return b.width <= 60 && b.right <= window.innerWidth; }));
+  const fp = await newCtx(); await login(fp, cfg.draft.email, cfg.draft.pass); await fp.goto(cfg.base + '/apply.php', { waitUntil: 'networkidle' }); await killSwal(fp);
+  rec('ฟอร์มสมัคร: กล่องค่าใช้จ่ายซ่อนอยู่ก่อนเลือกสาขา', await fp.evaluate(() => document.getElementById('feeBox').hidden));
+  await fp.selectOption('#program_id', '4'); rec('ฟอร์มสมัคร: เลือกรัฐศาสตร์ → แสดงค่าใช้จ่าย 3 รายการ (ปกติ + เสาร์–อาทิตย์)', await fp.evaluate(() => { const b = document.getElementById('feeBox'); const u = b.querySelector('[data-fee-for="4"]'); return !b.hidden && !u.hidden && u.querySelectorAll('li').length === 3 && b.innerText.includes('33,000'); }));
+  if (cfg.shotDir) { await fp.evaluate(() => document.getElementById('feeBox').scrollIntoView({ block: 'center' })); await fp.waitForTimeout(300); await fp.screenshot({ path: `${cfg.shotDir}/feebox.png` }); }
+  await fp.selectOption('#program_id', '8'); rec('ฟอร์มสมัคร: เลือกปริญญาเอก → แสดงค่าดุษฎีนิพนธ์ และซ่อนของสาขาเดิม', await fp.evaluate(() => { const b = document.getElementById('feeBox'); return b.innerText.includes('ค่าดุษฎีนิพนธ์ 54,000') && b.querySelector('[data-fee-for="4"]').hidden; }));
+  await fp.selectOption('#program_id', ''); rec('ฟอร์มสมัคร: ไม่เลือกสาขา → ซ่อนกล่อง', await fp.evaluate(() => document.getElementById('feeBox').hidden));
+
   // ---- B. ฟอร์มสมัคร (ผู้สมัครร่าง) ----
   const d = await newCtx(); await login(d, cfg.draft.email, cfg.draft.pass); await d.goto(cfg.base + '/apply.php', { waitUntil: 'networkidle' }); await killSwal(d);
   rec('ฟอร์มสมัคร: การ์ดเอกสาร 8 ใบ', (await d.locator('[data-doc]').count()) === 8);
@@ -53,6 +81,45 @@ const A4_PX = 1122.5;
   rec('แสดงข้อความสีแดงใต้ช่องที่ผิด', (await d.locator('p.text-\\[\\#B3261E\\]').count()) >= 5);
   const dm = await newCtx({ viewport: { width: 390, height: 800 } }); await login(dm, cfg.draft.email, cfg.draft.pass); await dm.goto(cfg.base + '/apply.php', { waitUntil: 'networkidle' }); await killSwal(dm);
   rec('มือถือ: ฟอร์มสมัครไม่มีแถบเลื่อนแนวนอน', await dm.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2));
+
+  // ---- B2. ช่องกรอกแบบ Formsmith + ส่งใบสมัครจริงผ่านเบราว์เซอร์ ----
+  const e = await newCtx(); await login(e, cfg.e2e.email, cfg.e2e.pass); await e.goto(cfg.base + '/apply.php', { waitUntil: 'networkidle' }); await killSwal(e);
+  const nidHidden = () => e.inputValue('input[name="national_id"]');
+  await e.locator('[data-nid-box="national_id"]').first().click(); await e.keyboard.type('1234000000035');
+  rec('เลขบัตร: พิมพ์ 13 หลักกระโดดช่องเอง → เก็บเป็น 1-2340-00000-03-5', (await nidHidden()) === '1-2340-00000-03-5', await nidHidden());
+  rec('เลขบัตร: ทุกช่องมีตัวเลขหลักเดียว', await e.evaluate(() => [...document.querySelectorAll('[data-nid-box="national_id"]')].map(b => b.value).join('') === '1234000000035'));
+  await e.locator('[data-nid-box="national_id"]').nth(5).click(); await e.keyboard.press('Backspace'); await e.keyboard.press('Backspace');
+  rec('เลขบัตร: Backspace ถอยไปลบช่องก่อนหน้า', (await nidHidden()) === '1-2340-00003-5', await nidHidden());
+  await e.evaluate(() => { const b = document.querySelector('[data-nid-box="national_id"]'); b.focus(); const dt = new DataTransfer(); dt.setData('text', '1-2340-00000-03-5'); b.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); });
+  rec('เลขบัตร: วางเลขแบบมีขีดทั้งชุด', (await nidHidden()) === '1-2340-00000-03-5', await nidHidden());
+  await e.fill('#phone-num', '0812345678'); rec('เบอร์: พิมพ์ 0812345678 → 081-234-5678', (await e.inputValue('#phone-num')) === '081-234-5678' && (await e.inputValue('input[name="phone"]')) === '081-234-5678');
+  rec('เบอร์: แสดงว่ารูปแบบถูกต้อง', (await e.textContent('[data-phone-hint="phone"]')).includes('ถูกต้อง'));
+  await e.click('[data-phone-cc="phone"]'); rec('เบอร์: เปิดรายการประเทศ 19 ประเทศพร้อมธง', (await e.locator('[data-phone-list="phone"] li').count()) === 19 && (await e.locator('[data-phone-list="phone"] img[src^="data:image/svg"]').count()) === 19);
+  await e.click('[data-phone-list="phone"] li[data-cc], [data-phone-list="phone"] li:has-text("+856")'); await e.fill('#phone-num', '201234567 8');
+  rec('เบอร์: เลือกลาว → +856 20 1234 5678', (await e.inputValue('input[name="phone"]')) === '+856 20 1234 5678', await e.inputValue('input[name="phone"]'));
+  await e.fill('#phone-num', '+66 81 234 5678'); rec('เบอร์: พิมพ์ +66 สลับเป็นไทยเอง', (await e.inputValue('input[name="phone"]')) === '081-234-5678' || (await e.inputValue('input[name="phone"]')) === '81-234-5678', await e.inputValue('input[name="phone"]'));
+  await e.fill('#phone-num', '0812345678');
+  await e.waitForFunction(() => document.querySelector('#reg_province').options.length > 70, null, { timeout: 15000 });
+  rec('ที่อยู่: โหลดจังหวัด 77 จังหวัด', (await e.locator('#reg_province option').count()) === 78);
+  rec('ที่อยู่: อำเภอ/ตำบลปิดไว้จนกว่าจะเลือกจังหวัด', await e.evaluate(() => document.querySelector('#reg_district').disabled && document.querySelector('#reg_subdistrict').disabled));
+  await e.selectOption('#reg_province', 'แพร่'); rec('ที่อยู่: เลือกแพร่ → มีอำเภอ', (await e.locator('#reg_district option').count()) > 5 && !(await e.locator('#reg_district').isDisabled()));
+  await e.selectOption('#reg_district', 'เมืองแพร่'); await e.selectOption('#reg_subdistrict', 'ในเวียง'); rec('ที่อยู่: เลือกตำบลแล้วรหัสไปรษณีย์ขึ้นเอง 54000', (await e.inputValue('#reg_zip')) === '54000');
+  await e.fill('#reg_line', '111 หมู่ 5 บ้านหนองห้า');
+  await e.selectOption('#reg_province', 'กรุงเทพมหานคร'); rec('ที่อยู่: เปลี่ยนจังหวัด → อำเภอ/ตำบล/ไปรษณีย์ถูกล้าง', (await e.inputValue('#reg_zip')) === '' && (await e.inputValue('#reg_subdistrict')) === '' && (await e.inputValue('#reg_district')) === '');
+  await e.selectOption('#reg_province', 'แพร่'); await e.selectOption('#reg_district', 'เมืองแพร่'); await e.selectOption('#reg_subdistrict', 'ในเวียง');
+  await e.check('input[name="cur_same"]'); rec('ที่อยู่: ติ๊ก “ใช้ที่อยู่เดียวกัน” → ซ่อนช่องที่อยู่ปัจจุบัน + คัดลอกค่า', await e.evaluate(() => document.querySelector('#cur_line').closest('div').hidden && document.querySelector('#cur_zip').value === '54000' && document.querySelector('#cur_subdistrict').value === 'ในเวียง'));
+  rec('ไม่มีกล่องบรรพชิตตอนเลือกนางสาว', await e.evaluate(() => document.getElementById('monkBox').hidden));
+  await e.selectOption('#prefix', 'พระ'); rec('เลือกพระ → แสดงช่องฉายา/วัด/พรรษา', await e.evaluate(() => !document.getElementById('monkBox').hidden)); await e.selectOption('#prefix', 'นางสาว'); rec('เปลี่ยนกลับ → ซ่อนกล่องบรรพชิต', await e.evaluate(() => document.getElementById('monkBox').hidden));
+  await e.fill('#first_name', 'สมหญิง'); await e.fill('#last_name', 'ทดสอบ'); await e.fill('#name_en_first', 'Somying'); await e.fill('#name_en_last', 'Tadsorb'); await e.check('input[name="gender"][value="หญิง"]'); await e.fill('#birth_date', '2005-01-02');
+  await e.fill('#father_name', 'นายสมชาย ทดสอบ'); await e.fill('#mother_name', 'นางสมบัติ ทดสอบ'); await e.fill('#school', 'โรงเรียนทดสอบ'); await e.fill('#gpa', '3.25'); await e.selectOption('#program_id', { index: 1 });
+  const fs = require('fs'); const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  for (const k of ['idcard', 'photo']) { fs.writeFileSync(`${cfg.qrDir}/${k}.png`, png); await e.setInputFiles(`input[name="${k}"]`, `${cfg.qrDir}/${k}.png`); }
+  fs.writeFileSync(`${cfg.qrDir}/doc.pdf`, cfg.pdfBase64 ? Buffer.from(cfg.pdfBase64, 'base64') : '%PDF-1.4\n'); for (const k of ['housereg', 'qualification', 'transcript']) await e.setInputFiles(`input[name="${k}"]`, `${cfg.qrDir}/doc.pdf`);
+  for (const c of ['chk1', 'chk2', 'chk3', 'chk4', 'consent']) await e.check(`input[name="${c}"]`);
+  if (cfg.shotDir) await e.screenshot({ path: `${cfg.shotDir}/apply_form.png`, fullPage: true });
+  await e.click('button[value="submit"]'); await swalTitle(e); await Promise.all([e.waitForNavigation({ timeout: 30000 }), e.click('.swal2-confirm')]);
+  const okTitle = await swalTitle(e); rec('ส่งใบสมัครจริงผ่านเบราว์เซอร์สำเร็จ (ไปหน้าสถานะ + แจ้งเลขที่ใบสมัคร)', e.url().includes('dashboard.php') && okTitle && /สำเร็จ|เรียบร้อย/.test(okTitle), `${e.url()} ${okTitle}`); await killSwal(e);
+  rec('แดชบอร์ดแสดงเบอร์โทรที่จัดรูปแบบแล้ว', (await e.textContent('body')).includes('081-234-5678'));
 
   // ---- C. ผู้สมัครครบทุกขั้นตอน: แดชบอร์ด + เอกสารพิมพ์ ----
   const f = await newCtx(); await login(f, cfg.full.email, cfg.full.pass); await f.goto(cfg.base + '/dashboard.php', { waitUntil: 'networkidle' }); await killSwal(f);
@@ -72,6 +139,10 @@ const A4_PX = 1122.5;
     if (cfg.shotDir) await f.screenshot({ path: `${cfg.shotDir}/print_${prints.findIndex(x => x[0] === path)}.png`, fullPage: true });
     const qr = await f.evaluate(() => { const c = document.querySelector('canvas.qr[data-qr]'); if (!c) return null; const x = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let dark = 0; for (let i = 0; i < x.length; i += 4) if (x[i] < 100) dark++; return { ready: c.dataset.qrReady === '1', modules: +c.dataset.qrModules, w: c.getBoundingClientRect().width, ratio: dark / (x.length / 4), url: c.dataset.qr, png: c.toDataURL('image/png') }; });
     rec(`${name}: มี QR Code ที่วาดเสร็จ`, qr && qr.ready && qr.modules >= 21 && qr.ratio > 0.25 && qr.ratio < 0.65, qr ? `modules=${qr.modules} dark=${qr.ratio.toFixed(2)}` : 'ไม่พบ canvas');
+    const bc = await f.evaluate(() => { const c = document.querySelector('canvas.bc[data-barcode]'); if (!c) return null; return { ready: c.dataset.barcodeReady === '1', mods: +c.dataset.barcodeModules, w: c.getBoundingClientRect().width, h: c.getBoundingClientRect().height, text: c.dataset.barcode, png: c.toDataURL('image/png') }; });
+    rec(`${name}: มีบาร์โค้ด Code 128 ที่วาดเสร็จ`, bc && bc.ready && bc.mods > 60, bc ? `modules=${bc.mods}` : 'ไม่พบ canvas');
+    rec(`${name}: บาร์โค้ดขนาดเหมาะกับเครื่องสแกน (กว้าง ≥ 40 มม. สูง ≥ 8 มม.)`, bc && bc.w / 3.7795 >= 40 && bc.h / 3.7795 >= 8, bc ? `${(bc.w / 3.7795).toFixed(1)}x${(bc.h / 3.7795).toFixed(1)}mm` : '');
+    if (bc) { const k = prints.findIndex(x => x[0] === path); require('fs').writeFileSync(`${cfg.qrDir}/bc_${k}.png`, Buffer.from(bc.png.split(',')[1], 'base64')); require('fs').writeFileSync(`${cfg.qrDir}/bc_${k}.txt`, bc.text); }
     rec(`${name}: QR ใหญ่พอสแกน (≥ 15 มม.)`, qr && qr.w / 3.7795 >= 15, qr ? `${(qr.w / 3.7795).toFixed(1)}mm` : '');
     if (qr) { require('fs').writeFileSync(`${cfg.qrDir}/qr_${prints.findIndex(x => x[0] === path)}.png`, Buffer.from(qr.png.split(',')[1], 'base64')); require('fs').writeFileSync(`${cfg.qrDir}/qr_${prints.findIndex(x => x[0] === path)}.txt`, qr.url); }
     rec(`${name}: ปุ่มพิมพ์อยู่ในแถบเครื่องมือและซ่อนตอนพิมพ์`, await f.evaluate(() => { const tb = document.querySelector('.toolbar'); return !!document.getElementById('bPrint') && !!tb; }));

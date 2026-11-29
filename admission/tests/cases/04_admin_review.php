@@ -27,7 +27,7 @@ return function (Suite $s) {
     $s->test('หน้าตรวจใบสมัคร: รายละเอียด เลขบัตรเต็ม เอกสาร และ audit log', function (T $t) {
         $t->reset(); [$u, $id] = $t->makeApplicant(1); $a = $t->admin();
         $r = $a->get("/admin/view.php?id=$id"); $t->status('เปิดได้', $r, 200);
-        $t->has('เห็นเลขบัตรเต็ม (เจ้าหน้าที่ตรวจเอกสาร)', $r->text(), $t->nid(1)); $t->has('มีปุ่มพิมพ์ใบสมัคร', $r->text(), 'พิมพ์ใบสมัคร');
+        $t->has('เห็นเลขบัตรเต็ม (เจ้าหน้าที่ตรวจเอกสาร)', $r->text(), nid_format($t->nid(1))); $t->has('มีปุ่มพิมพ์ใบสมัคร', $r->text(), 'พิมพ์ใบสมัคร');
         foreach (['สำเนาทะเบียนบ้าน', 'หลักฐานคุณวุฒิการศึกษา', 'ระเบียนแสดงผลการเรียน'] as $d) $t->has("ปุ่มเอกสาร $d", $r->text(), $d);
         $t->lacks('ไม่มีคำเตือนเอกสารขาด', $r->text(), 'เอกสารที่ยังไม่ได้แนบ');
         $t->ok('audit log: เปิดดูใบสมัคร', (int)$t->val("SELECT COUNT(*) FROM audit_log WHERE action='view_app'") >= 1);
@@ -63,7 +63,7 @@ return function (Suite $s) {
         $p = $u->get('/apply.php'); $t->status('หน้าแก้ไขเปิดได้', $p, 200); $t->has('แสดงข้อความให้แก้ไข', $p->text(), 'เจ้าหน้าที่แจ้งให้แก้ไขเอกสาร');
         $t->has('เอกสารเดิมยังแสดงว่าแนบแล้ว', $p->text(), 'แนบแล้ว');
         $old = $t->val('SELECT doc_idcard FROM applications WHERE id=?', [$id]);
-        $r = $u->submit('/apply.php', $t->appForm(3, ['address' => 'แพร่ (แก้ไขแล้ว)']), []);   // ไม่แนบไฟล์ใหม่
+        $r = $u->submit('/apply.php', $t->appForm(3, ['cur_same' => '', 'cur_line' => '99 แก้ไขแล้ว', 'cur_province' => 'แพร่', 'cur_district' => 'เมืองแพร่', 'cur_subdistrict' => 'ในเวียง', 'cur_zip' => '54000']), []);   // ไม่แนบไฟล์ใหม่
         $t->redirect('ส่งใหม่โดยใช้เอกสารเดิมได้', $r, 'dashboard.php');
         $t->eq('กลับเป็น pending', 'pending', $t->val('SELECT status FROM applications WHERE id=?', [$id])); $t->eq('เอกสารเดิมยังอยู่', $old, $t->val('SELECT doc_idcard FROM applications WHERE id=?', [$id]));
         $t->eq('บันทึกประวัติ “ส่งเอกสารที่แก้ไขแล้ว”', 'ผู้สมัครส่งเอกสารที่แก้ไขแล้ว', $t->val("SELECT note FROM status_history WHERE application_id=? AND status='pending' ORDER BY id DESC LIMIT 1", [$id]));
@@ -80,7 +80,7 @@ return function (Suite $s) {
         $r = $a->get('/admin/index.php?export=csv'); $t->status('ดาวน์โหลดได้', $r, 200);
         $t->has('Content-Type csv', (string)$r->header('content-type'), 'text/csv'); $t->eq('มี BOM UTF-8', "\xEF\xBB\xBF", substr($r->body, 0, 3));
         $t->has('มีหัวคอลัมน์ภาษาไทย', $r->body, 'เลขที่ใบสมัคร'); $t->has('มีข้อมูลผู้สมัคร', $r->body, 'ปกติ');
-        foreach ([77, 78, 79] as $n) $t->lacks("ไม่มีเลขบัตรเต็ม ($n)", $r->body, $t->nid($n));
+        foreach ([77, 78, 79] as $n) $t->lacks("ไม่มีเลขบัตรเต็ม ($n)", $r->body, $t->nid($n)); foreach ([77, 78, 79] as $n) $t->lacks("ไม่มีเลขบัตรเต็มแบบมีขีด ($n)", $r->body, nid_format($t->nid($n)));
         $t->has('ปกปิดเลขบัตร', $r->body, '1-xxxx-xxxxx-');
         $t->has('ชื่อขึ้นต้น = ถูกครอบด้วย \' (กัน formula)', $r->body, "'=HYPERLINK"); $t->has('+ ถูกครอบ', $r->body, "'+cmd"); $t->has('@ ถูกครอบ', $r->body, "'@SUM");
         $r = $a->get('/admin/index.php?export=csv&status=approved'); $t->has('กรองสถานะใน CSV', $r->body, 'HYPERLINK'); $t->lacks('ไม่รวมสถานะอื่น', $r->body, 'ปกติ');

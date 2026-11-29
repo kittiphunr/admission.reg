@@ -12,8 +12,9 @@ declare(strict_types=1);
 /** ส่วนท้ายกระดาษ: ข้อความระบบ + QR Code ให้เจ้าหน้าที่สแกนตรวจสอบใบสมัคร (ทุกเอกสารพิมพ์มี QR) */
 function print_foot(array $app): string
 {
-    return '<div class="foot"><div>พิมพ์จากระบบรับสมัครนิสิตออนไลน์ · ' . e(url('')) . '<br>พิมพ์เมื่อ ' . e(thai_date(now(), true)) . '</div>'
-        . '<div class="qrbox"><div>สำหรับเจ้าหน้าที่: สแกนเพื่อตรวจสอบใบสมัคร<br><b>' . e($app['app_no']) . '</b></div>' . app_qr_tag($app, '16mm') . '</div></div>';
+    return '<div class="foot"><div class="ft">พิมพ์จากระบบรับสมัครนิสิตออนไลน์<br>' . e(url('')) . '<br>พิมพ์เมื่อ ' . e(thai_date(now(), true)) . '</div>'
+        . '<div class="bcbox">' . app_barcode_tag($app) . '<div class="bcn">' . e($app['app_no']) . '</div></div>'
+        . '<div class="qrbox"><div>สำหรับเจ้าหน้าที่:<br>สแกนเพื่อตรวจสอบใบสมัคร<br>(บาร์โค้ด / QR Code)</div>' . app_qr_tag($app, '16mm') . '</div></div>';
 }
 
 function doc_shell(string $title, string $fileBase, string $sheetInner, string $back, string $extraCss = ''): void
@@ -71,7 +72,11 @@ function doc_shell(string $title, string $fileBase, string $sheetInner, string $
   .staff .cols{display:flex;gap:6mm;margin-top:4mm;align-items:flex-end}
   .staff .cols>div{flex:1;text-align:left}.staff .cols>div:first-child{flex:1.5}
   .foot{position:absolute;left:14mm;right:14mm;bottom:5mm;display:flex;justify-content:space-between;align-items:flex-end;gap:4mm;font-size:8.5pt;line-height:1.45;color:#666;border-top:1px solid #ccc;padding-top:1.5mm}
-  .foot .qrbox{display:flex;align-items:center;gap:2.5mm;text-align:right;flex:none}
+  .foot .ft{font-size:7.5pt;line-height:1.4;min-width:0}
+  .foot .bcbox{text-align:center;flex:none;font-size:8pt;color:#111;line-height:1.1}
+  .foot .bcbox canvas.bc{display:block;margin:0 auto 0.6mm;background:#fff}
+  .foot .bcbox .bcn{font-weight:700;letter-spacing:.3pt}
+  .foot .qrbox{display:flex;align-items:center;gap:2.5mm;text-align:right;flex:none;font-size:7.5pt;line-height:1.4}
   .foot .qrbox b{color:#111;font-size:9pt}
   .foot canvas.qr{display:block;border:.6px solid #999;background:#fff}
   @media print{
@@ -142,7 +147,7 @@ function doc_shell(string $title, string $fileBase, string $sheetInner, string $
 function render_print_page(array $app, string $back): void
 {
     $nid = dec_value($app['national_id_enc']);
-    $nidFmt = strlen($nid) === 13 ? implode('-', [$nid[0], substr($nid, 1, 4), substr($nid, 5, 5), substr($nid, 10, 2), $nid[12]]) : '-';
+    $nidFmt = strlen($nid) === 13 ? nid_format($nid) : '-';
     $age = $app['birth_date'] ? (int)date_diff(date_create($app['birth_date']), date_create('today'))->y : null;
     $name = trim($app['prefix'] . $app['first_name'] . ' ' . $app['last_name']);
     $photo = $app['doc_photo'] ? href('file.php?a=' . $app['id'] . '&t=photo') : '';
@@ -169,12 +174,20 @@ function render_print_page(array $app, string $back): void
   </div>
 
   <h2>๑. ข้อมูลผู้สมัคร</h2>
-  <div class="row"><div class="w"><span class="lbl">ชื่อ-นามสกุล</span><?= $v($name, 40) ?></div></div>
+  <div class="row"><div class="w"><span class="lbl">ชื่อ-นามสกุล</span><?= $v($name, 30) ?> <span class="lbl">(อังกฤษ)</span><?= $v(trim(($app['name_en_first'] ?? '') . ' ' . ($app['name_en_last'] ?? '')), 20) ?></div></div>
+  <?php if (in_array($app['prefix'], ['พระ', 'สามเณร'], true)): ?>
+  <div class="row"><div><span class="lbl">ฉายา</span><?= $v($app['monk_name'] ?? '', 8) ?></div><div><span class="lbl">วัด</span><?= $v($app['monk_temple'] ?? '', 10) ?></div><div style="flex:.5"><span class="lbl">พรรษา</span><?= $v($app['monk_vassa'] ?? '', 3) ?></div></div>
+  <?php endif; ?>
   <div class="row"><div><span class="lbl">เลขบัตรประชาชน</span><?= $v($nidFmt, 6) ?></div>
     <div><span class="lbl">วัน/เดือน/ปีเกิด</span><?= $v(thai_date($app['birth_date']), 6) ?><?= $age !== null ? ' <span class="lbl">อายุ</span>' . $v($age . ' ปี', 2) : '' ?></div></div>
+  <div class="row"><div><span class="lbl">เพศ</span><?= $v($app['gender'] ?? '', 4) ?> <span class="lbl">สัญชาติ</span><?= $v($app['nationality'] ?? '', 4) ?></div>
+    <div><span class="lbl">เชื้อชาติ</span><?= $v($app['ethnicity'] ?? '', 4) ?> <span class="lbl">ศาสนา</span><?= $v($app['religion'] ?? '', 4) ?></div></div>
   <div class="row"><div><span class="lbl">โทรศัพท์มือถือ</span><?= $v($app['phone'], 10) ?></div>
-    <div><span class="lbl">อีเมล</span><?= $v($app['email'], 10) ?></div></div>
-  <div class="addr"><span class="lbl">ที่อยู่ปัจจุบัน</span><?= $v($app['address'], 60) ?></div>
+    <div><span class="lbl">อีเมล</span><?= $v($app['email'], 10) ?><?= !empty($app['line_id']) ? ' <span class="lbl">LINE</span>' . $v($app['line_id'], 4) : '' ?></div></div>
+  <div class="addr"><span class="lbl">ที่อยู่ตามทะเบียนบ้าน</span><?= $v(address_compose(['line' => $app['reg_line'] ?? '', 'province' => $app['reg_province'] ?? '', 'district' => $app['reg_district'] ?? '', 'subdistrict' => $app['reg_subdistrict'] ?? '', 'zip' => $app['reg_zip'] ?? '']), 40) ?></div>
+  <div class="addr"><span class="lbl">ที่อยู่ปัจจุบัน</span><?= $v($app['address'], 50) ?></div>
+  <div class="row"><div><span class="lbl">บิดา</span><?= $v($app['father_name'] ?? '', 14) ?></div><div><span class="lbl">มารดา</span><?= $v($app['mother_name'] ?? '', 14) ?></div></div>
+  <?php if (!empty($app['parent_phone'])): ?><div class="row"><div><span class="lbl">โทรศัพท์ผู้ปกครอง</span><?= $v($app['parent_phone'], 10) ?></div></div><?php endif; ?>
 
   <h2>๒. ประวัติการศึกษา</h2>
   <div class="row"><div><span class="lbl">สถานศึกษาเดิม</span><?= $v($app['school'], 20) ?></div>
@@ -216,7 +229,8 @@ function render_print_page(array $app, string $back): void
 
     <?php
     $sheetInner = ob_get_clean();
-    doc_shell('ใบสมัคร ' . $app['app_no'], $fileBase, $sheetInner, $back);
+    // ใบสมัครมีข้อมูลมาก: ย่อตัวอักษร/ระยะห่างให้พอดี A4 หน้าเดียว
+    doc_shell('ใบสมัคร ' . $app['app_no'], $fileBase, $sheetInner, $back, '.sheet{font-size:11pt;line-height:1.48;padding-top:9mm}.head img.seal{width:23mm;height:23mm}.head .t .u{font-size:12pt}.head .t .f{font-size:17pt;margin-top:0}.head .t .y{font-size:10.5pt}.photo{width:24mm;height:29mm;font-size:8pt}.meta{margin:2.4mm 0 0}.no{font-size:12pt}h2{font-size:11.5pt;margin:2.4mm 0 1mm;padding:.3mm 3mm}.row{margin:1.2mm 0;gap:4mm}.addr{margin:1.2mm 0}.docs{margin:1.2mm 0;font-size:10.5pt}.note{font-size:9.5pt;margin:2mm 0 1.2mm;line-height:1.4}.sign{margin-top:2mm}.sign .line{height:6mm}.staff{margin-top:2.4mm;padding:2.2mm 4.5mm 3mm}.staff .cols{margin-top:3mm}.cb{width:3.8mm;height:3.8mm;line-height:3.2mm;font-size:9pt;vertical-align:-.7mm}');
 }
 
 /** บัตรประจำตัวผู้เข้าสอบ (แทรกรูปถ่ายอัตโนมัติ) */

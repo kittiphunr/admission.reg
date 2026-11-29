@@ -5,7 +5,7 @@ return function (Suite $s) {
         if (!getenv('TEST_BROWSER')) $t->skip('ใส่ --browser เพื่อรัน (ต้องมี node + playwright + อินเทอร์เน็ตสำหรับ CDN)');
         exec('node -v 2>&1', $o, $rc); if ($rc !== 0) $t->skip('ไม่พบ node');
         $t->reset(); $a = $t->admin();
-        $t->registerUser('b_draft@example.com');
+        $t->registerUser('b_draft@example.com'); $t->registerUser('b_e2e@example.com');
         [$pu, $pid] = $t->makeApplicant(1); $t->approve($a, $pid);   // ผ่านเอกสาร ยังไม่ชำระ
         [$fu, $fid] = $t->makeApplicant(2, 1, ['prefix' => 'พระ'], $t->docs(['monk' => ['m.pdf', $t->pdf(), 'application/pdf']])); $t->approve($a, $fid); $payId = $t->payAndVerify($fu, $a, $fid);
         $a->submit('/admin/exams.php?edit=new', ['act' => 'save', 'id' => '0', 'title' => 'สอบ', 'kind' => 'both', 'exam_date' => '2027-01-17', 'start_time' => '09:00', 'end_time' => '12:00', 'venue' => 'ห้อง', 'room' => '1', 'program_id' => '', 'capacity' => '', 'note' => ''], [], '/admin/exams.php');
@@ -14,7 +14,7 @@ return function (Suite $s) {
         $fu->submit('/reportin.php', ['decision' => 'confirm', 'emergency_name' => 'นางสมบัติ ทดสอบ', 'emergency_phone' => '0898765432', 'emergency_relation' => 'มารดา', 'truth' => '1'], [], '/reportin.php');
         $t->payAndVerify($fu, $a, $fid, 'enrollment'); $a->submit("/admin/reportin_view.php?id=$fid", ['id' => $fid, 'act' => 'verify', 'student_no' => '7000001', 'notify' => ''], [], '/admin/reportin_view.php');
         $qrDir = $t->env->tmp . '/qr'; @mkdir($qrDir, 0777, true);
-        $data = ['base' => $t->env->base, 'draft' => ['email' => 'b_draft@example.com', 'pass' => 'Passw0rdX'], 'pay' => ['email' => 't1@example.com', 'pass' => 'Passw0rdX'], 'full' => ['email' => 't2@example.com', 'pass' => 'Passw0rdX'],
+        $data = ['base' => $t->env->base, 'draft' => ['email' => 'b_draft@example.com', 'pass' => 'Passw0rdX'], 'e2e' => ['email' => 'b_e2e@example.com', 'pass' => 'Passw0rdX'], 'pdfBase64' => base64_encode($t->pdf()), 'pay' => ['email' => 't1@example.com', 'pass' => 'Passw0rdX'], 'full' => ['email' => 't2@example.com', 'pass' => 'Passw0rdX'],
                  'admin' => ['user' => 'staff', 'pass' => 'Test1234pw'], 'receiptId' => $payId, 'appId' => $pid, 'fullId' => $fid, 'studentNo' => '7000001', 'qrDir' => $qrDir, 'appNo' => $t->val('SELECT app_no FROM applications WHERE id=?', [$fid]), 'appSig' => app_qr_sig((string)$t->val('SELECT app_no FROM applications WHERE id=?', [$fid])), 'shotDir' => getenv('TEST_SHOTS') ?: ''];
         $out = (string)shell_exec('cd ' . escapeshellarg(__DIR__ . '/..') . ' && node browser/browser.test.js ' . escapeshellarg(json_encode($data)) . ' 2>&1');
         $line = trim((string)array_slice(array_filter(explode("\n", $out)), -1)[0]); $j = json_decode($line, true);
@@ -28,6 +28,10 @@ return function (Suite $s) {
             $py = 'import cv2,sys;im=cv2.imread(sys.argv[1]);v,_,_=cv2.QRCodeDetector().detectAndDecode(im);print(v)';
             foreach (glob($qrDir . '/qr_*.png') as $png) { $expect = trim((string)file_get_contents(substr($png, 0, -4) . '.txt')); $got = trim((string)shell_exec('python3 -c ' . escapeshellarg($py) . ' ' . escapeshellarg($png) . ' 2>&1'));
                 $t->eq('สแกน QR ' . basename($png) . ' ได้ลิงก์ตรวจสอบตรงกับในระบบ', $expect, $got); }
+            exec('python3 -c "import zxingcpp" 2>&1', $o3, $rc3);   // ถอดรหัสบาร์โค้ดด้วย zxing-cpp (pip install zxing-cpp)
+            $pyb = 'import cv2,zxingcpp,sys;im=cv2.imread(sys.argv[1]);r=zxingcpp.read_barcodes(im);print(r[0].text if r and r[0].format.name=="Code128" else "")';
+            if ($rc3 === 0) foreach (glob($qrDir . '/bc_*.png') as $png) { $expect = trim((string)file_get_contents(substr($png, 0, -4) . '.txt')); $got = trim((string)shell_exec('python3 -c ' . escapeshellarg($pyb) . ' ' . escapeshellarg($png) . ' 2>&1'));
+                $t->eq('สแกนบาร์โค้ด ' . basename($png) . ' ได้เลขที่ใบสมัครตรงกับในระบบ', $expect, $got); }
             $t->ok('ถอดรหัส QR ได้อย่างน้อย 4 ภาพ', count(glob($qrDir . '/qr_*.png')) >= 4);
         }
     });

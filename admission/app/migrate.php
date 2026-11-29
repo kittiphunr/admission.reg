@@ -5,6 +5,33 @@ declare(strict_types=1);
  * อัปเดตโครงสร้างฐานข้อมูลสำหรับระบบที่ติดตั้งไว้ก่อนมีฟีเจอร์ใหม่ (กำหนดการสอบ/ประกาศผล/ชำระเงิน/รายงานตัว) (รันซ้ำได้ ปลอดภัย)
  * @return string[] รายการที่ดำเนินการ
  */
+/** คอลัมน์ข้อมูลส่วนบุคคลที่เพิ่มในใบสมัคร (ชื่อ → นิยาม SQL) */
+const PERSONAL_COLS = [
+    'name_en_first' => "VARCHAR(100) NOT NULL DEFAULT ''",
+    'name_en_last' => "VARCHAR(100) NOT NULL DEFAULT ''",
+    'gender' => "VARCHAR(10) NOT NULL DEFAULT ''",
+    'nationality' => "VARCHAR(60) NOT NULL DEFAULT ''",
+    'ethnicity' => "VARCHAR(60) NOT NULL DEFAULT ''",
+    'religion' => "VARCHAR(60) NOT NULL DEFAULT ''",
+    'monk_name' => "VARCHAR(100) NOT NULL DEFAULT ''",
+    'monk_temple' => "VARCHAR(190) NOT NULL DEFAULT ''",
+    'monk_vassa' => "TINYINT UNSIGNED NULL",
+    'reg_line' => "VARCHAR(200) NOT NULL DEFAULT ''",
+    'reg_province' => "VARCHAR(100) NOT NULL DEFAULT ''",
+    'reg_district' => "VARCHAR(100) NOT NULL DEFAULT ''",
+    'reg_subdistrict' => "VARCHAR(100) NOT NULL DEFAULT ''",
+    'reg_zip' => "CHAR(5) NOT NULL DEFAULT ''",
+    'cur_line' => "VARCHAR(200) NOT NULL DEFAULT ''",
+    'cur_province' => "VARCHAR(100) NOT NULL DEFAULT ''",
+    'cur_district' => "VARCHAR(100) NOT NULL DEFAULT ''",
+    'cur_subdistrict' => "VARCHAR(100) NOT NULL DEFAULT ''",
+    'cur_zip' => "CHAR(5) NOT NULL DEFAULT ''",
+    'line_id' => "VARCHAR(60) NOT NULL DEFAULT ''",
+    'father_name' => "VARCHAR(190) NOT NULL DEFAULT ''",
+    'mother_name' => "VARCHAR(190) NOT NULL DEFAULT ''",
+    'parent_phone' => "VARCHAR(30) NOT NULL DEFAULT ''",
+];
+
 function schema_pending(): array
 {
     $todo = [];
@@ -16,6 +43,7 @@ function schema_pending(): array
     foreach (['seats', 'report_open', 'report_close', 'report_note'] as $c) if (!$has('programs', $c)) $todo[] = "programs.$c";
     if (!$has('programs', 'results_published_at')) $todo[] = 'programs.results_published_at';
     foreach (['doc_housereg', 'doc_qualification', 'doc_monk', 'doc_namechange', 'name_changed'] as $c) if (!$has('applications', $c)) $todo[] = "applications.$c";
+    foreach (PERSONAL_COLS as $c => $_) if (!$has('applications', $c)) $todo[] = "applications.$c";   // ข้อมูลส่วนบุคคลเพิ่มเติม (ใบสมัครเวอร์ชันใหม่)
     foreach (['exam_session_id', 'exam_seat', 'exam_notified_at', 'result', 'result_score', 'result_rank', 'result_note', 'result_notified_at'] as $c) {
         if (!$has('applications', $c)) $todo[] = "applications.$c";
     }
@@ -27,6 +55,10 @@ function schema_migrate(): array
     $done = [];
     $pdo = db();
     foreach (schema_pending() as $item) {
+        if (str_starts_with($item, 'applications.') && isset(PERSONAL_COLS[substr($item, 13)])) {
+            $pdo->exec('ALTER TABLE applications ADD COLUMN ' . substr($item, 13) . ' ' . PERSONAL_COLS[substr($item, 13)]);
+            $done[] = $item; continue;
+        }
         switch ($item) {
             case 'table:exam_sessions':
                 $pdo->exec("CREATE TABLE IF NOT EXISTS exam_sessions (
