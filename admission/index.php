@@ -51,6 +51,20 @@ require __DIR__ . '/partials/header.php';
   </div>
 </section>
 
+<?php $upcoming = rows('SELECT s.*, p.name AS pname FROM exam_sessions s LEFT JOIN programs p ON p.id=s.program_id WHERE s.active=1 AND s.exam_date >= CURDATE() ORDER BY s.exam_date, s.start_time LIMIT 3');
+      $anyResults = (int)row('SELECT COUNT(*) c FROM programs WHERE results_published_at IS NOT NULL AND results_published_at <= NOW()')['c']; ?>
+<section class="max-w-6xl mx-auto px-4 pb-10">
+  <div class="grid md:grid-cols-2 gap-4">
+    <div class="<?= CARD_CLS ?>"><h3 class="font-bold text-maroon text-lg">📅 กำหนดการสอบ/สัมภาษณ์</h3>
+      <?php foreach ($upcoming as $s): ?><p class="mt-2 text-sm"><b><?= e(thai_date($s['exam_date'])) ?> <?= e(exam_time_range($s)) ?></b><br><?= e($s['title']) ?> · <?= e($s['pname'] ?? 'ทุกสาขา') ?></p><?php endforeach; ?>
+      <?php if (!$upcoming): ?><p class="mt-2 text-sm text-muted">ยังไม่มีการประกาศกำหนดการ</p><?php endif; ?>
+      <a class="inline-block mt-3 underline text-maroon font-semibold" href="<?= e(href('schedule.php')) ?>">ดูกำหนดการทั้งหมด →</a></div>
+    <div class="<?= CARD_CLS ?>"><h3 class="font-bold text-maroon text-lg">📢 ประกาศผลการคัดเลือก</h3>
+      <p class="mt-2 text-sm <?= $anyResults ? '' : 'text-muted' ?>"><?= $anyResults ? 'ประกาศผลแล้วบางสาขา ผู้สมัครเข้าสู่ระบบเพื่อดูผลของตนเองได้ทันที' : 'ยังไม่มีการประกาศผล ระบบจะแจ้งทางอีเมลเมื่อประกาศ' ?></p>
+      <a class="inline-block mt-3 underline text-maroon font-semibold" href="<?= e(href('results.php')) ?>">ดูประกาศผล →</a></div>
+  </div>
+</section>
+
 <section class="bg-white py-10 border-y border-line">
   <div class="max-w-3xl mx-auto px-4">
     <h3 class="text-2xl font-bold text-maroon mb-4">คำถามที่พบบ่อย</h3>

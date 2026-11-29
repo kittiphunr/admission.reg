@@ -8,21 +8,14 @@ declare(strict_types=1);
  * @param array $app  แถว applications + program_name, faculty, level, email
  * @param string $back ลิงก์ปุ่มกลับ
  */
-function render_print_page(array $app, string $back): void
+/** โครงหน้าเอกสาร A4 + แถบเครื่องมือ (พิมพ์ / PDF / PNG) */
+function doc_shell(string $title, string $fileBase, string $sheetInner, string $back, string $extraCss = ''): void
 {
-    $nid = dec_value($app['national_id_enc']);
-    $nidFmt = strlen($nid) === 13 ? implode('-', [$nid[0], substr($nid, 1, 4), substr($nid, 5, 5), substr($nid, 10, 2), $nid[12]]) : '-';
-    $age = $app['birth_date'] ? (int)date_diff(date_create($app['birth_date']), date_create('today'))->y : null;
-    $name = trim($app['prefix'] . $app['first_name'] . ' ' . $app['last_name']);
-    $photo = $app['doc_photo'] ? href('file.php?a=' . $app['id'] . '&t=photo') : '';
-    $check = fn(bool $on) => '<span class="cb">' . ($on ? '&#10003;' : '') . '</span>';
-    $v = fn($s, $dots = 30) => $s !== null && trim((string)$s) !== '' ? '<span class="val">' . e($s) . '</span>' : '<span class="val blank">' . str_repeat('&nbsp;', $dots) . '</span>';
-    $fileBase = 'application_' . preg_replace('/[^A-Za-z0-9_-]/', '', (string)$app['app_no']);
     ?><!doctype html>
 <html lang="th"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ใบสมัคร <?= e($app['app_no']) ?></title>
+<title><?= e($title) ?></title>
 <link rel="icon" type="image/png" href="<?= e(href('assets/favicon.png')) ?>">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -78,11 +71,12 @@ function render_print_page(array $app, string $back): void
     .sheet{box-shadow:none;margin:0}
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
+<?= $extraCss ?>
 </style>
 </head>
 <body>
 <div class="toolbar">
-  <b>ใบสมัคร <?= e($app['app_no']) ?></b>
+  <b><?= e($title) ?></b>
   <button type="button" id="bPrint">🖨 พิมพ์</button>
   <button type="button" id="bPdf">📄 บันทึกเป็น PDF</button>
   <button type="button" id="bPng">🖼 บันทึกเป็นภาพ PNG</button>
@@ -90,7 +84,61 @@ function render_print_page(array $app, string $back): void
 </div>
 
 <div id="stage">
-<div class="sheet" id="sheet">
+<div class="sheet" id="sheet"><?= $sheetInner ?></div>
+</div>
+
+<script>
+(function(){
+  var FILE=<?= json_encode($fileBase) ?>, stage=document.getElementById('stage'), sheet=document.getElementById('sheet');
+  // ย่อหน้าจอให้พอดีกับมือถือ (ไม่กระทบการพิมพ์/บันทึกไฟล์)
+  function fit(){var w=sheet.offsetWidth+16,s=Math.min(1,window.innerWidth/w);stage.style.zoom=s}
+  fit();addEventListener('resize',fit);
+
+  function busy(t){Swal.fire({title:t,allowOutsideClick:false,didOpen:function(){Swal.showLoading()}})}
+  function fail(e){console.error(e);Swal.fire({icon:'error',title:'บันทึกไฟล์ไม่สำเร็จ',text:'กรุณาลองใหม่ หรือใช้ปุ่ม “พิมพ์” แล้วเลือก Save as PDF',confirmButtonColor:'#B0006A'})}
+  function render(){
+    var fonts=document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve();
+    return fonts.then(function(){
+      return html2canvas(sheet,{scale:3,useCORS:true,backgroundColor:'#ffffff',logging:false,
+        onclone:function(d){var s=d.getElementById('stage');s.style.zoom=1;s.style.padding=0}});
+    });
+  }
+  document.getElementById('bPrint').onclick=function(){window.print()};
+  document.getElementById('bPng').onclick=function(){
+    busy('กำลังสร้างภาพ PNG…');
+    render().then(function(c){c.toBlob(function(b){
+      var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=FILE+'.png';document.body.appendChild(a);a.click();a.remove();
+      setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+      Swal.fire({icon:'success',title:'บันทึกภาพแล้ว',timer:1600,showConfirmButton:false});
+    },'image/png')}).catch(fail);
+  };
+  document.getElementById('bPdf').onclick=function(){
+    busy('กำลังสร้างไฟล์ PDF…');
+    render().then(function(c){
+      var pdf=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+      pdf.addImage(c.toDataURL('image/jpeg',0.95),'JPEG',0,0,210,297);
+      pdf.save(FILE+'.pdf');
+      Swal.fire({icon:'success',title:'บันทึก PDF แล้ว',timer:1600,showConfirmButton:false});
+    }).catch(fail);
+  };
+  if(location.search.indexOf('autoprint=1')>-1){window.addEventListener('load',function(){setTimeout(function(){window.print()},600)})}
+})();
+</script>
+</body></html>
+    <?php
+}
+
+function render_print_page(array $app, string $back): void
+{
+    $nid = dec_value($app['national_id_enc']);
+    $nidFmt = strlen($nid) === 13 ? implode('-', [$nid[0], substr($nid, 1, 4), substr($nid, 5, 5), substr($nid, 10, 2), $nid[12]]) : '-';
+    $age = $app['birth_date'] ? (int)date_diff(date_create($app['birth_date']), date_create('today'))->y : null;
+    $name = trim($app['prefix'] . $app['first_name'] . ' ' . $app['last_name']);
+    $photo = $app['doc_photo'] ? href('file.php?a=' . $app['id'] . '&t=photo') : '';
+    $check = fn(bool $on) => '<span class="cb">' . ($on ? '&#10003;' : '') . '</span>';
+    $v = fn($s, $dots = 30) => $s !== null && trim((string)$s) !== '' ? '<span class="val">' . e($s) . '</span>' : '<span class="val blank">' . str_repeat('&nbsp;', $dots) . '</span>';
+    $fileBase = 'application_' . preg_replace('/[^A-Za-z0-9_-]/', '', (string)$app['app_no']);
+    ob_start(); ?>
   <img class="wm" src="<?= e(href('assets/logo-seal.png')) ?>" alt="">
   <div class="head">
     <img class="seal" src="<?= e(href('assets/logo-seal.png')) ?>" alt="ตราสัญลักษณ์มหาวิทยาลัย">
@@ -154,46 +202,68 @@ function render_print_page(array $app, string $back): void
     <span>พิมพ์จากระบบรับสมัครนิสิตออนไลน์ · <?= e(url('')) ?></span>
     <span>พิมพ์เมื่อ <?= e(thai_date(now(), true)) ?></span>
   </div>
-</div>
-</div>
 
-<script>
-(function(){
-  var FILE=<?= json_encode($fileBase) ?>, stage=document.getElementById('stage'), sheet=document.getElementById('sheet');
-  // ย่อหน้าจอให้พอดีกับมือถือ (ไม่กระทบการพิมพ์/บันทึกไฟล์)
-  function fit(){var w=sheet.offsetWidth+16,s=Math.min(1,window.innerWidth/w);stage.style.zoom=s}
-  fit();addEventListener('resize',fit);
-
-  function busy(t){Swal.fire({title:t,allowOutsideClick:false,didOpen:function(){Swal.showLoading()}})}
-  function fail(e){console.error(e);Swal.fire({icon:'error',title:'บันทึกไฟล์ไม่สำเร็จ',text:'กรุณาลองใหม่ หรือใช้ปุ่ม “พิมพ์” แล้วเลือก Save as PDF',confirmButtonColor:'#B0006A'})}
-  function render(){
-    var fonts=document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve();
-    return fonts.then(function(){
-      return html2canvas(sheet,{scale:3,useCORS:true,backgroundColor:'#ffffff',logging:false,
-        onclone:function(d){var s=d.getElementById('stage');s.style.zoom=1;s.style.padding=0}});
-    });
-  }
-  document.getElementById('bPrint').onclick=function(){window.print()};
-  document.getElementById('bPng').onclick=function(){
-    busy('กำลังสร้างภาพ PNG…');
-    render().then(function(c){c.toBlob(function(b){
-      var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=FILE+'.png';document.body.appendChild(a);a.click();a.remove();
-      setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
-      Swal.fire({icon:'success',title:'บันทึกภาพแล้ว',timer:1600,showConfirmButton:false});
-    },'image/png')}).catch(fail);
-  };
-  document.getElementById('bPdf').onclick=function(){
-    busy('กำลังสร้างไฟล์ PDF…');
-    render().then(function(c){
-      var pdf=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
-      pdf.addImage(c.toDataURL('image/jpeg',0.95),'JPEG',0,0,210,297);
-      pdf.save(FILE+'.pdf');
-      Swal.fire({icon:'success',title:'บันทึก PDF แล้ว',timer:1600,showConfirmButton:false});
-    }).catch(fail);
-  };
-  if(location.search.indexOf('autoprint=1')>-1){window.addEventListener('load',function(){setTimeout(function(){window.print()},600)})}
-})();
-</script>
-</body></html>
     <?php
+    $sheetInner = ob_get_clean();
+    doc_shell('ใบสมัคร ' . $app['app_no'], $fileBase, $sheetInner, $back);
+}
+
+/** บัตรประจำตัวผู้เข้าสอบ (แทรกรูปถ่ายอัตโนมัติ) */
+function render_admit_card(array $app, array $session, string $back): void
+{
+    $name = trim($app['prefix'] . $app['first_name'] . ' ' . $app['last_name']);
+    $photo = $app['doc_photo'] ? href('file.php?a=' . $app['id'] . '&t=photo') : '';
+    $kind = EXAM_KINDS[$session['kind']] ?? 'สอบ';
+    $room = trim($session['venue'] . ($session['room'] !== '' ? ' ' . $session['room'] : ''));
+    $v = fn($s) => '<span class="val">' . e($s) . '</span>';
+    $fileBase = 'admit_card_' . preg_replace('/[^A-Za-z0-9_-]/', '', (string)$app['app_no']);
+    ob_start(); ?>
+  <img class="wm" src="<?= e(href('assets/logo-seal.png')) ?>" alt="">
+  <div class="head">
+    <img class="seal" src="<?= e(href('assets/logo-seal.png')) ?>" alt="">
+    <div class="t">
+      <div class="u">มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย วิทยาเขตแพร่</div>
+      <div class="f">บัตรประจำตัวผู้เข้าสอบ</div>
+      <div class="y"><?= e($kind) ?> · ปีการศึกษา <?= e((string)cfg('cycle.year_be', 2570)) ?></div>
+    </div>
+    <div class="photo <?= $photo ? 'has' : '' ?>"><?php if ($photo): ?><img src="<?= e($photo) ?>" alt=""><?php else: ?>ติดรูปถ่าย<br>ขนาด 1 นิ้ว<?php endif; ?></div>
+  </div>
+
+  <div class="seatbox">
+    <div><div class="k">เลขที่ใบสมัคร</div><div class="n"><?= e($app['app_no']) ?></div></div>
+    <div style="text-align:right"><div class="k">เลขที่นั่ง / ลำดับ</div><div class="n big"><?= $app['exam_seat'] ? (int)$app['exam_seat'] : '-' ?></div></div>
+  </div>
+
+  <div class="row"><div class="w"><span class="lbl">ชื่อ-นามสกุล</span><?= $v($name) ?></div></div>
+  <div class="row"><div class="w"><span class="lbl">สาขาวิชาที่สมัคร</span><?= $v($app['program_name'] ?? '-') ?></div></div>
+
+  <h2>รายละเอียดการสอบ</h2>
+  <div class="row"><div class="w"><span class="lbl">รายการ</span><?= $v($session['title']) ?></div></div>
+  <div class="row"><div class="w"><span class="lbl">วันที่</span><?= $v(thai_date_long($session['exam_date'])) ?></div><div class="w"><span class="lbl">เวลา</span><?= $v(exam_time_range($session)) ?></div></div>
+  <div class="row"><div class="w"><span class="lbl">สถานที่</span><?= $v($room) ?></div></div>
+  <?php if (!empty($session['note'])): ?><div class="row"><div class="w"><span class="lbl">หมายเหตุ</span><?= $v($session['note']) ?></div></div><?php endif; ?>
+
+  <h2>ข้อปฏิบัติสำหรับผู้เข้าสอบ</h2>
+  <ol class="rules">
+    <li>นำบัตรนี้และบัตรประจำตัวประชาชนฉบับจริงมาแสดงต่อกรรมการคุมสอบทุกครั้ง</li>
+    <li>มาถึงสถานที่สอบก่อนเวลาอย่างน้อย 30 นาที ผู้มาสายเกิน 15 นาทีอาจไม่ได้รับอนุญาตให้เข้าสอบ</li>
+    <li>แต่งกายสุภาพเรียบร้อย พระภิกษุสามเณรครองจีวรให้เรียบร้อย</li>
+    <li>ห้ามนำโทรศัพท์มือถือ อุปกรณ์สื่อสาร หรืออุปกรณ์อิเล็กทรอนิกส์เข้าห้องสอบ เว้นแต่ได้รับอนุญาต</li>
+    <li>ปฏิบัติตามคำสั่งของกรรมการคุมสอบอย่างเคร่งครัด การทุจริตจะถูกตัดสิทธิ์ทันที</li>
+  </ol>
+
+  <div class="cut">✂ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - ตัดตามเส้นประ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -</div>
+  <div class="staff">
+    <div class="ttl">สำหรับกรรมการคุมสอบ (เก็บไว้เป็นหลักฐาน)</div>
+    <div class="row" style="margin-top:2mm"><div class="w"><span class="lbl">เลขที่ใบสมัคร</span><?= $v($app['app_no']) ?> &nbsp;<span class="lbl">ที่นั่ง</span><?= $v($app['exam_seat'] ?: '-') ?> &nbsp;<span class="lbl">ชื่อ</span><?= $v($name) ?></div></div>
+    <div class="cols"><div>ลายมือชื่อผู้เข้าสอบ ...................................................</div><div>กรรมการคุมสอบ ...................................................</div></div>
+  </div>
+
+  <div class="foot"><span>พิมพ์จากระบบรับสมัครนิสิตออนไลน์ · <?= e(url('')) ?></span><span>พิมพ์เมื่อ <?= e(thai_date(now(), true)) ?></span></div>
+    <?php
+    $css = '.seatbox{display:flex;justify-content:space-between;align-items:center;margin:4mm 0 3mm;padding:3mm 5mm;border:2px solid var(--pk);border-radius:3mm;background:#fff;position:relative}
+      .seatbox .k{font-size:10pt;color:#555}.seatbox .n{font-size:17pt;font-weight:700;color:var(--pk-dk)}.seatbox .n.big{font-size:30pt;line-height:1.1}
+      .rules{margin:1mm 0 0 6mm;padding:0;font-size:11pt;line-height:1.55;position:relative}.rules li{margin:.8mm 0}
+      .cut{margin:8mm 0 4mm;text-align:center;font-size:9pt;color:#777;white-space:nowrap;overflow:hidden;position:relative}';
+    doc_shell('บัตรประจำตัวผู้เข้าสอบ ' . $app['app_no'], $fileBase, ob_get_clean(), $back, $css);
 }

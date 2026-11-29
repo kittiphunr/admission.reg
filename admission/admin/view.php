@@ -20,6 +20,7 @@ if (is_post()) {
         flash('info', 'สถานะไม่เปลี่ยนแปลง');
     } else {
         q('UPDATE applications SET status=?, updated_at=? WHERE id=?', [$new, now(), $app['id']]);
+        if ($new !== 'approved' && $app['exam_session_id']) q('UPDATE applications SET exam_session_id=NULL, exam_seat=NULL, exam_notified_at=NULL WHERE id=?', [$app['id']]);   // เปลี่ยนสถานะออกจาก “ผ่าน” → ถอนรอบสอบ
         q('INSERT INTO status_history (application_id, status, note, admin_id, created_at) VALUES (?,?,?,?,?)', [$app['id'], $new, $note ?: null, $admin['id'], now()]);
         audit('set_status', "app {$app['id']} {$app['status']}→$new");
         $fresh = row('SELECT * FROM applications WHERE id=?', [$app['id']]);
@@ -60,6 +61,8 @@ $row = fn($k, $v) => '<dt class="text-muted">' . e($k) . '</dt><dd class="font-s
         <?= $row('สาขา', e($app['program_name'] . ' (' . $app['faculty'] . ')')) ?>
         <?= $row('ส่งเมื่อ', e(thai_date($app['submitted_at'], true))) ?>
         <?= $row('ยอมรับ PDPA', e(thai_date($app['consent_at'], true))) ?>
+        <?= $row('รอบสอบ', $app['exam_session_id'] ? e((row('SELECT title FROM exam_sessions WHERE id=?', [$app['exam_session_id']])['title'] ?? '-') . ' · ที่นั่ง ' . $app['exam_seat']) : '<span class="text-muted font-normal">ยังไม่จัด</span>') ?>
+        <?= $row('ผลคัดเลือก', $app['result'] ? result_badge($app['result'], $app['result_rank'] ? (int)$app['result_rank'] : null) : '<span class="text-muted font-normal">ยังไม่บันทึก</span>') ?>
       </dl>
     </section>
 

@@ -3,9 +3,12 @@
 $u = current_user();
 $isAdminArea = !empty($adminArea);
 $cur = basename($_SERVER['SCRIPT_NAME']);
-$navItem = function (string $file, string $label) use ($cur) {
-    $active = $cur === $file;
-    return '<a href="' . e(href($file)) . '" class="px-4 py-3 font-semibold border-b-[3px] ' . ($active ? 'bg-maroon-dk border-saffron' : 'border-transparent hover:bg-maroon-dk hover:border-saffron') . '">' . e($label) . '</a>';
+$script = $_SERVER['SCRIPT_NAME'] ?? '';
+$inAdmin = strpos($script, '/admin/') !== false;
+$navItem = function (string $path, string $label, array $also = []) use ($script, $inAdmin) {
+    $files = array_merge([basename($path)], $also);
+    $active = in_array(basename($script), $files, true) && $inAdmin === (strpos($path, 'admin/') === 0);
+    return '<a href="' . e(href($path)) . '" class="px-4 py-3 font-semibold border-b-[3px] ' . ($active ? 'bg-maroon-dk border-saffron' : 'border-transparent hover:bg-maroon-dk hover:border-saffron') . '">' . e($label) . '</a>';
 };
 ?><!doctype html>
 <html lang="th">
@@ -57,7 +60,9 @@ tailwind.config = { theme: { extend: {
 <nav class="bg-maroon text-white" aria-label="เมนูหลัก">
   <div class="max-w-6xl mx-auto px-4 flex flex-wrap items-stretch">
     <?php if ($isAdminArea): ?>
-      <?= $navItem('index.php', 'รายการใบสมัคร') ?>
+      <?= $navItem('admin/index.php', 'รายการใบสมัคร', ['view.php']) ?>
+      <?= $navItem('admin/exams.php', 'กำหนดการสอบ', ['exam_assign.php']) ?>
+      <?= $navItem('admin/results.php', 'ผลการคัดเลือก') ?>
       <?php if (current_admin()): ?>
         <form method="post" action="<?= e(href('admin/logout.php')) ?>" class="ml-auto flex">
           <?= csrf_field() ?>
@@ -66,6 +71,8 @@ tailwind.config = { theme: { extend: {
       <?php endif; ?>
     <?php else: ?>
       <?= $navItem('index.php', 'หน้าหลัก') ?>
+      <?= $navItem('schedule.php', 'กำหนดการสอบ') ?>
+      <?= $navItem('results.php', 'ประกาศผล') ?>
       <?php if ($u): ?>
         <?= $navItem('dashboard.php', 'สถานะการสมัครของฉัน') ?>
         <?= $navItem('apply.php', 'ใบสมัคร') ?>
@@ -80,4 +87,7 @@ tailwind.config = { theme: { extend: {
     <?php endif; ?>
   </div>
 </nav>
+<?php if ($isAdminArea && current_admin() && basename($script) !== 'migrate.php' && ($pend = schema_pending())): ?>
+<div class="bg-[#FFF5DB] border-b border-[#F0D9A0]"><div class="max-w-6xl mx-auto px-4 py-3">⚠ ฐานข้อมูลยังไม่ได้อัปเดตสำหรับฟีเจอร์ใหม่ (<?= count($pend) ?> รายการ) — <a class="underline font-bold text-maroon" href="<?= e(href('admin/migrate.php')) ?>">อัปเดตตอนนี้</a></div></div>
+<?php endif; ?>
 <main class="flex-1">

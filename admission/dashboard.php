@@ -4,14 +4,19 @@ $user = require_user();
 
 $app = row('SELECT a.*, p.name AS program_name, p.faculty FROM applications a LEFT JOIN programs p ON p.id=a.program_id WHERE a.user_id=?', [$user['id']]);
 $status = $app['status'] ?? 'none';
+$exam = ($app && $status === 'approved' && $app['exam_session_id']) ? row('SELECT * FROM exam_sessions WHERE id=? AND active=1', [$app['exam_session_id']]) : null;
+$prog = $app && $app['program_id'] ? row('SELECT * FROM programs WHERE id=?', [$app['program_id']]) : null;
+$showResult = $app && $status === 'approved' && $app['result'] && results_published($prog);
 $history = $app ? rows('SELECT * FROM status_history WHERE application_id=? ORDER BY id DESC', [$app['id']]) : [];
 
 $pageTitle = 'สถานะการสมัครของฉัน';
 require __DIR__ . '/partials/header.php';
 
 // แถบขั้นตอน
-$steps = [['draft', 'กรอกใบสมัคร'], ['pending', 'รอตรวจสอบ'], ['approved', 'ผ่านเอกสาร']];
+$steps = [['draft', 'กรอกใบสมัคร'], ['pending', 'รอตรวจสอบ'], ['approved', 'ผ่านเอกสาร'], ['exam', 'สอบ/สัมภาษณ์'], ['result', 'ประกาศผล']];
 $idx = ['draft' => 0, 'revision' => 0, 'pending' => 1, 'approved' => 2, 'rejected' => 1][$status] ?? -1;
+if ($status === 'approved' && $exam) $idx = 3;
+if ($showResult) $idx = 4;
 ?>
 <div class="max-w-4xl mx-auto px-4 py-8 space-y-6">
   <div>
@@ -39,9 +44,9 @@ $idx = ['draft' => 0, 'revision' => 0, 'pending' => 1, 'approved' => 2, 'rejecte
         </div>
       </div>
 
-      <ol class="mt-6 grid grid-cols-3 gap-2 text-center text-sm" aria-label="ขั้นตอน">
+      <ol class="mt-6 grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-sm" aria-label="ขั้นตอน">
         <?php foreach ($steps as $i => [$k, $label]):
-            $done = $i < $idx || ($i === $idx && $status === 'approved'); $cur = $i === $idx;
+            $done = $i < $idx || ($i === $idx && $status === 'approved' && $i < 3) || ($i === 4 && $showResult); $cur = $i === $idx;
             $bad = $status === 'rejected' && $i === 1; $fix = $status === 'revision' && $i === 0; ?>
           <li class="rounded-xl py-3 px-2 font-semibold <?= $bad ? 'bg-[#F9DEDC] text-[#B3261E]' : ($fix ? 'bg-[#E1EDF8] text-[#1F5E8C]' : ($done ? 'bg-[#DDF0E4] text-[#1E7A46]' : ($cur ? 'bg-maroon text-white' : 'bg-[#F1E4EB] text-muted'))) ?>">
             <?= $done ? '✔ ' : ($bad ? '✖ ' : ($i + 1) . '. ') ?><?= e($bad ? 'ไม่ผ่านคุณสมบัติ' : ($fix ? 'ต้องแก้ไขเอกสาร' : $label)) ?>
@@ -49,7 +54,7 @@ $idx = ['draft' => 0, 'revision' => 0, 'pending' => 1, 'approved' => 2, 'rejecte
         <?php endforeach; ?>
       </ol>
 
-      <p class="mt-5"><?= e(STATUS_HELP[$status]) ?></p>
+      <p class="mt-5"><?= e($status === 'approved' && $showResult ? 'ผลการคัดเลือกประกาศแล้ว ดูรายละเอียดด้านล่าง' : ($status === 'approved' && $exam ? 'ท่านได้รับการจัดรอบสอบแล้ว กรุณาดูกำหนดการด้านล่างและพิมพ์บัตรประจำตัวผู้เข้าสอบ' : STATUS_HELP[$status])) ?></p>
       <div class="mt-4"><a href="<?= e(href('print.php')) ?>" target="_blank" class="<?= BTN2_CLS ?>">🖨 พิมพ์ใบสมัคร / บันทึก PDF / PNG</a>
         <span class="block text-sm text-muted mt-1">ใบสมัครแทรกรูปถ่ายของท่านให้อัตโนมัติ พร้อมช่องลงนาม</span></div>
       <?php if ($status === 'revision'): ?>
@@ -60,6 +65,41 @@ $idx = ['draft' => 0, 'revision' => 0, 'pending' => 1, 'approved' => 2, 'rejecte
         <div class="mt-3 rounded-lg border border-[#F0D9A0] bg-[#FFF8E6] p-4 whitespace-pre-line"><b>เหตุผล:</b><br><?= e($history[0]['note']) ?></div>
       <?php endif; ?>
     </section>
+
+    <?php if ($showResult): $r = $app['result']; [$rbg, $rfg] = RESULT_COLORS[$r]; ?>
+      <section class="rounded-2xl border-2 p-6 text-center" style="background:<?= $rbg ?>;border-color:<?= $rfg ?>">
+        <div class="text-5xl"><?= ['passed' => '🎉', 'reserve' => '⏳', 'failed' => '💐'][$r] ?></div>
+        <h3 class="text-xl font-extrabold mt-1" style="color:<?= $rfg ?>">ผลการคัดเลือก: <?= e(RESULT_LABELS[$r] . ($r === 'reserve' && $app['result_rank'] ? ' ลำดับที่ ' . $app['result_rank'] : '')) ?></h3>
+        <p class="text-ink mt-2">สาขา<?= e($app['program_name']) ?> · ประกาศเมื่อ <?= e(thai_date($prog['results_published_at'], true)) ?></p>
+        <p class="mt-2"><?= e(['passed' => 'ขอแสดงความยินดี กรุณาติดตามประกาศขั้นตอนการรายงานตัวและลงทะเบียนเรียนจากมหาวิทยาลัย',
+            'reserve' => 'หากมีผู้สละสิทธิ์ มหาวิทยาลัยจะติดต่อท่านตามลำดับ กรุณาติดตามประกาศอย่างต่อเนื่อง',
+            'failed' => 'ขอบคุณที่สนใจสมัครเข้าศึกษา ท่านไม่ผ่านการคัดเลือกในรอบนี้ ขอเป็นกำลังใจให้ท่านในโอกาสต่อไป'][$r]) ?></p>
+        <?php if ($app['result_note']): ?><p class="mt-3 rounded-lg bg-white/70 p-3 whitespace-pre-line text-left"><b>หมายเหตุ:</b> <?= e($app['result_note']) ?></p><?php endif; ?>
+      </section>
+    <?php elseif ($status === 'approved' && $prog && !$prog['results_published_at'] && $exam): ?>
+      <p class="rounded-xl bg-[#E8F1F8] border-l-8 border-[#1F5E8C] p-4">ผลการคัดเลือกยังไม่ประกาศ ระบบจะแจ้งทางอีเมลเมื่อประกาศผล และแสดงผลในหน้านี้</p>
+    <?php endif; ?>
+
+    <?php if ($status === 'approved'): ?>
+      <section class="<?= CARD_CLS ?>">
+        <h3 class="text-lg font-bold text-maroon mb-3">กำหนดการสอบ / สัมภาษณ์ของท่าน</h3>
+        <?php if ($exam): ?>
+          <div class="grid sm:grid-cols-[1fr,auto] gap-4 items-center">
+            <dl class="grid grid-cols-[auto,1fr] gap-x-4 gap-y-1.5">
+              <dt class="text-muted">รายการ</dt><dd class="font-semibold"><?= e($exam['title']) ?> <span class="font-normal text-muted">(<?= e(EXAM_KINDS[$exam['kind']]) ?>)</span></dd>
+              <dt class="text-muted">วันที่</dt><dd class="font-semibold"><?= e(thai_date_long($exam['exam_date'])) ?></dd>
+              <dt class="text-muted">เวลา</dt><dd class="font-semibold"><?= e(exam_time_range($exam)) ?> <span class="font-normal text-muted">(มาก่อน 30 นาที)</span></dd>
+              <dt class="text-muted">สถานที่</dt><dd class="font-semibold"><?= e($exam['venue'] . ($exam['room'] !== '' ? ' ' . $exam['room'] : '')) ?></dd>
+              <?php if ($app['exam_seat']): ?><dt class="text-muted">เลขที่นั่ง</dt><dd class="font-extrabold text-maroon text-xl"><?= (int)$app['exam_seat'] ?></dd><?php endif; ?>
+              <?php if ($exam['note']): ?><dt class="text-muted">หมายเหตุ</dt><dd class="text-[#9A6200]"><?= e($exam['note']) ?></dd><?php endif; ?>
+            </dl>
+            <a href="<?= e(href('print_card.php')) ?>" target="_blank" class="<?= BTN2_CLS ?> text-center">🪪 พิมพ์บัตรประจำตัว<br>ผู้เข้าสอบ</a>
+          </div>
+        <?php else: ?>
+          <p class="text-muted">ท่านผ่านการตรวจเอกสารแล้ว ระบบกำลังจัดรอบสอบ จะแจ้งทางอีเมลเมื่อจัดเสร็จ — ดูภาพรวมได้ที่ <a class="underline text-maroon" href="<?= e(href('schedule.php')) ?>">หน้ากำหนดการสอบ</a></p>
+        <?php endif; ?>
+      </section>
+    <?php endif; ?>
 
     <div class="grid md:grid-cols-2 gap-6">
       <section class="<?= CARD_CLS ?>">

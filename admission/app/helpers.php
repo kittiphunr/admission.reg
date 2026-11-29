@@ -167,3 +167,39 @@ function password_ok(string $p): ?string
     if (!preg_match('/[A-Za-z]/', $p) || !preg_match('/\d/', $p)) return 'รหัสผ่านต้องมีทั้งตัวอักษรและตัวเลข';
     return null;
 }
+
+// ---------- กำหนดการสอบ / ประกาศผล ----------
+const RESULT_LABELS = ['passed' => 'ผ่านการคัดเลือก', 'reserve' => 'สำรอง', 'failed' => 'ไม่ผ่านการคัดเลือก'];
+const RESULT_COLORS = ['passed' => ['#DDF0E4', '#1E7A46'], 'reserve' => ['#FFF1CC', '#9A6200'], 'failed' => ['#F9DEDC', '#B3261E']];
+const EXAM_KINDS = ['written' => 'สอบข้อเขียน', 'interview' => 'สอบสัมภาษณ์', 'both' => 'สอบข้อเขียนและสัมภาษณ์'];
+
+function thai_date_long(?string $d): string
+{
+    if (!$d || !($t = strtotime($d))) return '-';
+    $days = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+    $m = ['', 'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+    return 'วัน' . $days[(int)date('w', $t)] . 'ที่ ' . (int)date('j', $t) . ' ' . $m[(int)date('n', $t)] . ' ' . ((int)date('Y', $t) + 543);
+}
+function hm(?string $t): string
+{
+    return $t ? substr($t, 0, 5) : '';
+}
+function exam_time_range(array $s): string
+{
+    return hm($s['start_time']) . ($s['end_time'] ? '–' . hm($s['end_time']) : '') . ' น.';
+}
+// ปกปิดนามสกุลในประกาศสาธารณะ เช่น "นายสมชาย ใ***"
+function mask_name(string $prefix, string $first, string $last): string
+{
+    return trim($prefix . $first . ' ' . (mb_strlen($last) > 0 ? mb_substr($last, 0, 1) . '***' : ''));
+}
+function result_badge(string $r, ?int $rank = null): string
+{
+    [$bg, $fg] = RESULT_COLORS[$r] ?? ['#eee', '#333'];
+    $label = RESULT_LABELS[$r] . ($r === 'reserve' && $rank ? ' ลำดับที่ ' . $rank : '');
+    return '<span class="inline-block rounded-full px-3 py-0.5 text-sm font-bold" style="background:' . $bg . ';color:' . $fg . '">' . e($label) . '</span>';
+}
+function results_published(?array $program): bool
+{
+    return $program && !empty($program['results_published_at']) && strtotime($program['results_published_at']) <= time();
+}

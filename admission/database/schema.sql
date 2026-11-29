@@ -27,7 +27,8 @@ CREATE TABLE IF NOT EXISTS programs (
   level VARCHAR(60) NOT NULL DEFAULT 'ปริญญาตรี',
   faculty VARCHAR(190) NOT NULL DEFAULT '',
   active TINYINT(1) NOT NULL DEFAULT 1,
-  sort_order INT NOT NULL DEFAULT 0
+  sort_order INT NOT NULL DEFAULT 0,
+  results_published_at DATETIME NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- status: draft=กำลังกรอก, pending=รอตรวจสอบ, approved=ผ่านเอกสาร, revision=แก้ไขเอกสาร, rejected=ไม่ผ่านคุณสมบัติ
@@ -53,13 +54,41 @@ CREATE TABLE IF NOT EXISTS applications (
   consent_at DATETIME NULL,
   submitted_at DATETIME NULL,
   applicant_note TEXT NULL,
+  exam_session_id INT UNSIGNED NULL,
+  exam_seat INT UNSIGNED NULL,
+  exam_notified_at DATETIME NULL,
+  result ENUM('passed','reserve','failed') NULL,
+  result_score DECIMAL(6,2) NULL,
+  result_rank INT UNSIGNED NULL,
+  result_note VARCHAR(255) NULL,
+  result_notified_at DATETIME NULL,
   created_at DATETIME NOT NULL,
   updated_at DATETIME NOT NULL,
   INDEX (status),
+  INDEX (exam_session_id),
   INDEX (program_id),
   INDEX (national_id_hash),
   CONSTRAINT fk_app_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   CONSTRAINT fk_app_prog FOREIGN KEY (program_id) REFERENCES programs(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- รอบสอบ/สัมภาษณ์ (program_id NULL = ทุกสาขา)
+CREATE TABLE IF NOT EXISTS exam_sessions (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(190) NOT NULL,
+  kind ENUM('written','interview','both') NOT NULL DEFAULT 'both',
+  exam_date DATE NOT NULL,
+  start_time TIME NOT NULL,
+  end_time TIME NULL,
+  venue VARCHAR(190) NOT NULL,
+  room VARCHAR(100) NOT NULL DEFAULT '',
+  program_id INT UNSIGNED NULL,
+  capacity INT UNSIGNED NULL,
+  note TEXT NULL,
+  active TINYINT(1) NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL,
+  INDEX (exam_date),
+  INDEX (program_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS admin_users (

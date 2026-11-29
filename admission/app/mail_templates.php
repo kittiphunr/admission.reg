@@ -122,3 +122,58 @@ function mail_reset(string $name, string $link): array
     $text = "เรียน คุณ{$name}\n\nตั้งรหัสผ่านใหม่ (ใช้ได้ 1 ชั่วโมง):\n{$link}\n\nหากท่านไม่ได้เป็นผู้ขอ โปรดละเว้นอีเมลนี้";
     return [$subject, $html, $text];
 }
+
+// 5) แจ้งกำหนดการสอบ/สัมภาษณ์
+function mail_exam(array $app, array $session, ?int $seat): array
+{
+    $name = trim($app['prefix'] . $app['first_name'] . ' ' . $app['last_name']);
+    $kind = EXAM_KINDS[$session['kind']] ?? 'สอบ';
+    $subject = "แจ้งกำหนดการ{$kind} ใบสมัคร {$app['app_no']}";
+    $rows = [
+        'เลขที่ใบสมัคร' => e($app['app_no']),
+        'รายการ' => e($session['title'] . ' (' . $kind . ')'),
+        'วันที่' => e(thai_date_long($session['exam_date'])),
+        'เวลา' => e(exam_time_range($session)),
+        'สถานที่' => e($session['venue'] . ($session['room'] !== '' ? ' ' . $session['room'] : '')),
+    ];
+    if ($seat) $rows['เลขที่นั่งสอบ/ลำดับ'] = '<span style="font-size:18px;color:#B0006A">' . (int)$seat . '</span>';
+    $inner = mail_p('เรียน คุณ' . e($name))
+        . mail_p('มหาวิทยาลัยฯ ขอแจ้งกำหนดการ' . e($kind) . 'สำหรับผู้สมัครที่ผ่านการตรวจเอกสาร ดังนี้')
+        . mail_box($rows, '#C99D21')
+        . '<p style="margin:0 0 6px;font-weight:bold">สิ่งที่ต้องนำมาในวันสอบ</p>'
+        . '<ul style="margin:0 0 14px;padding-left:22px"><li>บัตรประจำตัวผู้เข้าสอบ (พิมพ์จากระบบ)</li><li>บัตรประจำตัวประชาชนฉบับจริง</li><li>เครื่องเขียนตามที่จำเป็น</li></ul>'
+        . mail_p('กรุณามาถึงสถานที่สอบก่อนเวลาอย่างน้อย <b>30 นาที</b> และแต่งกายสุภาพ');
+    if (!empty($session['note'])) {
+        $inner .= '<div style="margin:0 0 14px;padding:14px 16px;background:#FFF8E6;border:1px solid #F0D9A0;border-radius:8px;font-size:15px"><b>หมายเหตุ:</b> ' . nl2br(e($session['note'])) . '</div>';
+    }
+    $html = mail_layout('วันสอบของท่าน: ' . thai_date_long($session['exam_date']) . ' ' . exam_time_range($session), 'แจ้งกำหนดการ' . $kind, $inner,
+        ['url' => url('dashboard.php'), 'label' => 'ดูกำหนดการและพิมพ์บัตรประจำตัวสอบ']);
+    $text = "เรียน คุณ{$name}\n\nแจ้งกำหนดการ{$kind} ใบสมัคร {$app['app_no']}\n{$session['title']}\nวันที่: " . thai_date_long($session['exam_date']) . "\nเวลา: " . exam_time_range($session)
+        . "\nสถานที่: {$session['venue']} {$session['room']}" . ($seat ? "\nเลขที่นั่ง: {$seat}" : '') . "\n\nนำบัตรประจำตัวผู้เข้าสอบ (พิมพ์จากระบบ) และบัตรประชาชนมาด้วย มาก่อนเวลา 30 นาที\n"
+        . (!empty($session['note']) ? "หมายเหตุ: {$session['note']}\n" : '') . "\nพิมพ์บัตรสอบ: " . url('dashboard.php');
+    return [$subject, $html, $text];
+}
+
+// 6) ประกาศผลการคัดเลือก
+function mail_result(array $app, ?string $programName): array
+{
+    $name = trim($app['prefix'] . $app['first_name'] . ' ' . $app['last_name']);
+    $r = $app['result'];
+    $label = RESULT_LABELS[$r] . ($r === 'reserve' && $app['result_rank'] ? ' ลำดับที่ ' . $app['result_rank'] : '');
+    $accent = ['passed' => '#1E7A46', 'reserve' => '#9A6200', 'failed' => '#B3261E'][$r];
+    $subject = "ประกาศผลการคัดเลือก ใบสมัคร {$app['app_no']}: {$label}";
+    $msg = [
+        'passed' => 'ขอแสดงความยินดี ท่านผ่านการคัดเลือกเข้าศึกษาต่อ กรุณาติดตามประกาศขั้นตอนการรายงานตัวและลงทะเบียนเรียนจากมหาวิทยาลัยอย่างใกล้ชิด',
+        'reserve' => 'ท่านอยู่ในบัญชีรายชื่อสำรอง หากมีผู้สละสิทธิ์ มหาวิทยาลัยจะติดต่อท่านตามลำดับ กรุณาติดตามประกาศอย่างต่อเนื่อง',
+        'failed' => 'ขอขอบคุณที่ให้ความสนใจสมัครเข้าศึกษาต่อ ในการนี้ท่านไม่ผ่านการคัดเลือกในรอบนี้ ทางมหาวิทยาลัยขอเป็นกำลังใจและหวังว่าจะได้ต้อนรับท่านในโอกาสต่อไป',
+    ][$r];
+    $rows = ['เลขที่ใบสมัคร' => e($app['app_no']), 'สาขาวิชา' => e($programName ?? '-'), 'ผลการคัดเลือก' => '<span style="color:' . $accent . '">' . e($label) . '</span>'];
+    $inner = mail_p('เรียน คุณ' . e($name)) . mail_p('มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย วิทยาเขตแพร่ ขอประกาศผลการคัดเลือกเข้าศึกษา ปีการศึกษา ๒๕๗๐ ดังนี้')
+        . mail_box($rows, $accent) . mail_p(e($msg));
+    if (!empty($app['result_note'])) {
+        $inner .= '<p style="margin:0 0 6px;font-size:14px;color:#6B5F63">หมายเหตุจากเจ้าหน้าที่:</p><div style="margin:0 0 14px;padding:14px 16px;background:#FFF8E6;border:1px solid #F0D9A0;border-radius:8px;font-size:15px">' . nl2br(e($app['result_note'])) . '</div>';
+    }
+    $html = mail_layout("ผลการคัดเลือก: {$label}", 'ประกาศผลการคัดเลือก', $inner, ['url' => url('dashboard.php'), 'label' => 'เข้าสู่ระบบเพื่อดูผลการคัดเลือก']);
+    $text = "เรียน คุณ{$name}\n\nประกาศผลการคัดเลือก ใบสมัคร {$app['app_no']}\nสาขา: " . ($programName ?? '-') . "\nผล: {$label}\n\n{$msg}\n" . (!empty($app['result_note']) ? "หมายเหตุ: {$app['result_note']}\n" : '') . "\nดูรายละเอียด: " . url('dashboard.php');
+    return [$subject, $html, $text];
+}
