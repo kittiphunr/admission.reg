@@ -319,7 +319,7 @@ function store_upload(?array $fi, string $prefix, int $appId, array $mimes, ?str
     if ($fi['size'] > $max) { $err = 'ไฟล์ต้องมีขนาดไม่เกิน ' . cfg('upload.max_mb', 5) . ' MB'; return null; }
     $mime = (new finfo(FILEINFO_MIME_TYPE))->file($fi['tmp_name']);
     if (!isset($mimes[$mime])) { $err = 'ชนิดไฟล์ไม่ถูกต้อง (รับเฉพาะ ' . implode('/', array_map('strtoupper', array_values($mimes))) . ')'; return null; }
-    $dir = APP_ROOT . '/storage/uploads/' . $appId;
+    $dir = storage_dir('uploads') . '/' . $appId;
     if (!is_dir($dir)) mkdir($dir, 0750, true);
     $name = $prefix . '_' . bin2hex(random_bytes(8)) . '.' . $mimes[$mime];
     if (!move_uploaded_file($fi['tmp_name'], "$dir/$name")) { $err = 'บันทึกไฟล์ไม่สำเร็จ'; return null; }
@@ -360,4 +360,12 @@ function app_doc_links(array $app): array
     $out = [];
     foreach (application_docs() as $d) if ($d['col'] && !empty($app[$d['col']])) $out[] = [$d['label'], $d['key']];
     return $out;
+}
+
+
+/** โฟลเดอร์เก็บข้อมูลที่เขียนได้ (ไฟล์แนบ/บันทึกอีเมล) — ปรับได้ด้วย config storage.dir (ใช้แยกสภาพแวดล้อมทดสอบ) */
+function storage_dir(string $sub = ''): string
+{
+    $base = rtrim((string)cfg('storage.dir', APP_ROOT . '/storage'), '/\\');
+    return $sub === '' ? $base : $base . '/' . ltrim($sub, '/');
 }

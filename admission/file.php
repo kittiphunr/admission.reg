@@ -25,7 +25,7 @@ if (isset($appDocCols[$t])) {
 }
 if (empty($fileName)) { http_response_code(404); exit('ไม่พบไฟล์'); }
 
-$path = APP_ROOT . '/storage/uploads/' . $app['id'] . '/' . basename($fileName);
+$path = storage_dir('uploads') . '/' . $app['id'] . '/' . basename($fileName);
 if (!is_file($path)) { http_response_code(404); exit('ไม่พบไฟล์'); }
 if (current_admin()) audit('view_doc', "app {$app['id']} $t");
 

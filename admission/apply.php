@@ -77,7 +77,7 @@ if (is_post()) {
 
     if (!$errors) {
         // บันทึกไฟล์
-        $dir = APP_ROOT . '/storage/uploads/' . $app['id'];
+        $dir = storage_dir('uploads') . '/' . $app['id'];
         if ($newFiles && !is_dir($dir)) mkdir($dir, 0750, true);
         $set = [];
         $par = [];

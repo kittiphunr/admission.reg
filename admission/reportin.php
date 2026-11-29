@@ -37,10 +37,10 @@ if (is_post() && $canSubmit) {
         if (empty($_POST['truth'])) $errors['truth'] = 'กรุณายืนยันความถูกต้องของข้อมูล';
     }
     if ($errors) {
-        foreach ($new as $n) @unlink(APP_ROOT . '/storage/uploads/' . $app['id'] . '/' . $n);
+        foreach ($new as $n) @unlink(storage_dir('uploads') . '/' . $app['id'] . '/' . $n);
         flash('error', 'กรุณาตรวจสอบข้อมูลที่ขึ้นข้อความสีแดง', 'ข้อมูลยังไม่ถูกต้อง');
     } else {
-        $dir = APP_ROOT . '/storage/uploads/' . $app['id'] . '/';
+        $dir = storage_dir('uploads') . '/' . $app['id'] . '/';
         foreach ($new as $k => $n) if (!empty($ri['doc_' . $k])) @unlink($dir . basename($ri['doc_' . $k]));
         $house = $new['house_reg'] ?? ($ri['doc_house_reg'] ?? null);
         $grad = $new['grad_proof'] ?? ($ri['doc_grad_proof'] ?? null);

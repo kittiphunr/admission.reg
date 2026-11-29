@@ -37,7 +37,7 @@ if (is_post() && !$verified && !$pending) {
         flash('success', 'ส่งหลักฐานการชำระเงินแล้ว เจ้าหน้าที่จะตรวจสอบและแจ้งผลทางอีเมล', 'ส่งหลักฐานแล้ว');
         redirect('pay.php?kind=' . $kind);
     }
-    if (isset($slip) && $slip) @unlink(APP_ROOT . '/storage/uploads/' . $app['id'] . '/' . $slip);   // ฟอร์มไม่ผ่าน ไม่เก็บไฟล์ค้าง
+    if (isset($slip) && $slip) @unlink(storage_dir('uploads') . '/' . $app['id'] . '/' . $slip);   // ฟอร์มไม่ผ่าน ไม่เก็บไฟล์ค้าง
     flash('error', 'กรุณาตรวจสอบข้อมูลที่ขึ้นข้อความสีแดง', 'ข้อมูลยังไม่ถูกต้อง');
 }
 

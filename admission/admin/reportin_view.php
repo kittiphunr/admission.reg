@@ -36,7 +36,7 @@ if (is_post()) {
             flash($sent ? 'success' : 'warning', 'ส่งกลับให้แก้ไขแล้ว' . ($sent ? ' และส่งอีเมลแจ้งนิสิตแล้ว' : ' แต่ส่งอีเมลไม่สำเร็จ'));
         }
     } elseif ($act === 'reset') {
-        foreach (['doc_house_reg', 'doc_grad_proof'] as $c) if ($ri[$c]) @unlink(APP_ROOT . '/storage/uploads/' . $id . '/' . basename($ri[$c]));
+        foreach (['doc_house_reg', 'doc_grad_proof'] as $c) if ($ri[$c]) @unlink(storage_dir('uploads') . '/' . $id . '/' . basename($ri[$c]));
         q('DELETE FROM reportins WHERE id=?', [$ri['id']]);
         audit('reportin_reset', "app $id");
         flash('success', 'รีเซ็ตการรายงานตัวแล้ว ผู้สมัครสามารถรายงานตัวใหม่ได้');

@@ -4,6 +4,8 @@ $user = require_user();
 
 $app = row('SELECT a.*, p.name AS program_name, p.faculty FROM applications a LEFT JOIN programs p ON p.id=a.program_id WHERE a.user_id=?', [$user['id']]);
 $status = $app['status'] ?? 'none';
+// เริ่มกรอกแล้วหรือยัง: มีข้อมูลหรือเอกสารอย่างน้อยหนึ่งรายการ (ไม่อิงเวลา created/updated ซึ่งอาจเท่ากันเมื่อบันทึกทันที)
+$started = $app && ($app['first_name'] !== '' || $app['last_name'] !== '' || $app['phone'] !== '' || $app['school'] !== '' || !empty($app['national_id_enc']) || !empty($app['address']) || $app['program_id'] || !empty($app['doc_idcard']) || !empty($app['doc_photo']));
 $exam = ($app && $status === 'approved' && $app['exam_session_id']) ? row('SELECT * FROM exam_sessions WHERE id=? AND active=1', [$app['exam_session_id']]) : null;
 $prog = $app && $app['program_id'] ? row('SELECT * FROM programs WHERE id=?', [$app['program_id']]) : null;
 $showResult = $app && $status === 'approved' && $app['result'] && results_published($prog);
@@ -42,9 +44,9 @@ if ($status !== 'rejected') foreach ($steps as [$k]) if (empty($doneMap[$k])) { 
   <?php if (!$app || $status === 'draft'): ?>
     <section class="<?= CARD_CLS ?> text-center">
       <div class="text-5xl mb-2">📝</div>
-      <h3 class="text-xl font-bold text-maroon"><?= $app && $app['updated_at'] !== $app['created_at'] ? 'ใบสมัครของท่านยังกรอกไม่เสร็จ' : 'ท่านยังไม่ได้เริ่มกรอกใบสมัคร' ?></h3>
+      <h3 class="text-xl font-bold text-maroon"><?= $started ? 'ใบสมัครของท่านยังกรอกไม่เสร็จ' : 'ท่านยังไม่ได้เริ่มกรอกใบสมัคร' ?></h3>
       <p class="text-muted mt-1"><?= e(STATUS_HELP['draft']) ?></p>
-      <a href="<?= e(href('apply.php')) ?>" class="<?= BTN_CLS ?> mt-5"><?= $app && $app['updated_at'] !== $app['created_at'] ? 'กรอกใบสมัครต่อ' : 'เริ่มกรอกใบสมัคร' ?></a>
+      <a href="<?= e(href('apply.php')) ?>" class="<?= BTN_CLS ?> mt-5"><?= $started ? 'กรอกใบสมัครต่อ' : 'เริ่มกรอกใบสมัคร' ?></a>
     </section>
   <?php else: ?>
     <section class="<?= CARD_CLS ?>">

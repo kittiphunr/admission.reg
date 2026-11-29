@@ -308,7 +308,7 @@ if ($step === 3) {
         if ($in['bk_email'] !== '') foreach (array_filter(array_map('trim', explode(',', $in['bk_email']))) as $e1) if (!filter_var($e1, FILTER_VALIDATE_EMAIL)) $err[] = "อีเมลแจ้งเตือนสำรองข้อมูลไม่ถูกต้อง: $e1";
         if ($in['bk_pass'] !== '' && mb_strlen($in['bk_pass']) < 10) $err[] = 'รหัสผ่านเข้ารหัสไฟล์สำรองต้องยาวอย่างน้อย 10 ตัวอักษร';
         if ($in['bk_dir'] !== '' && !str_starts_with($in['bk_dir'], '/') && !preg_match('#^[A-Za-z]:[\\/]#', $in['bk_dir'])) $err[] = 'โฟลเดอร์สำรองข้อมูลต้องเป็นพาธเต็ม (เช่น /home/USER/admission_backups) หรือเว้นว่าง';
-        if ($err) { notice('error', implode(' · ', $err)); go(3); }
+        if ($err) { if ($in['bk_pass'] !== '' && mb_strlen($in['bk_pass']) < 10) $S['site']['bk_pass'] = ''; /* ไม่เก็บรหัสที่ไม่ผ่านเกณฑ์ไว้ใน session */ notice('error', implode(' · ', $err)); go(3); }
         go(4);
     }
     $sel = fn($k, $v) => $s[$k] === $v ? 'selected' : '';

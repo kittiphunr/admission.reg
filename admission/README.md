@@ -124,3 +124,40 @@ php bin/restore.php 20271201_020000 --db --yes | --files --yes                  
 - Tailwind โหลดผ่าน CDN เพื่อไม่ต้อง build; ถ้าต้องการ production เต็มรูปแบบให้คอมไพล์ CSS แล้วแทน `<script>` ใน `partials/header.php`
 - ต้นแบบหน้าจอ HTML เดิมอยู่ที่ `../prototype/`
 - โลโก้: `assets/logo-crest.png` (เว็บไซต์/อีเมล) และ `assets/logo-seal.png` (เอกสาร) — ถ้าเปลี่ยนโดเมน/โฟลเดอร์ ให้แก้ `base_url` เพื่อให้โลโก้ในอีเมลแสดงถูกต้อง
+
+## ชุดทดสอบอัตโนมัติ
+
+ชุดทดสอบเขียนด้วย PHP ล้วน (ไม่ต้องใช้ Composer) ครอบคลุม 82 กรณี / ~1,200 จุดตรวจ ใน 12 กลุ่ม:
+หน่วยย่อย · สมัครสมาชิก/ล็อกอิน/อีเมล · ใบสมัครและเอกสาร 8 รายการ · ตรวจเอกสารโดยเจ้าหน้าที่ · ชำระเงิน · สอบ/ประกาศผล · รายงานตัว ·
+สถิติ/สำรองข้อมูล/อัปเดต DB · ความปลอดภัย (CSRF, SQLi, XSS, IDOR, อัปโหลด) · ไล่เปิดทุกหน้า · ตัวติดตั้ง · เบราว์เซอร์จริง (ไม่บังคับ)
+
+ตัวรันจะเปิดเซิร์ฟเวอร์ `php -S` ชั่วคราวพร้อม config แยก (ใน `tests/.tmp/`) จึงไม่แตะระบบจริง
+
+### เตรียมฐานข้อมูลทดสอบ (ครั้งเดียว)
+
+```sql
+CREATE DATABASE admission_test CHARACTER SET utf8mb4;
+CREATE DATABASE admission_test_aux CHARACTER SET utf8mb4;   -- ใช้ทดสอบการกู้คืน/ตัวติดตั้ง
+CREATE USER 'adm'@'localhost' IDENTIFIED BY 'admpass';
+GRANT ALL ON admission_test.* TO 'adm'@'localhost';
+GRANT ALL ON admission_test_aux.* TO 'adm'@'localhost';
+```
+
+### วิธีรัน
+
+```bash
+export TEST_DB_USER=adm TEST_DB_PASS=admpass TEST_DB_NAME=admission_test
+php tests/run.php                    # ทั้งหมด (~1 นาที)
+php tests/run.php --filter="ชำระ"     # เฉพาะกรณีที่ชื่อตรง
+php tests/run.php --list             # ดูรายการ
+php tests/run.php --verbose --keep   # แสดงรายละเอียด / เก็บไฟล์ชั่วคราวไว้ดู
+php tests/run.php --junit=out.xml    # ผลแบบ JUnit สำหรับ CI
+php tests/run.php --browser          # รวมกลุ่ม 12 (ต้องมี node + playwright + อินเทอร์เน็ต)
+```
+
+ตัวแปรสภาพแวดล้อมอื่น ๆ: `TEST_DB_HOST` (ค่าเริ่มต้น 127.0.0.1) และ `TEST_DB_PORT`
+
+### ข้อควรระวัง
+
+- **ชุดทดสอบล้างตารางทั้งหมดในฐานข้อมูลทดสอบ** — ตัวรันจึงปฏิเสธชื่อฐานข้อมูลที่ไม่มีคำว่า `test` ห้ามชี้ไปที่ฐานข้อมูลจริง
+- ไม่ได้ทดสอบ: การคัดลอกสำรองผ่าน FTP/FTPS, SMTP จริง และสภาพแวดล้อมโฮสต์จริง

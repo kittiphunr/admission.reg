@@ -60,6 +60,7 @@ tailwind.config = { theme: { extend: {
 <nav class="bg-maroon text-white" aria-label="เมนูหลัก">
   <div class="max-w-6xl mx-auto px-4 flex flex-wrap items-stretch">
     <?php if ($isAdminArea): ?>
+      <?php if (current_admin()): /* เมนูผู้ดูแลแสดงเฉพาะผู้ที่ล็อกอินแล้ว (หน้าล็อกอินไม่เปิดเผยรายการหน้า) */ ?>
       <?= $navItem('admin/stats.php', 'สถิติ') ?>
       <?= $navItem('admin/index.php', 'รายการใบสมัคร', ['view.php']) ?>
       <?= $navItem('admin/exams.php', 'กำหนดการสอบ', ['exam_assign.php']) ?>
@@ -68,6 +69,7 @@ tailwind.config = { theme: { extend: {
       <?= $navItem('admin/reportins.php', 'รายงานตัว', ['reportin_view.php']) ?>
       <?= $navItem('admin/programs.php', 'สาขา') ?>
       <?= $navItem('admin/backups.php', 'สำรองข้อมูล') ?>
+      <?php endif; ?>
       <?php if (current_admin()): ?>
         <form method="post" action="<?= e(href('admin/logout.php')) ?>" class="ml-auto flex">
           <?= csrf_field() ?>
