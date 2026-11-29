@@ -153,7 +153,7 @@ function audit(string $action, string $detail = ''): void
         [$_SESSION['admin_id'] ?? null, $action, mb_substr($detail, 0, 255), client_ip(), now()]);
 }
 
-const INPUT_CLS = 'w-full rounded-lg border-[1.5px] border-[#D3BCC9] bg-white px-3 py-2.5';
+const INPUT_CLS = 'w-full rounded-lg border-[1.5px] border-[#D3BCC9] bg-white px-3 py-2.5 min-h-[44px]';
 const BTN_CLS = 'inline-block rounded-lg bg-maroon px-6 py-3 font-bold text-white hover:bg-maroon-dk cursor-pointer';
 const BTN2_CLS = 'inline-block rounded-lg bg-saffron px-6 py-3 font-bold text-maroon-dk hover:brightness-95 cursor-pointer';
 const CARD_CLS = 'bg-white border border-line rounded-2xl p-6 shadow-sm';
