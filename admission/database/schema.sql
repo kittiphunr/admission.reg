@@ -71,6 +71,16 @@ CREATE TABLE IF NOT EXISTS applications (
   cur_district VARCHAR(100) NOT NULL DEFAULT '',
   cur_subdistrict VARCHAR(100) NOT NULL DEFAULT '',
   cur_zip CHAR(5) NOT NULL DEFAULT '',
+  monk_ordain_date DATE NULL,
+  monk_preceptor VARCHAR(190) NOT NULL DEFAULT '',
+  lay_first_name VARCHAR(100) NOT NULL DEFAULT '',
+  lay_last_name VARCHAR(100) NOT NULL DEFAULT '',
+  monk_temple_province VARCHAR(100) NOT NULL DEFAULT '',
+  monk_temple_addr VARCHAR(255) NOT NULL DEFAULT '',
+  naktham VARCHAR(30) NOT NULL DEFAULT '',
+  parian VARCHAR(30) NOT NULL DEFAULT '',
+  nikaya VARCHAR(30) NOT NULL DEFAULT '',
+  doc_abbot VARCHAR(190) NULL,
   line_id VARCHAR(60) NOT NULL DEFAULT '',
   blood_type VARCHAR(10) NOT NULL DEFAULT '',        -- A / B / AB / O / Unknown
   chronic_disease VARCHAR(255) NOT NULL DEFAULT '',  -- โรคประจำตัว (ไม่มี = “ไม่มี”/“None”)
