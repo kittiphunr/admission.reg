@@ -11,7 +11,7 @@ function send_exam_notices(int $sessionId, int $limit = 100): array
                   WHERE a.exam_session_id=? AND a.status="approved" AND a.exam_notified_at IS NULL ORDER BY a.exam_seat LIMIT ' . (int)$limit, [$sessionId]);
     $ok = $bad = 0;
     foreach ($list as $a) {
-        [$s, $h, $t] = mail_exam($a, $session, $a['exam_seat'] ? (int)$a['exam_seat'] : null);
+        [$s, $h, $t] = lang_scope(user_lang($a), fn() => mail_exam($a, $session, $a['exam_seat'] ? (int)$a['exam_seat'] : null));
         if (send_mail($a['email'], $a['acct_name'], $s, $h, $t)) {
             q('UPDATE applications SET exam_notified_at=? WHERE id=?', [now(), $a['id']]);
             $ok++;
@@ -25,12 +25,12 @@ function send_exam_notices(int $sessionId, int $limit = 100): array
 function send_result_notices(int $programId, int $limit = 100): array
 {
     @set_time_limit(180);
-    $prog = row('SELECT name FROM programs WHERE id=?', [$programId]);
+    $prog = row('SELECT name, name_en, faculty_en FROM programs WHERE id=?', [$programId]);
     $list = rows('SELECT a.*, u.email, u.full_name AS acct_name FROM applications a JOIN users u ON u.id=a.user_id
                   WHERE a.program_id=? AND a.status="approved" AND a.result IS NOT NULL AND a.result_notified_at IS NULL ORDER BY a.id LIMIT ' . (int)$limit, [$programId]);
     $ok = $bad = 0;
     foreach ($list as $a) {
-        [$s, $h, $t] = mail_result($a, $prog['name'] ?? null);
+        [$s, $h, $t] = lang_scope(user_lang($a), fn() => mail_result($a, $prog ? prog_name($prog) : null));
         if (send_mail($a['email'], $a['acct_name'], $s, $h, $t)) {
             q('UPDATE applications SET result_notified_at=? WHERE id=?', [now(), $a['id']]);
             $ok++;

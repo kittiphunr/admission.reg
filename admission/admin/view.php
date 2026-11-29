@@ -52,19 +52,32 @@ $row = fn($k, $v) => '<dt class="text-muted">' . e($k) . '</dt><dd class="font-s
       <h3 class="font-bold text-maroon mb-3">ข้อมูลผู้สมัคร</h3>
       <dl class="grid grid-cols-[auto,1fr] gap-x-4 gap-y-2">
         <?= $row('ชื่อ-นามสกุล', e($app['prefix'] . $app['first_name'] . ' ' . $app['last_name'])) ?>
-        <?= $row('เลขบัตร ปชช.', e(nid_format($nid))) ?>
+        <?php $fgn = ($app['applicant_type'] ?? 'thai') === 'foreign'; ?>
+        <?= $row('ประเภทผู้สมัคร', $fgn ? '<span class="rounded-full bg-[#E1EDF8] text-[#1F5E8C] px-3 py-0.5 text-sm font-bold">ผู้สมัครต่างชาติ (International)</span>' : 'ผู้สมัครสัญชาติไทย') ?>
+        <?php if ($fgn): ?>
+          <?= $row('หนังสือเดินทาง', e(dec_value($app['passport_no'] ?? '')) . ' · หมดอายุ ' . e(thai_date($app['passport_expiry'] ?? null))) ?>
+          <?= $row('ประเทศที่เกิด', e(trim(($app['birth_place'] ?? '') . ' ' . ($app['birth_country'] ?? '')))) ?>
+          <?= $row('พำนักในไทย', !empty($app['in_thailand']) ? 'ใช่ · วีซ่า ' . e(($app['visa_type'] ?? '') . ' ' . ($app['visa_no'] ?? '') . ' (หมดอายุ ' . thai_date($app['visa_expiry'] ?? null) . ')') : 'ไม่ (อยู่ต่างประเทศ)') ?>
+          <?= $row('ที่อยู่ประเทศบ้านเกิด', e(trim(($app['home_line'] ?? '') . ', ' . ($app['home_city'] ?? '') . ' ' . ($app['home_postal'] ?? '') . ', ' . ($app['home_country'] ?? ''), ' ,'))) ?>
+          <?= $row('การศึกษาเดิม', e(trim(($app['prev_edu_level'] ?? '') . ' · ' . ($app['school'] ?? '') . ', ' . ($app['prev_country'] ?? '') . ' · ' . ($app['grad_year'] ?? '') . ' · ' . ($app['grade_text'] ?? '')))) ?>
+          <?= $row('ภาษา', e('อังกฤษ: ' . ($app['english_test'] ?? '') . ' ' . ($app['english_score'] ?? '') . ' · ไทย: ' . ($app['thai_level'] ?? ''))) ?>
+          <?= $row('แหล่งทุน', e(trim(($app['funding'] ?? '') . ' ' . ($app['sponsor_name'] ?? '')))) ?>
+        <?php else: ?>
+          <?= $row('เลขบัตร ปชช.', e(nid_format($nid))) ?>
+        <?php endif; ?>
         <?= $row('วันเกิด', e(thai_date($app['birth_date']))) ?>
         <?= $row('โทรศัพท์', e($app['phone'])) ?>
         <?= $row('อีเมล', e($app['email'])) ?>
         <?= $row('ชื่อ (อังกฤษ)', e(trim(($app['name_en_first'] ?? '') . ' ' . ($app['name_en_last'] ?? '')))) ?>
         <?= $row('เพศ / สัญชาติ', e(($app['gender'] ?? '') . ' · ' . ($app['nationality'] ?? '') . ' · เชื้อชาติ' . ($app['ethnicity'] ?? '') . ' · ศาสนา' . ($app['religion'] ?? ''))) ?>
-        <?php if (in_array($app['prefix'], ['พระ', 'สามเณร'], true)): ?><?= $row('บรรพชิต', e('ฉายา ' . ($app['monk_name'] ?? '') . ' · วัด' . ($app['monk_temple'] ?? '') . ' · พรรษา ' . ($app['monk_vassa'] ?? '-'))) ?><?php endif; ?>
+        <?php if (is_monk_prefix($app['prefix'])): ?><?= $row('บรรพชิต', e('ฉายา ' . ($app['monk_name'] ?? '') . ' · วัด' . ($app['monk_temple'] ?? '') . ' · พรรษา ' . ($app['monk_vassa'] ?? '-'))) ?><?php endif; ?>
         <?php if (!empty($app['line_id'])): ?><?= $row('LINE ID', e($app['line_id'])) ?><?php endif; ?>
-        <?= $row('ที่อยู่ตามทะเบียนบ้าน', e(address_compose(['line' => $app['reg_line'] ?? '', 'province' => $app['reg_province'] ?? '', 'district' => $app['reg_district'] ?? '', 'subdistrict' => $app['reg_subdistrict'] ?? '', 'zip' => $app['reg_zip'] ?? '']))) ?>
-        <?= $row('ที่อยู่ปัจจุบัน', nl2br(e($app['address']))) ?>
+        <?php if (!$fgn): ?><?= $row('ที่อยู่ตามทะเบียนบ้าน', e(address_compose(['line' => $app['reg_line'] ?? '', 'province' => $app['reg_province'] ?? '', 'district' => $app['reg_district'] ?? '', 'subdistrict' => $app['reg_subdistrict'] ?? '', 'zip' => $app['reg_zip'] ?? '']))) ?><?php endif; ?>
+        <?= $row($fgn ? 'ที่พักในประเทศไทย' : 'ที่อยู่ปัจจุบัน', nl2br(e(($app['address'] ?? '') !== '' ? $app['address'] : '-'))) ?>
+        <?php if (!empty($app['contact_name'])): ?><?= $row('ผู้ปกครอง/ผู้ติดต่อ', e($app['contact_name'] . ' (' . $app['contact_relation'] . ') · ' . $app['contact_phone'] . ($app['contact_email'] !== '' ? ' · ' . $app['contact_email'] : ''))) ?><?php endif; ?>
         <?= $row('บิดา / มารดา', e(($app['father_name'] ?? '') . ' / ' . ($app['mother_name'] ?? '') . (!empty($app['parent_phone']) ? ' · โทร ' . $app['parent_phone'] : ''))) ?>
         <?= $row('สถานศึกษา', e($app['school'])) ?>
-        <?= $row('GPA', e(number_format((float)$app['gpa'], 2))) ?>
+        <?php if (!$fgn): ?><?= $row('GPA', e(number_format((float)$app['gpa'], 2))) ?><?php endif; ?>
         <?= $row('เคยเปลี่ยนชื่อ/นามสกุล', $app['name_changed'] ? 'ใช่' : '<span class="text-muted font-normal">ไม่</span>') ?>
         <?= $row('สาขา', e($app['program_name'] . ' (' . $app['faculty'] . ')')) ?>
         <?= $row('ส่งเมื่อ', e(thai_date($app['submitted_at'], true))) ?>
@@ -82,7 +95,7 @@ $row = fn($k, $v) => '<dt class="text-muted">' . e($k) . '</dt><dd class="font-s
         <?php foreach (app_doc_links($app) as [$dl, $dk]): $fu = href('file.php?a=' . $app['id'] . '&t=' . $dk); ?><span class="inline-flex"><a target="_blank" class="<?= BTN2_CLS ?> !py-2 !px-4 text-sm !rounded-r-none" href="<?= e($fu) ?>"><?= icon('file-text') ?> <?= e($dl) ?></a><button type="button" class="<?= BTN2_CLS ?> !py-2 !px-3 text-sm !rounded-l-none !border-l-0" data-preview="<?= e($fu) ?>" data-title="<?= e($dl) ?>" title="ดูตัวอย่างในหน้านี้" aria-label="ดูตัวอย่าง <?= e($dl) ?>"><?= icon('search') ?></button></span><?php endforeach; ?>
       </div>
 
-      <?php $missing = []; foreach (application_docs() as $d) if ($d['col'] && doc_required($d, $app['prefix'], (bool)$app['name_changed']) && empty($app[$d['col']])) $missing[] = $d['label']; ?>
+      <?php $missing = []; foreach (application_docs(($app['applicant_type'] ?? 'thai') === 'foreign' ? 'foreign' : 'thai') as $d) if ($d['col'] && doc_required($d, $app['prefix'], (bool)$app['name_changed'], !empty($app['in_thailand'])) && empty($app[$d['col']])) $missing[] = $d['label']; ?>
       <?php if ($missing): ?><p class="mb-4 rounded-lg border-l-8 border-saffron bg-[#FFF5DB] p-3 text-sm"><b>เอกสารที่ยังไม่ได้แนบ:</b> <?= e(implode(' · ', $missing)) ?> <span class="text-muted">(ใบสมัครที่ส่งก่อนเพิ่มรายการเอกสารใหม่อาจยังไม่มี — ส่งกลับให้แก้ไขได้)</span></p><?php endif; ?>
       <h3 class="font-bold text-maroon mb-2">เปลี่ยนสถานะ / แจ้งผู้สมัคร</h3>
       <form method="post" class="space-y-3" data-lock>

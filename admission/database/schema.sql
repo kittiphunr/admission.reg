@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS users (
   email VARCHAR(190) NOT NULL UNIQUE,
   full_name VARCHAR(190) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
+  lang CHAR(2) NOT NULL DEFAULT 'th',
   email_verified_at DATETIME NULL,
   verify_token_hash CHAR(64) NULL,
   verify_expires DATETIME NULL,
@@ -26,6 +27,8 @@ CREATE TABLE IF NOT EXISTS programs (
   name VARCHAR(190) NOT NULL,
   level VARCHAR(60) NOT NULL DEFAULT 'ปริญญาตรี',
   faculty VARCHAR(190) NOT NULL DEFAULT '',
+  name_en VARCHAR(190) NOT NULL DEFAULT '',
+  faculty_en VARCHAR(190) NOT NULL DEFAULT '',
   active TINYINT(1) NOT NULL DEFAULT 1,
   sort_order INT NOT NULL DEFAULT 0,
   results_published_at DATETIME NULL,
@@ -71,7 +74,38 @@ CREATE TABLE IF NOT EXISTS applications (
   line_id VARCHAR(60) NOT NULL DEFAULT '',
   father_name VARCHAR(190) NOT NULL DEFAULT '',
   mother_name VARCHAR(190) NOT NULL DEFAULT '',
-  parent_phone VARCHAR(30) NOT NULL DEFAULT '',
+  parent_phone VARCHAR(30) NOT NULL DEFAULT '',   -- (เดิม) โทรศัพท์ผู้ปกครอง — ปัจจุบันใช้ contact_*
+  contact_name VARCHAR(190) NOT NULL DEFAULT '',
+  contact_relation VARCHAR(60) NOT NULL DEFAULT '',
+  contact_phone VARCHAR(30) NOT NULL DEFAULT '',
+  contact_email VARCHAR(190) NOT NULL DEFAULT '',
+  applicant_type VARCHAR(10) NOT NULL DEFAULT 'thai',
+  birth_country VARCHAR(80) NOT NULL DEFAULT '',
+  birth_place VARCHAR(100) NOT NULL DEFAULT '',
+  passport_no VARCHAR(190) NOT NULL DEFAULT '',   -- เข้ารหัส AES-256-GCM เหมือนเลขบัตรประชาชน
+  passport_hash CHAR(64) NULL,
+  passport_expiry DATE NULL,
+  in_thailand TINYINT(1) NOT NULL DEFAULT 0,
+  visa_type VARCHAR(60) NOT NULL DEFAULT '',
+  visa_no VARCHAR(30) NOT NULL DEFAULT '',
+  visa_expiry DATE NULL,
+  home_line VARCHAR(200) NOT NULL DEFAULT '',
+  home_city VARCHAR(100) NOT NULL DEFAULT '',
+  home_postal VARCHAR(20) NOT NULL DEFAULT '',
+  home_country VARCHAR(80) NOT NULL DEFAULT '',
+  prev_edu_level VARCHAR(60) NOT NULL DEFAULT '',
+  prev_country VARCHAR(80) NOT NULL DEFAULT '',
+  grad_year VARCHAR(4) NOT NULL DEFAULT '',
+  grade_text VARCHAR(40) NOT NULL DEFAULT '',
+  english_test VARCHAR(30) NOT NULL DEFAULT '',
+  english_score VARCHAR(30) NOT NULL DEFAULT '',
+  thai_level VARCHAR(30) NOT NULL DEFAULT '',
+  funding VARCHAR(40) NOT NULL DEFAULT '',
+  sponsor_name VARCHAR(190) NOT NULL DEFAULT '',
+  doc_passport VARCHAR(190) NULL,
+  doc_visa VARCHAR(190) NULL,
+  doc_financial VARCHAR(190) NULL,
+  doc_english VARCHAR(190) NULL,
   school VARCHAR(190) NOT NULL DEFAULT '',
   gpa DECIMAL(3,2) NULL,
   program_id INT UNSIGNED NULL,
@@ -203,15 +237,15 @@ CREATE TABLE IF NOT EXISTS audit_log (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- หลักสูตรที่เปิดสอน: ๓ คณะ ๘ สาขาวิชา (ที่มา: ธีมเว็บไซต์ MCUPR หน้า “หลักสูตรและคณะ” ปีงบประมาณ ๒๕๖๙)
-INSERT INTO programs (name, level, faculty, sort_order)
+INSERT INTO programs (name, level, faculty, name_en, faculty_en, sort_order)
 SELECT * FROM (
-  SELECT 'สาขาวิชาพระพุทธศาสนา' AS name, 'ปริญญาตรี' AS level, 'คณะพุทธศาสตร์' AS faculty, 1 AS sort_order UNION ALL
-  SELECT 'สาขาวิชาสังคมศึกษา', 'ปริญญาตรี', 'คณะครุศาสตร์', 2 UNION ALL
-  SELECT 'สาขาวิชาการสอนภาษาอังกฤษ', 'ปริญญาตรี', 'คณะครุศาสตร์', 3 UNION ALL
-  SELECT 'สาขาวิชารัฐศาสตร์', 'ปริญญาตรี', 'คณะสังคมศาสตร์', 4 UNION ALL
-  SELECT 'สาขาวิชานิติศาสตร์', 'ปริญญาตรี', 'คณะสังคมศาสตร์', 5 UNION ALL
-  SELECT 'สาขาวิชาพระพุทธศาสนา', 'ปริญญาโท', 'คณะพุทธศาสตร์', 6 UNION ALL
-  SELECT 'สาขาวิชารัฐศาสตร์', 'ปริญญาโท', 'คณะสังคมศาสตร์', 7 UNION ALL
-  SELECT 'สาขาวิชาพระพุทธศาสนา', 'ปริญญาเอก', 'คณะพุทธศาสตร์', 8
+  SELECT 'สาขาวิชาพระพุทธศาสนา' AS name, 'ปริญญาตรี' AS level, 'คณะพุทธศาสตร์' AS faculty, 'Buddhism' AS name_en, 'Faculty of Buddhism' AS faculty_en, 1 AS sort_order UNION ALL
+  SELECT 'สาขาวิชาสังคมศึกษา', 'ปริญญาตรี', 'คณะครุศาสตร์', 'Social Studies Education', 'Faculty of Education', 2 UNION ALL
+  SELECT 'สาขาวิชาการสอนภาษาอังกฤษ', 'ปริญญาตรี', 'คณะครุศาสตร์', 'Teaching English', 'Faculty of Education', 3 UNION ALL
+  SELECT 'สาขาวิชารัฐศาสตร์', 'ปริญญาตรี', 'คณะสังคมศาสตร์', 'Political Science', 'Faculty of Social Sciences', 4 UNION ALL
+  SELECT 'สาขาวิชานิติศาสตร์', 'ปริญญาตรี', 'คณะสังคมศาสตร์', 'Law', 'Faculty of Social Sciences', 5 UNION ALL
+  SELECT 'สาขาวิชาพระพุทธศาสนา', 'ปริญญาโท', 'คณะพุทธศาสตร์', 'Buddhism', 'Graduate School', 6 UNION ALL
+  SELECT 'สาขาวิชารัฐศาสตร์', 'ปริญญาโท', 'คณะสังคมศาสตร์', 'Political Science', 'Graduate School', 7 UNION ALL
+  SELECT 'สาขาวิชาพระพุทธศาสนา', 'ปริญญาเอก', 'คณะพุทธศาสตร์', 'Buddhism', 'Graduate School', 8
 ) AS seed
 WHERE NOT EXISTS (SELECT 1 FROM programs);

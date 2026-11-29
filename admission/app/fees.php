@@ -12,39 +12,43 @@ function fee_data(): array
 {
     return [
         'bachelor_weekday' => [
-            'title' => 'ระดับปริญญาตรี — ภาคปกติ (จันทร์–ศุกร์)', 'level' => 'ปริญญาตรี', 'kind' => 'bachelor',
+            'title' => 'ระดับปริญญาตรี — ภาคปกติ (จันทร์–ศุกร์)', 'title_en' => "Bachelor's degree — Regular programme (Monday–Friday)", 'level' => 'ปริญญาตรี', 'kind' => 'bachelor',
             'rows' => [
-                ['faculty' => 'พุทธศาสตร์', 'program' => 'พระพุทธศาสนา', 'match' => ['ปริญญาตรี', 'พระพุทธศาสนา'], 'term' => [null, 1500], 'summer' => [null, null], 'total' => [null, 12000], 'single' => true],
-                ['faculty' => 'สังคมศาสตร์', 'program' => 'รัฐศาสตร์', 'match' => ['ปริญญาตรี', 'รัฐศาสตร์'], 'term' => [4500, 6000], 'summer' => [3000, 4000], 'total' => [33000, 44000]],
-                ['faculty' => 'ครุศาสตร์', 'program' => 'สังคมศึกษา', 'match' => ['ปริญญาตรี', 'สังคมศึกษา'], 'term' => [4500, 6000], 'summer' => [3000, 4000], 'total' => [34500, 46000]],
-                ['faculty' => 'ครุศาสตร์', 'program' => 'การสอนภาษาอังกฤษ', 'match' => ['ปริญญาตรี', 'การสอนภาษาอังกฤษ'], 'term' => [4500, 6000], 'summer' => [null, null], 'total' => [31500, 42000]],
+                ['faculty' => 'พุทธศาสตร์', 'faculty_en' => 'Faculty of Buddhism', 'program' => 'พระพุทธศาสนา', 'program_en' => 'Buddhism', 'match' => ['ปริญญาตรี', 'พระพุทธศาสนา'], 'term' => [null, 1500], 'summer' => [null, null], 'total' => [null, 12000], 'single' => true],
+                ['faculty' => 'สังคมศาสตร์', 'faculty_en' => 'Faculty of Social Sciences', 'program' => 'รัฐศาสตร์', 'program_en' => 'Political Science', 'match' => ['ปริญญาตรี', 'รัฐศาสตร์'], 'term' => [4500, 6000], 'summer' => [3000, 4000], 'total' => [33000, 44000]],
+                ['faculty' => 'ครุศาสตร์', 'faculty_en' => 'Faculty of Education', 'program' => 'สังคมศึกษา', 'program_en' => 'Social Studies Education', 'match' => ['ปริญญาตรี', 'สังคมศึกษา'], 'term' => [4500, 6000], 'summer' => [3000, 4000], 'total' => [34500, 46000]],
+                ['faculty' => 'ครุศาสตร์', 'faculty_en' => 'Faculty of Education', 'program' => 'การสอนภาษาอังกฤษ', 'program_en' => 'Teaching English', 'match' => ['ปริญญาตรี', 'การสอนภาษาอังกฤษ'], 'term' => [4500, 6000], 'summer' => [null, null], 'total' => [31500, 42000]],
             ],
         ],
         'bachelor_weekend' => [
-            'title' => 'ระดับปริญญาตรี — ภาคพิเศษ (เสาร์–อาทิตย์)', 'level' => 'ปริญญาตรี', 'kind' => 'bachelor',
+            'title' => 'ระดับปริญญาตรี — ภาคพิเศษ (เสาร์–อาทิตย์)', 'title_en' => "Bachelor's degree — Special programme (Saturday–Sunday)", 'level' => 'ปริญญาตรี', 'kind' => 'bachelor',
             'rows' => [
-                ['faculty' => 'สังคมศาสตร์', 'program' => 'นิติศาสตร์ (4 ปี)', 'match' => ['ปริญญาตรี', 'นิติศาสตร์'], 'term' => [6000, 6500], 'summer' => [6000, 6500], 'total' => [null, 65000], 'single' => true],
-                ['faculty' => '', 'program' => 'นิติศาสตร์ (เทียบโอน)', 'match' => ['ปริญญาตรี', 'นิติศาสตร์'], 'term' => [8000, 10000], 'summer' => [8000, 10000], 'total' => [null, 70000], 'single' => true],
-                ['faculty' => '', 'program' => 'รัฐศาสตร์ (4 ปี)', 'match' => ['ปริญญาตรี', 'รัฐศาสตร์'], 'term' => [6500, 6500], 'summer' => [6500, 6500], 'total' => [null, 65000], 'single' => true],
-                ['faculty' => '', 'program' => 'รัฐศาสตร์ (เทียบโอน)', 'match' => ['ปริญญาตรี', 'รัฐศาสตร์'], 'term' => [7500, 7500], 'summer' => [7500, 7500], 'total' => [null, 52500], 'single' => true],
+                ['faculty' => 'สังคมศาสตร์', 'faculty_en' => 'Faculty of Social Sciences', 'program' => 'นิติศาสตร์ (4 ปี)', 'program_en' => 'Law (4-year programme)', 'match' => ['ปริญญาตรี', 'นิติศาสตร์'], 'term' => [6000, 6500], 'summer' => [6000, 6500], 'total' => [null, 65000], 'single' => true],
+                ['faculty' => '', 'faculty_en' => '', 'program' => 'นิติศาสตร์ (เทียบโอน)', 'program_en' => 'Law (transfer students)', 'match' => ['ปริญญาตรี', 'นิติศาสตร์'], 'term' => [8000, 10000], 'summer' => [8000, 10000], 'total' => [null, 70000], 'single' => true],
+                ['faculty' => '', 'faculty_en' => '', 'program' => 'รัฐศาสตร์ (4 ปี)', 'program_en' => 'Political Science (4-year programme)', 'match' => ['ปริญญาตรี', 'รัฐศาสตร์'], 'term' => [6500, 6500], 'summer' => [6500, 6500], 'total' => [null, 65000], 'single' => true],
+                ['faculty' => '', 'faculty_en' => '', 'program' => 'รัฐศาสตร์ (เทียบโอน)', 'program_en' => 'Political Science (transfer students)', 'match' => ['ปริญญาตรี', 'รัฐศาสตร์'], 'term' => [7500, 7500], 'summer' => [7500, 7500], 'total' => [null, 52500], 'single' => true],
             ],
         ],
         'master' => [
-            'title' => 'ระดับปริญญาโท', 'level' => 'ปริญญาโท', 'kind' => 'master',
+            'title' => 'ระดับปริญญาโท', 'title_en' => "Master's degree", 'level' => 'ปริญญาโท', 'kind' => 'master',
             'rows' => [
-                ['faculty' => 'บัณฑิตวิทยาลัย', 'program' => 'พระพุทธมหาบัณฑิต', 'match' => ['ปริญญาโท', 'พระพุทธศาสนา'], 'terms' => 4, 'per_term' => 10000, 'total' => 40000],
-                ['faculty' => '', 'program' => 'รัฐศาสตรมหาบัณฑิต', 'match' => ['ปริญญาโท', 'รัฐศาสตร์'], 'terms' => 5, 'per_term' => 16000, 'total' => 80000],
+                ['faculty' => 'บัณฑิตวิทยาลัย', 'faculty_en' => 'Graduate School', 'program' => 'พระพุทธมหาบัณฑิต', 'program_en' => 'Master of Arts in Buddhist Studies', 'match' => ['ปริญญาโท', 'พระพุทธศาสนา'], 'terms' => 4, 'per_term' => 10000, 'total' => 40000],
+                ['faculty' => '', 'faculty_en' => '', 'program' => 'รัฐศาสตรมหาบัณฑิต', 'program_en' => 'Master of Political Science', 'match' => ['ปริญญาโท', 'รัฐศาสตร์'], 'terms' => 5, 'per_term' => 16000, 'total' => 80000],
             ],
         ],
         'doctor' => [
-            'title' => 'ระดับปริญญาเอก', 'level' => 'ปริญญาเอก', 'kind' => 'doctor',
+            'title' => 'ระดับปริญญาเอก', 'title_en' => "Doctoral degree", 'level' => 'ปริญญาเอก', 'kind' => 'doctor',
             'rows' => [
-                ['faculty' => 'บัณฑิตวิทยาลัย', 'program' => 'พระพุทธศาสตรดุษฎีบัณฑิต', 'match' => ['ปริญญาเอก', 'พระพุทธศาสนา'], 'terms' => 6, 'per_term' => 28000, 'thesis' => 54000, 'total' => 222000],
+                ['faculty' => 'บัณฑิตวิทยาลัย', 'faculty_en' => 'Graduate School', 'program' => 'พระพุทธศาสตรดุษฎีบัณฑิต', 'program_en' => 'Doctor of Philosophy in Buddhist Studies', 'match' => ['ปริญญาเอก', 'พระพุทธศาสนา'], 'terms' => 6, 'per_term' => 28000, 'thesis' => 54000, 'total' => 222000],
             ],
         ],
     ];
 }
 function fee_baht($n): string { return $n === null ? '-' : number_format((float)$n); }
+/** ชื่อกลุ่ม/สาขา/คณะ ตามภาษา (ข้อมูลภาษาอังกฤษอยู่ในคีย์ title_en / program_en / faculty_en) */
+function fee_title(array $g): string { return t($g['title'], $g['title_en'] ?? $g['title']); }
+function fee_prog(array $r): string { return t($r['program'], $r['program_en'] ?? $r['program']); }
+function fee_faculty(array $r): string { return t($r['faculty'], $r['faculty_en'] ?? $r['faculty']); }
 /** ตัวเลขตลอดหลักสูตรของแถวระดับปริญญาตรี เช่น “33,000 / 44,000” หรือ “12,000” */
 function fee_total_text(array $r): string
 {
@@ -62,15 +66,18 @@ function fee_summary_lines(array $prog): array
 {
     $lines = [];
     foreach (fee_rows_for_program($prog) as [$g, $r]) {
+        $thb = t(' บาท', ' THB'); $per = t('ภาคการศึกษาละ ', 'Per semester: '); $all = t('ตลอดหลักสูตร ', 'Whole programme: '); $mk = t(' (บรรพชิต) / ', ' (monk) / '); $ly = t(' (คฤหัสถ์)', ' (lay)');
         if ($g['kind'] === 'bachelor') {
-            $sched = str_contains($g['title'], 'เสาร์') ? 'ภาคพิเศษ (เสาร์–อาทิตย์)' : 'ภาคปกติ (จันทร์–ศุกร์)'; $var = preg_match('/\(([^)]+)\)$/u', $r['program'], $m) ? ' · ' . $m[1] : '';
-            $t = $r['term']; $term = $t[0] === null ? 'ภาคการศึกษาละ ' . fee_baht($t[1]) . ' บาท' : 'ภาคการศึกษาละ ' . fee_baht($t[0]) . ' บาท (บรรพชิต) / ' . fee_baht($t[1]) . ' บาท (คฤหัสถ์)';
-            $tot = !empty($r['single']) ? 'ตลอดหลักสูตร ' . fee_baht($r['total'][1]) . ' บาท' : 'ตลอดหลักสูตร ' . fee_baht($r['total'][0]) . ' บาท (บรรพชิต) / ' . fee_baht($r['total'][1]) . ' บาท (คฤหัสถ์)';
+            $sched = str_contains($g['title'], 'เสาร์') ? t('ภาคพิเศษ (เสาร์–อาทิตย์)', 'Special programme (Saturday–Sunday)') : t('ภาคปกติ (จันทร์–ศุกร์)', 'Regular programme (Monday–Friday)');
+            $pv = is_en() ? ($r['program_en'] ?? $r['program']) : $r['program'];
+            $var = preg_match('/\(([^)]+)\)$/u', $pv, $m) ? ' · ' . $m[1] : '';
+            $tm = $r['term']; $term = $tm[0] === null ? $per . fee_baht($tm[1]) . $thb : $per . fee_baht($tm[0]) . $thb . $mk . fee_baht($tm[1]) . $thb . $ly;
+            $tot = !empty($r['single']) ? $all . fee_baht($r['total'][1]) . $thb : $all . fee_baht($r['total'][0]) . $thb . $mk . fee_baht($r['total'][1]) . $thb . $ly;
             $lines[] = $sched . $var . ': ' . $term . ' · ' . $tot;
         } elseif ($g['kind'] === 'master') {
-            $lines[] = $r['program'] . ': ' . $r['terms'] . ' ภาคการศึกษา ภาคการศึกษาละ ' . fee_baht($r['per_term']) . ' บาท · ตลอดหลักสูตร ' . fee_baht($r['total']) . ' บาท';
+            $lines[] = fee_prog($r) . ': ' . $r['terms'] . t(' ภาคการศึกษา ภาคการศึกษาละ ', ' semesters, per semester: ') . fee_baht($r['per_term']) . $thb . t(' · ตลอดหลักสูตร ', ' · whole programme: ') . fee_baht($r['total']) . $thb;
         } else {
-            $lines[] = $r['program'] . ': ' . $r['terms'] . ' ภาคการศึกษา ภาคการศึกษาละ ' . fee_baht($r['per_term']) . ' บาท + ค่าดุษฎีนิพนธ์ ' . fee_baht($r['thesis']) . ' บาท · ตลอดหลักสูตร ' . fee_baht($r['total']) . ' บาท';
+            $lines[] = fee_prog($r) . ': ' . $r['terms'] . t(' ภาคการศึกษา ภาคการศึกษาละ ', ' semesters, per semester: ') . fee_baht($r['per_term']) . $thb . t(' + ค่าดุษฎีนิพนธ์ ', ' + dissertation fee ') . fee_baht($r['thesis']) . $thb . t(' · ตลอดหลักสูตร ', ' · whole programme: ') . fee_baht($r['total']) . $thb;
         }
     }
     return $lines;
@@ -79,17 +86,19 @@ function fee_summary_lines(array $prog): array
 function fee_table_html(array $g): string
 {
     $th = 'border border-line px-3 py-2 text-center font-bold bg-[#F6E9EF] text-maroon-dk'; $td = 'border border-line px-3 py-2'; $n = $td . ' text-right tabular-nums';
-    $h = '<div class="overflow-x-auto"><table class="w-full min-w-[40rem] border-collapse text-[0.95rem]"><caption class="sr-only">' . e($g['title']) . '</caption>';
+    $cFac = t('คณะ', 'Faculty'); $cProg = t('สาขาวิชา', 'Programme'); $cTerm = t('ภาคการศึกษาละ (บาท)', 'Per semester (THB)'); $cSum = t('ภาคฤดูร้อน (บาท)', 'Summer semester (THB)'); $cAll = t('ตลอดหลักสูตร (บาท)', 'Whole programme (THB)');
+    $cMonk = t('บรรพชิต', 'Monk'); $cLay = t('คฤหัสถ์', 'Lay');
+    $h = '<div class="overflow-x-auto"><table class="w-full min-w-[40rem] border-collapse text-[0.95rem]"><caption class="sr-only">' . e(fee_title($g)) . '</caption>';
     if ($g['kind'] === 'bachelor') {
-        $h .= '<thead><tr><th rowspan="2" class="' . $th . '">คณะ</th><th rowspan="2" class="' . $th . '">สาขาวิชา</th><th colspan="2" class="' . $th . '">ภาคการศึกษาละ (บาท)</th><th colspan="2" class="' . $th . '">ภาคฤดูร้อน (บาท)</th><th rowspan="2" class="' . $th . '">ตลอดหลักสูตร (บาท)<br><span class="font-normal text-xs">บรรพชิต / คฤหัสถ์</span></th></tr>'
-            . '<tr>' . str_repeat('<th class="' . $th . ' font-semibold">บรรพชิต</th><th class="' . $th . ' font-semibold">คฤหัสถ์</th>', 2) . '</tr></thead><tbody>';
+        $h .= '<thead><tr><th rowspan="2" class="' . $th . '">' . e($cFac) . '</th><th rowspan="2" class="' . $th . '">' . e($cProg) . '</th><th colspan="2" class="' . $th . '">' . e($cTerm) . '</th><th colspan="2" class="' . $th . '">' . e($cSum) . '</th><th rowspan="2" class="' . $th . '">' . e($cAll) . '<br><span class="font-normal text-xs">' . e($cMonk . ' / ' . $cLay) . '</span></th></tr>'
+            . '<tr>' . str_repeat('<th class="' . $th . ' font-semibold">' . e($cMonk) . '</th><th class="' . $th . ' font-semibold">' . e($cLay) . '</th>', 2) . '</tr></thead><tbody>';
         foreach ($g['rows'] as $r)
-            $h .= '<tr><td class="' . $td . '">' . e($r['faculty']) . '</td><td class="' . $td . ' font-semibold">' . e($r['program']) . '</td><td class="' . $n . '">' . fee_baht($r['term'][0]) . '</td><td class="' . $n . '">' . fee_baht($r['term'][1]) . '</td><td class="' . $n . '">' . fee_baht($r['summer'][0]) . '</td><td class="' . $n . '">' . fee_baht($r['summer'][1]) . '</td><td class="' . $n . ' font-bold">' . fee_total_text($r) . '</td></tr>';
+            $h .= '<tr><td class="' . $td . '">' . e(fee_faculty($r)) . '</td><td class="' . $td . ' font-semibold">' . e(fee_prog($r)) . '</td><td class="' . $n . '">' . fee_baht($r['term'][0]) . '</td><td class="' . $n . '">' . fee_baht($r['term'][1]) . '</td><td class="' . $n . '">' . fee_baht($r['summer'][0]) . '</td><td class="' . $n . '">' . fee_baht($r['summer'][1]) . '</td><td class="' . $n . ' font-bold">' . fee_total_text($r) . '</td></tr>';
     } else {
         $doc = $g['kind'] === 'doctor';
-        $h .= '<thead><tr><th class="' . $th . '">คณะ</th><th class="' . $th . '">สาขาวิชา</th><th class="' . $th . '">จำนวนภาคการศึกษา</th><th class="' . $th . '">ภาคการศึกษาละ (บาท)</th>' . ($doc ? '<th class="' . $th . '">ค่าดุษฎีนิพนธ์ (บาท)</th>' : '') . '<th class="' . $th . '">ตลอดหลักสูตร (บาท)</th></tr></thead><tbody>';
+        $h .= '<thead><tr><th class="' . $th . '">' . e($cFac) . '</th><th class="' . $th . '">' . e($cProg) . '</th><th class="' . $th . '">' . e(t('จำนวนภาคการศึกษา', 'Number of semesters')) . '</th><th class="' . $th . '">' . e($cTerm) . '</th>' . ($doc ? '<th class="' . $th . '">' . e(t('ค่าดุษฎีนิพนธ์ (บาท)', 'Dissertation fee (THB)')) . '</th>' : '') . '<th class="' . $th . '">' . e($cAll) . '</th></tr></thead><tbody>';
         foreach ($g['rows'] as $r)
-            $h .= '<tr><td class="' . $td . '">' . e($r['faculty']) . '</td><td class="' . $td . ' font-semibold">' . e($r['program']) . '</td><td class="' . $td . ' text-center">' . (int)$r['terms'] . '</td><td class="' . $n . '">' . fee_baht($r['per_term']) . '</td>' . ($doc ? '<td class="' . $n . '">' . fee_baht($r['thesis']) . '</td>' : '') . '<td class="' . $n . ' font-bold">' . fee_baht($r['total']) . '</td></tr>';
+            $h .= '<tr><td class="' . $td . '">' . e(fee_faculty($r)) . '</td><td class="' . $td . ' font-semibold">' . e(fee_prog($r)) . '</td><td class="' . $td . ' text-center">' . (int)$r['terms'] . '</td><td class="' . $n . '">' . fee_baht($r['per_term']) . '</td>' . ($doc ? '<td class="' . $n . '">' . fee_baht($r['thesis']) . '</td>' : '') . '<td class="' . $n . ' font-bold">' . fee_baht($r['total']) . '</td></tr>';
     }
     return $h . '</tbody></table></div>';
 }

@@ -143,6 +143,12 @@ final class T
         $p->exec('SET FOREIGN_KEY_CHECKS=0');
         foreach (['status_history', 'payments', 'reportins', 'applications', 'users', 'exam_sessions', 'email_log', 'audit_log'] as $t) $p->exec("TRUNCATE $t");
         $p->exec('SET FOREIGN_KEY_CHECKS=1');
+        // คืนค่าสาขาเริ่มต้น (ชื่อ/ระดับ/คณะ/ชื่ออังกฤษ) และลบสาขาที่เทสต์เพิ่มไว้ — เทสต์บางกลุ่มแก้ไข/เพิ่มสาขา
+        $p->exec('DELETE FROM programs WHERE id>8');
+        $seed = [[1, 'พระพุทธศาสนา', 'ปริญญาตรี', 'คณะพุทธศาสตร์', 'Buddhism', 'Faculty of Buddhism'], [2, 'สังคมศึกษา', 'ปริญญาตรี', 'คณะครุศาสตร์', 'Social Studies Education', 'Faculty of Education'], [3, 'การสอนภาษาอังกฤษ', 'ปริญญาตรี', 'คณะครุศาสตร์', 'Teaching English', 'Faculty of Education'],
+            [4, 'รัฐศาสตร์', 'ปริญญาตรี', 'คณะสังคมศาสตร์', 'Political Science', 'Faculty of Social Sciences'], [5, 'นิติศาสตร์', 'ปริญญาตรี', 'คณะสังคมศาสตร์', 'Law', 'Faculty of Social Sciences'], [6, 'พระพุทธศาสนา', 'ปริญญาโท', 'คณะพุทธศาสตร์', 'Buddhism', 'Graduate School'],
+            [7, 'รัฐศาสตร์', 'ปริญญาโท', 'คณะสังคมศาสตร์', 'Political Science', 'Graduate School'], [8, 'พระพุทธศาสนา', 'ปริญญาเอก', 'คณะพุทธศาสตร์', 'Buddhism', 'Graduate School']];
+        $up = $p->prepare('UPDATE programs SET name=?, level=?, faculty=?, name_en=?, faculty_en=?, sort_order=? WHERE id=?'); foreach ($seed as [$pid, $nm, $lv, $fc, $ne, $fe]) $up->execute(['สาขาวิชา' . $nm, $lv, $fc, $ne, $fe, $pid, $pid]);
         $p->exec("UPDATE programs SET results_published_at=NULL, report_open=NULL, report_close=NULL, report_note=NULL, seats=NULL, active=1, name=IF(id=1,'สาขาวิชาพระพุทธศาสนา',name)");
         $p->exec('UPDATE admin_users SET failed_logins=0, locked_until=NULL');
         $this->env->resetConfig();
@@ -234,7 +240,7 @@ final class T
     {
         return $over + ['action' => 'submit', 'prefix' => 'นางสาว', 'first_name' => 'สมหญิง', 'last_name' => 'ทดสอบ', 'national_id' => $this->nid($i), 'birth_date' => '2005-01-02',
             'name_en_first' => 'Somying', 'name_en_last' => 'Tadsorb', 'gender' => 'หญิง', 'nationality' => 'ไทย', 'ethnicity' => 'ไทย', 'religion' => 'พุทธ',
-            'monk_name' => 'ฉายาทดสอบ', 'monk_temple' => 'วัดทดสอบ', 'monk_vassa' => '5', 'phone' => '0812345678', 'line_id' => '', 'father_name' => 'นายสมชาย ทดสอบ', 'mother_name' => 'นางสมบัติ ทดสอบ', 'parent_phone' => '',
+            'monk_name' => 'ฉายาทดสอบ', 'monk_temple' => 'วัดทดสอบ', 'monk_vassa' => '5', 'phone' => '0812345678', 'line_id' => '', 'father_name' => 'นายสมชาย ทดสอบ', 'mother_name' => 'นางสมบัติ ทดสอบ', 'contact_name' => 'นางสมบัติ ทดสอบ', 'contact_relation' => 'มารดา', 'contact_phone' => '0898765432', 'contact_email' => '',
             'reg_line' => '111 หมู่ 5', 'reg_province' => 'แพร่', 'reg_district' => 'เมืองแพร่', 'reg_subdistrict' => 'ในเวียง', 'reg_zip' => '54000', 'cur_same' => '1', 'school' => 'โรงเรียนทดสอบ', 'gpa' => '3.00', 'program_id' => '1', 'consent' => '1', 'chk1' => '1', 'chk2' => '1', 'chk3' => '1', 'chk4' => '1'];
     }
 
@@ -266,18 +272,43 @@ final class T
     }
 
     /** สมัครสมาชิก + ยืนยันอีเมลตามขั้นตอนจริง (อ่านลิงก์จากอีเมล) + เข้าสู่ระบบ → คืน client ที่ล็อกอินแล้ว */
-    public function registerUser(string $email, string $name = 'ผู้ทดสอบ', string $pass = 'Passw0rdX'): Http
+    public function registerUser(string $email, string $name = 'ผู้ทดสอบ', string $pass = 'Passw0rdX', string $lang = 'th'): Http
     {
         $c = $this->client();
+        if ($lang === 'en') $c->get('/register.php?lang=en');   // ตั้งคุกกี้ภาษา → อีเมลยืนยันเป็นภาษาอังกฤษ
         $r = $c->submit('/register.php', ['full_name' => $name, 'email' => $email, 'password' => $pass, 'password2' => $pass]);
         if ($r->status !== 302) throw new RuntimeException("สมัครสมาชิกไม่สำเร็จ: {$r->status} " . $r->text());
-        $m = $this->mailsWith('ยืนยันที่อยู่อีเมล', $email); $mail = end($m);
+        $m = $this->mailsWith($lang === 'en' ? 'verify your e-mail address' : 'ยืนยันที่อยู่อีเมล', $email); $mail = end($m);
         $link = $mail ? $this->mailLink($mail, 'verify.php?t=') : null;
         if (!$link) throw new RuntimeException("ไม่พบลิงก์ยืนยันอีเมลของ $email");
         $c->get($link);
         $r = $c->submit('/login.php', ['email' => $email, 'password' => $pass]);
         if ($r->status !== 302 || !str_contains((string)$r->location(), 'dashboard')) throw new RuntimeException("เข้าสู่ระบบไม่สำเร็จหลังยืนยัน ($email): {$r->status}");
         return $c;
+    }
+    /** ฟอร์มใบสมัครของผู้สมัครต่างชาติ (ค่าที่ถูกต้องครบ) */
+    public function appFormForeign(int $i, array $over = []): array
+    {
+        return $over + ['action' => 'submit', 'applicant_type' => 'foreign', 'prefix_f' => 'Mr.', 'f_given' => 'JOHN', 'f_family' => 'SMITH', 'gender' => 'ชาย', 'birth_date' => '2000-03-04', 'birth_country' => 'Myanmar', 'birth_place' => 'Yangon',
+            'nationality_f' => 'Myanmar', 'religion' => 'Buddhism', 'passport_no' => 'MM' . str_pad((string)$i, 6, '0', STR_PAD_LEFT), 'passport_expiry' => date('Y-m-d', strtotime('+3 years')), 'in_thailand' => '0',
+            'phone' => '+95 91 234 5678', 'line_id' => 'john.smith', 'home_line' => '12 Main Street', 'home_city' => 'Yangon', 'home_postal' => '11181', 'home_country' => 'Myanmar',
+            'father_name' => 'U Aung', 'mother_name' => 'Daw Mya', 'contact_name' => 'U Aung', 'contact_relation' => 'Father', 'contact_phone' => '+95 91 234 5679', 'contact_email' => 'father@example.com',
+            'prev_edu_level' => 'Bachelor', 'school_f' => 'University of Yangon', 'prev_country' => 'Myanmar', 'grad_year' => '2024', 'grade_text' => '3.2 / 4.0', 'english_test' => 'IELTS', 'english_score' => '6.0', 'thai_level' => 'Basic', 'funding' => 'Family', 'sponsor_name' => '',
+            'program_id' => '6', 'monk_name' => '', 'monk_temple' => '', 'monk_vassa' => '', 'consent' => '1', 'chk1' => '1', 'chk2' => '1', 'chk3' => '1', 'chk4' => '1'];
+    }
+    /** เอกสารของผู้สมัครต่างชาติ (5 รายการที่จำเป็นเสมอ + $extra) */
+    public function docsForeign(array $extra = []): array
+    {
+        return array_merge(['passport' => ['p.png', $this->png(), 'image/png'], 'photo' => ['ph.png', $this->png(), 'image/png'], 'qualification' => ['q.pdf', $this->pdf(), 'application/pdf'],
+            'transcript' => ['t.pdf', $this->pdf(), 'application/pdf'], 'financial' => ['f.pdf', $this->pdf(), 'application/pdf']], $extra);
+    }
+    /** สร้างผู้สมัครต่างชาติที่ส่งใบสมัครแล้ว (ใช้ภาษาอังกฤษ) → [client, application id] */
+    public function makeForeign(int $i, array $over = [], ?array $files = null): array
+    {
+        $c = $this->registerUser("f$i@example.com", "John Smith $i", 'Passw0rdX', 'en');
+        $r = $c->submit('/apply.php', $this->appFormForeign($i, $over), $files ?? $this->docsForeign());
+        if ($r->status !== 302) throw new RuntimeException("ส่งใบสมัครต่างชาติไม่สำเร็จ ($i): " . $r->flashText() . ' ' . mb_substr($r->text(), 0, 300));
+        return [$c, (int)$this->val('SELECT a.id FROM applications a JOIN users u ON u.id=a.user_id WHERE u.email=?', ["f$i@example.com"])];
     }
     public function submitApp(Http $c, int $i, array $over = [], ?array $files = null): Resp
     {

@@ -55,11 +55,11 @@ $tone = $sigOk ? ['#E2F1E8', '#1E7A46', 'check-circle', 'QR Code ถูกต้
   </section>
 
   <section class="<?= CARD_CLS ?>" data-anim>
-    <h3 class="font-bold text-maroon mb-3">เอกสารแนบ (8 รายการ)</h3>
+    <h3 class="font-bold text-maroon mb-3">เอกสารแนบ (<?= count(array_filter(application_docs(($app['applicant_type'] ?? 'thai') === 'foreign' ? 'foreign' : 'thai'), fn($d) => $d['col'] || true)) ?> รายการ)</h3>
     <ul class="grid sm:grid-cols-2 gap-2">
-<?php foreach (application_docs() as $d):
+<?php foreach (application_docs(($app['applicant_type'] ?? 'thai') === 'foreign' ? 'foreign' : 'thai') as $d):
         $has = $d['col'] ? !empty($app[$d['col']]) : true;
-        $req = doc_required($d, (string)$app['prefix'], !empty($app['name_changed'])); ?>
+        $req = doc_required($d, (string)$app['prefix'], !empty($app['name_changed']), !empty($app['in_thailand'])); ?>
       <li class="flex items-start gap-2"><span class="mt-0.5 <?= $has ? 'text-[#1E7A46]' : ($req ? 'text-[#B3261E]' : 'text-muted') ?>"><?= icon($has ? 'check' : ($req ? 'x' : 'alert-triangle')) ?></span>
         <span><?= (int)$d['n'] ?>. <?= e($d['label']) ?> <small class="text-muted"><?= $has ? ($d['col'] ? 'แนบแล้ว' : 'ระบบสร้างให้') : ($req ? '— ขาด (จำเป็น)' : '— ไม่ได้แนบ') ?></small></span></li>
 <?php endforeach; ?>

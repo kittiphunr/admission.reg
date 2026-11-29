@@ -87,21 +87,26 @@ function address_lookup(string $province, string $district, string $sub): array
 /** ส่วนย่อยของที่อยู่ (ชื่อฟิลด์ = prefix_ส่วน) */
 const ADDR_PARTS = ['line', 'province', 'district', 'subdistrict', 'zip'];
 const ADDR_LABELS = ['line' => 'บ้านเลขที่ หมู่ ถนน', 'province' => 'จังหวัด', 'district' => 'อำเภอ/เขต', 'subdistrict' => 'ตำบล/แขวง', 'zip' => 'รหัสไปรษณีย์'];
+/** ป้ายส่วนของที่อยู่ตามภาษา */
+function addr_label(string $p): string
+{
+    return t(ADDR_LABELS[$p], ['line' => 'House no., village, street', 'province' => 'Province', 'district' => 'District', 'subdistrict' => 'Sub-district', 'zip' => 'Postal code'][$p]);
+}
 /** ตรวจที่อยู่ที่ส่งมา คืนรายการ error (key = ส่วนย่อย) ; $strict = ต้องกรอกครบ (ตอนส่งใบสมัคร) */
 function address_errors(array $v, bool $strict): array
 {
     $e = []; $any = false;
     foreach (ADDR_PARTS as $p) if (($v[$p] ?? '') !== '') $any = true;
     if (!$any && !$strict) return [];
-    foreach (ADDR_PARTS as $p) if (($v[$p] ?? '') === '' && $strict) $e[$p] = 'กรุณากรอก' . ADDR_LABELS[$p];
-    if (mb_strlen($v['line'] ?? '') > 200) $e['line'] = 'ยาวเกินไป (ไม่เกิน 200 ตัวอักษร)';
+    foreach (ADDR_PARTS as $p) if (($v[$p] ?? '') === '' && $strict) $e[$p] = t('กรุณากรอก', 'Please enter: ') . addr_label($p);
+    if (mb_strlen($v['line'] ?? '') > 200) $e['line'] = t('ยาวเกินไป (ไม่เกิน 200 ตัวอักษร)', 'Too long (200 characters at most)');
     if (($v['province'] ?? '') !== '' && ($v['district'] ?? '') !== '' && ($v['subdistrict'] ?? '') !== '') {
         [$ok] = address_lookup($v['province'], $v['district'], $v['subdistrict']);
-        if (!$ok) $e['subdistrict'] = 'จังหวัด อำเภอ และตำบลไม่สัมพันธ์กัน กรุณาเลือกใหม่';
+        if (!$ok) $e['subdistrict'] = t('จังหวัด อำเภอ และตำบลไม่สัมพันธ์กัน กรุณาเลือกใหม่', 'The province, district and sub-district do not match; please select again');
     } else {
-        if (($v['province'] ?? '') !== '' && !in_array($v['province'], array_column(address_data(), 0), true)) $e['province'] = 'ไม่พบจังหวัดนี้';
+        if (($v['province'] ?? '') !== '' && !in_array($v['province'], array_column(address_data(), 0), true)) $e['province'] = t('ไม่พบจังหวัดนี้', 'Province not found');
     }
-    if (($v['zip'] ?? '') !== '' && !preg_match('/^\d{5}$/', $v['zip'])) $e['zip'] = 'รหัสไปรษณีย์ต้องเป็นตัวเลข 5 หลัก';
+    if (($v['zip'] ?? '') !== '' && !preg_match('/^\d{5}$/', $v['zip'])) $e['zip'] = t('รหัสไปรษณีย์ต้องเป็นตัวเลข 5 หลัก', 'The postal code must be 5 digits');
     return $e;
 }
 /** รวมที่อยู่เป็นข้อความบรรทัดเดียว (เก็บใน applications.address เพื่อใช้ร่วมกับหน้าเดิม/ส่งออก) */
@@ -126,7 +131,7 @@ function widget_nid(string $name, string $value): string
         $cells = '';
         for ($k = 0; $k < $len; $k++, $n++) {
             $rc = $len === 1 ? '' : ($k === 0 ? ' !rounded-r-none' : ($k === $len - 1 ? ' !rounded-l-none -ml-px' : ' !rounded-none -ml-px'));
-            $cells .= '<input type="text" inputmode="numeric" autocomplete="off" maxlength="2" data-nid-box="' . e($name) . '" data-nid-i="' . ($n + 1) . '" aria-label="เลขบัตรประชาชน หลักที่ ' . ($n + 1) . '" value="' . e($digits[$n] ?? '') . '" class="' . $nb . $rc . '">';
+            $cells .= '<input type="text" inputmode="numeric" autocomplete="off" maxlength="2" data-nid-box="' . e($name) . '" data-nid-i="' . ($n + 1) . '" aria-label="' . e(t('เลขบัตรประชาชน หลักที่ ', 'National ID digit ')) . ($n + 1) . '" value="' . e($digits[$n] ?? '') . '" class="' . $nb . $rc . '">';
         }
         $groups .= ($gi ? '<span class="w-2.5 shrink-0 text-center text-muted sm:w-4" aria-hidden="true">-</span>' : '') . '<span class="flex min-w-0" style="flex:' . $len . ' 1 0%;max-width:' . ($len * 3) . 'rem">' . $cells . '</span>';
     }
@@ -145,15 +150,15 @@ function widget_phone(string $name, string $value): string
 /** ชุดที่อยู่ (บ้านเลขที่ + จังหวัด/อำเภอ/ตำบล + ไปรษณีย์) ชื่อฟิลด์ = $prefix_line|province|district|subdistrict|zip */
 function widget_address(string $prefix, array $v, array $errors, ?string $copyFrom = null, bool $copyChecked = false): string
 {
-    $lab = fn(string $p, string $label) => '<label class="font-semibold" for="' . $prefix . '_' . $p . '">' . e($label) . ' <span class="text-[#B3261E]">*</span></label>';
+    $lab = fn(string $p, string $label = '') => '<label class="font-semibold" for="' . $prefix . '_' . $p . '">' . e(addr_label($p)) . ' <span class="text-[#B3261E]">*</span></label>';
     $er = fn(string $p) => field_err($errors, $prefix . '_' . $p);
-    $sel = fn(string $p) => '<select class="' . INPUT_CLS . ' disabled:opacity-60 disabled:cursor-not-allowed" id="' . $prefix . '_' . $p . '" name="' . $prefix . '_' . $p . '" data-addr="' . $p . '" data-value="' . e($v[$p] ?? '') . '"><option value="">— เลือก —</option>' . (($v[$p] ?? '') !== '' ? '<option selected>' . e($v[$p]) . '</option>' : '') . '</select>';
+    $sel = fn(string $p) => '<select class="' . INPUT_CLS . ' disabled:opacity-60 disabled:cursor-not-allowed" id="' . $prefix . '_' . $p . '" name="' . $prefix . '_' . $p . '" data-addr="' . $p . '" data-value="' . e($v[$p] ?? '') . '"><option value="">' . e(t('— เลือก —', '— Select —')) . '</option>' . (($v[$p] ?? '') !== '' ? '<option selected>' . e($v[$p]) . '</option>' : '') . '</select>';
     return '<fieldset data-addr-set="' . $prefix . '" class="grid sm:grid-cols-2 gap-4">'
-        . ($copyFrom ? '<label class="sm:col-span-2 flex items-center gap-2 cursor-pointer"><input type="checkbox" name="' . $prefix . '_same" value="1" data-addr-copy="' . e($copyFrom) . '" data-addr-to="' . $prefix . '" class="h-5 w-5 rounded" ' . ($copyChecked ? 'checked' : '') . '> <span>ใช้ที่อยู่เดียวกับที่อยู่ตามทะเบียนบ้าน</span></label>' : '')
-        . '<div class="sm:col-span-2">' . $lab('line', ADDR_LABELS['line']) . '<input class="' . INPUT_CLS . '" id="' . $prefix . '_line" name="' . $prefix . '_line" maxlength="200" autocomplete="street-address" data-addr="line" value="' . e($v['line'] ?? '') . '">' . $er('line') . '</div>'
-        . '<div>' . $lab('province', ADDR_LABELS['province']) . $sel('province') . $er('province') . '</div>'
-        . '<div>' . $lab('district', ADDR_LABELS['district']) . $sel('district') . $er('district') . '</div>'
-        . '<div>' . $lab('subdistrict', ADDR_LABELS['subdistrict']) . $sel('subdistrict') . $er('subdistrict') . '</div>'
-        . '<div>' . $lab('zip', ADDR_LABELS['zip']) . '<input class="' . INPUT_CLS . '" id="' . $prefix . '_zip" name="' . $prefix . '_zip" inputmode="numeric" maxlength="5" autocomplete="postal-code" data-addr="zip" value="' . e($v['zip'] ?? '') . '">' . $er('zip') . '</div>'
+        . ($copyFrom ? '<label class="sm:col-span-2 flex items-center gap-2 cursor-pointer"><input type="checkbox" name="' . $prefix . '_same" value="1" data-addr-copy="' . e($copyFrom) . '" data-addr-to="' . $prefix . '" class="h-5 w-5 rounded" ' . ($copyChecked ? 'checked' : '') . '> <span>' . e(t('ใช้ที่อยู่เดียวกับที่อยู่ตามทะเบียนบ้าน', 'Same as my registered (house registration) address')) . '</span></label>' : '')
+        . '<div class="sm:col-span-2">' . $lab('line') . '<input class="' . INPUT_CLS . '" id="' . $prefix . '_line" name="' . $prefix . '_line" maxlength="200" autocomplete="street-address" data-addr="line" value="' . e($v['line'] ?? '') . '">' . $er('line') . '</div>'
+        . '<div>' . $lab('province') . $sel('province') . $er('province') . '</div>'
+        . '<div>' . $lab('district') . $sel('district') . $er('district') . '</div>'
+        . '<div>' . $lab('subdistrict') . $sel('subdistrict') . $er('subdistrict') . '</div>'
+        . '<div>' . $lab('zip') . '<input class="' . INPUT_CLS . '" id="' . $prefix . '_zip" name="' . $prefix . '_zip" inputmode="numeric" maxlength="5" autocomplete="postal-code" data-addr="zip" value="' . e($v['zip'] ?? '') . '">' . $er('zip') . '</div>'
         . '</fieldset>';
 }
