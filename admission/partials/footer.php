@@ -19,7 +19,7 @@
     <?php $F = fn(string $th, string $en): string => !empty($isAdminArea) ? $th : t($th, $en); $yr = is_en() && empty($isAdminArea) ? date('Y') : (string)((int)date('Y') + 543); ?>
     <p class="pt-2 mt-2 border-t border-white/25 flex flex-wrap items-center gap-x-4 gap-y-1">
       <a href="<?= e(href('accessibility.php')) ?>" class="underline font-semibold inline-flex items-center min-h-[24px]"><?= icon('eye') ?>&nbsp;<?= e($F('ช่วยเหลือการเข้าถึง', 'Accessibility help')) ?></a>
-      <a href="<?= e(href('about.php')) ?>" class="underline font-semibold inline-flex items-center min-h-[24px]"><?= icon('info') ?>&nbsp;<?= e($F('เกี่ยวกับระบบ', 'About')) ?> · <?= e(!empty($isAdminArea) ? app_version()['label'] : app_version_label()) ?></a>
+      <button type="button" data-about class="underline font-semibold inline-flex items-center min-h-[24px]"><?= icon('info') ?>&nbsp;<?= e($F('เกี่ยวกับระบบ', 'About')) ?> · <?= e(!empty($isAdminArea) ? app_version()['label'] : app_version_label()) ?></button>
       <span class="opacity-90">© <?= e($yr) ?> <?= e(is_en() && empty($isAdminArea) ? (cfg('contact.office_en') ?: 'Mahachulalongkornrajavidyalaya University, Phrae Campus') : 'มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย วิทยาเขตแพร่') ?> <?= e($F('สงวนลิขสิทธิ์', 'All rights reserved')) ?></span>
     </p>
   </div>
@@ -38,6 +38,14 @@
 (function(){
   var NAVY='#B0006A';
   document.addEventListener('click',function(e){
+    var ab=e.target.closest('[data-about]');
+    if(ab){
+      e.preventDefault();
+      fetch(<?= json_encode(href('about.php') . (!empty($isAdminArea) ? '?lang=th' : (lang() !== 'th' ? '?lang=' . lang() : ''))) ?>,{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(d){
+        Swal.fire({html:d.html,width:640,confirmButtonColor:NAVY,confirmButtonText:<?= json_encode(!empty($isAdminArea) ? 'ปิดหน้าต่าง' : t('ปิดหน้าต่าง', 'Close'), JSON_UNESCAPED_UNICODE) ?>});
+      }).catch(function(){Swal.fire({icon:'error',text:<?= json_encode(!empty($isAdminArea) ? 'โหลดข้อมูลไม่สำเร็จ' : t('โหลดข้อมูลไม่สำเร็จ', 'Could not load the information'), JSON_UNESCAPED_UNICODE) ?>,confirmButtonColor:NAVY});});
+      return;
+    }
     // กล่องยืนยัน SweetAlert ก่อนส่งฟอร์ม
     var c=e.target.closest('[data-confirm]');
     if(c){

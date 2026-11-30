@@ -23,17 +23,19 @@ return function (Suite $s) {
         $names = implode(' | ', array_column($cr, 'name')); foreach (['Sarabun', 'SweetAlert2', 'qrcode-generator', 'PDF.js', 'Anime.js'] as $n) $t->has("เครดิตมี $n", $names, $n);
     });
 
-    $s->test('หน้า about.php และท้ายเว็บ: เวอร์ชัน บิลด์ ผู้พัฒนา เครดิต (ไทย/อังกฤษ)', function (T $t) {
+    $s->test('ป๊อปอัป “เกี่ยวกับ” (about.php เป็น JSON) และท้ายเว็บ: เวอร์ชัน บิลด์ ผู้พัฒนา เครดิต (ไทย/อังกฤษ)', function (T $t) {
         require_once __DIR__ . '/../lib/unit_boot.php'; $c = $t->client(); $v = app_version(); $dev = app_developer();
-        $r = $c->get('/about.php'); $t->status('เปิดได้โดยไม่ต้องล็อกอิน', $r, 200); $x = $r->text();
-        foreach ([$v['version'], 'เกี่ยวกับระบบ', 'ผู้พัฒนาระบบ', $dev['name_th'], $dev['role'], $dev['email'], $dev['tel'], 'เครดิตและสัญญาอนุญาต', 'Sarabun', 'หมายเลขบิลด์'] as $n) $t->has("ไทยมี $n", $x, $n);
-        $t->has('อีเมลเป็นลิงก์ mailto', $r->body, 'mailto:' . $dev['email']); $t->ok('ลิงก์ภายนอกมี rel=noopener', substr_count($r->body, 'target="_blank"') === substr_count($r->body, 'rel="noopener noreferrer"') && substr_count($r->body, 'target="_blank"') >= 5);
-        $en = $c->get('/about.php?lang=en'); $ex = $en->text();
-        foreach (['About this system', 'Developer', $dev['name_en'], $dev['role_en'], $dev['org_en'], 'Credits and licences', 'Version and build number'] as $n) $t->has("EN มี $n", $ex, $n);
-        $t->ok('เนื้อหา (main) ของหน้าอังกฤษไม่มีอักษรไทย', !preg_match('/\p{Thai}/u', preg_replace('~<(style|script)\b.*?</\1>|<[^>]*>~su', ' ', preg_match('~<main\b.*?</main>~su', $en->body, $mn) ? $mn[0] : '')) , preg_match('/.{0,30}\p{Thai}+.{0,30}/u', preg_replace('~<(style|script)\b.*?</\1>|<[^>]*>~su', ' ', preg_match('~<main\b.*?</main>~su', $en->body, $mn) ? $mn[0] : ''), $mm) ? $mm[0] : '');
-        $home = $c->get('/index.php?lang=th'); $t->has('ท้ายหน้าไทยแสดงเวอร์ชัน', $home->text(), 'เกี่ยวกับระบบ · ' . $v['label']); $t->has('ท้ายหน้ามีลิงก์ไป about.php', $home->body, 'about.php'); $t->has('ท้ายหน้าอังกฤษ', $c->get('/index.php?lang=en')->text(), $v['label_en']);
+        $r = $c->get('/about.php'); $t->status('เปิดได้โดยไม่ต้องล็อกอิน', $r, 200); $t->has('ตอบเป็น JSON', (string)$r->header('content-type'), 'application/json');
+        $j = json_decode($r->body, true); $t->ok('มีฟิลด์ html', is_array($j) && !empty($j['html'])); $h = (string)($j['html'] ?? ''); $x = trim(preg_replace('/\s+/', ' ', strip_tags($h)));
+        foreach ([$v['version'], 'ผู้พัฒนา', $dev['name_th'], $dev['role'], $dev['email'], $dev['tel'], 'เครดิตและสัญญาอนุญาต', 'Sarabun', 'เทคโนโลยีที่ใช้'] as $n) $t->has("ไทยมี $n", $x, $n);
+        $t->has('อีเมลเป็นลิงก์ mailto', $h, 'mailto:' . $dev['email']); $t->ok('ลิงก์ภายนอกมี rel=noopener', substr_count($h, 'target="_blank"') === substr_count($h, 'rel="noopener noreferrer"') && substr_count($h, 'target="_blank"') >= 5);
+        $t->ok('รายการเครดิตเลื่อนได้ด้วยแป้นพิมพ์ (tabindex)', str_contains($h, 'class="ab-credits" tabindex="0"'));
+        $en = json_decode($c->get('/about.php?lang=en')->body, true)['html'] ?? ''; $ex = trim(preg_replace('/\s+/', ' ', strip_tags($en)));
+        foreach (['Developer', $dev['name_en'], $dev['role_en'], $dev['org_en'], 'Credits and licences', 'Technology'] as $n) $t->has("EN มี $n", $ex, $n);
+        $t->ok('ป๊อปอัปภาษาอังกฤษไม่มีอักษรไทย', !preg_match('/\p{Thai}/u', $ex), preg_match('/.{0,30}\p{Thai}+.{0,30}/u', $ex, $mm) ? $mm[0] : '');
+        $home = $c->get('/index.php?lang=th'); $t->has('ท้ายหน้าไทยแสดงเวอร์ชัน', $home->text(), 'เกี่ยวกับระบบ · ' . $v['label']); $t->has('ท้ายหน้ามีปุ่มเปิดป๊อปอัป', $home->body, 'data-about'); $t->ok('ไม่มีลิงก์ไปหน้า about.php แยกแล้ว', !str_contains($home->body, 'href="/about.php"') && !preg_match('~<a [^>]*about\.php~', $home->body)); $t->has('ท้ายหน้าอังกฤษ', $c->get('/index.php?lang=en')->text(), $v['label_en']);
         $t->has('ท้ายหน้ามี © และสงวนลิขสิทธิ์', $home->text(), 'สงวนลิขสิทธิ์'); $t->has('ท้ายหน้ามีลิงก์ช่วยเหลือการเข้าถึง', $home->body, 'accessibility.php');
-        $a = $t->admin()->get('/admin/stats.php'); $t->has('หลังบ้านแสดงเวอร์ชันท้ายหน้า', $a->text(), $v['label']);
+        $a = $t->admin()->get('/admin/stats.php'); $t->has('หลังบ้านแสดงเวอร์ชันท้ายหน้า', $a->text(), $v['label']); $t->has('หลังบ้านมีปุ่มเปิดป๊อปอัป', $a->body, 'data-about');
     });
 
     $s->test('deploy/build.sh: สร้างชุดติดตั้ง (ชื่อไฟล์/version.json/sha256/ไม่มี tests-config-storage) และปฏิเสธ VERSION ผิดรูปแบบ', function (T $t) {

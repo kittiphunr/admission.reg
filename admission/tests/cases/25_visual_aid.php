@@ -3,7 +3,7 @@
 return function (Suite $s) {
     $s->test('ทุกหน้า: ลิงก์ข้ามบล็อก, main#main, ปุ่ม+แผงช่วยการมองเห็น, ไฟล์ CSS/JS โหลดได้', function (T $t) {
         require_once __DIR__ . '/../lib/unit_boot.php'; $c = $t->client();
-        foreach (['/index.php?lang=th' => 'ไทย', '/index.php?lang=en' => 'EN', '/login.php?lang=en' => 'login EN', '/about.php' => 'about', '/accessibility.php' => 'a11y'] as $u => $n) {
+        foreach (['/index.php?lang=th' => 'ไทย', '/index.php?lang=en' => 'EN', '/login.php?lang=en' => 'login EN', '/accessibility.php' => 'a11y'] as $u => $n) {
             $r = $c->get($u); $t->status("เปิดได้ $n", $r, 200); $b = $r->body;
             $t->ok("$n: ลิงก์ข้ามไปเนื้อหาหลักเป็นลิงก์แรกของ body", (bool)preg_match('~<body[^>]*>\s*<a href="#main" class="a11y-skip"~u', $b));
             $t->ok("$n: มี main id=main", str_contains($b, '<main id="main"')); $t->ok("$n: มีปุ่มเปิดแผงที่มี aria-expanded/aria-controls", str_contains($b, 'id="a11y-btn"') && str_contains($b, 'aria-expanded="false"') && str_contains($b, 'aria-controls="a11y-panel"'));
