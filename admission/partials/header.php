@@ -64,15 +64,26 @@ $grpOn = function (array $g) use ($isOn) { foreach ($g[1] as $m) if ($isOn($m)) 
 $userName = $isAdminArea ? ($ad['name'] ?? '') : ($u['full_name'] ?? '');
 ?>
 <div class="app-shell">
-  <header class="topbar<?= $isAdminArea ? '' : ' tb-long' ?>">
+  <header class="topbar tb-long">
     <?php if ($hasRail): ?><button type="button" class="tb-burger" id="rail-burger" aria-label="<?= e($L('เมนู', 'Menu')) ?>" aria-controls="rail-wrap" aria-expanded="false"><?= $ic('menu', '1.5rem') ?></button><?php endif; ?>
     <a class="tb-brand" aria-label="<?= e($L('ระบบรับสมัครนิสิต ๒๕๗๐ มจร. วิทยาเขตแพร่', 'Student Admissions 2027, MCU Phrae Campus')) ?>" href="<?= e(href($isAdminArea && $ad ? 'admin/index.php' : 'index.php')) ?>">
       <span class="tb-logo"><img src="<?= e(href('assets/logo-crest.png')) ?>" alt="" width="32" height="32"></span>
       <span class="tb-brand-t"><b><?= e($L('ระบบรับสมัครนิสิต ๒๕๗๐', 'Student Admissions 2027')) ?></b><small><?= e($L('มจร. วิทยาเขตแพร่', 'MCU Phrae Campus')) ?></small></span>
     </a>
     <nav class="tb-nav" aria-label="<?= e($L('เมนูหลัก', 'Main menu')) ?>">
-      <?php foreach ($groups as $g): $on = $grpOn($g); ?>
-        <a href="<?= e(href($g[1][0][1])) ?>" class="<?= $on ? 'active' : '' ?>"<?= $on ? ' aria-current="page"' : '' ?>><?php if (!$isAdminArea): ?><?= icon($g[1][0][2], '1.15rem') ?><?php endif; ?><span><?= e($signed || count($g[1]) > 1 ? $g[0] : $g[1][0][0]) ?></span></a>
+      <?php foreach ($groups as $gi => $g): $on = $grpOn($g); ?>
+        <?php if ($isAdminArea): ?>
+        <div class="tb-dd">
+          <button type="button" class="tb-dd-btn<?= $on ? ' active' : '' ?>" aria-expanded="false" aria-controls="dd-<?= $gi ?>"<?= $on ? ' aria-current="true"' : '' ?>><?= icon($g[1][0][2], '1.15rem') ?><span><?= e($g[0]) ?></span><?= icon('chevron-down', '1rem', 'tb-dd-chev') ?></button>
+          <div class="tb-dd-menu" id="dd-<?= $gi ?>" hidden>
+            <?php foreach ($g[1] as $m): $mon = $isOn($m); ?>
+              <a href="<?= e(href($m[1])) ?>" class="tb-dd-i<?= $mon ? ' active' : '' ?>"<?= $mon ? ' aria-current="page"' : '' ?>><?= icon($m[2], '1.2rem') ?><span><?= e($m[0]) ?></span></a>
+            <?php endforeach; ?>
+          </div>
+        </div>
+        <?php else: ?>
+        <a href="<?= e(href($g[1][0][1])) ?>" class="<?= $on ? 'active' : '' ?>"<?= $on ? ' aria-current="page"' : '' ?>><?= icon($g[1][0][2], '1.15rem') ?><span><?= e($g[0]) ?></span></a>
+        <?php endif; ?>
       <?php endforeach; ?>
     </nav>
     <div class="tb-tools">
@@ -131,7 +142,7 @@ $userName = $isAdminArea ? ($ad['name'] ?? '') : ($u['full_name'] ?? '');
 </div>
   <div class="app-cols">
   <?php if ($hasRail): ?>
-    <div id="rail-wrap" class="rail-wrap<?= $isAdminArea ? '' : ' rail-m' ?>">
+    <div id="rail-wrap" class="rail-wrap rail-m">
       <aside class="rail" aria-label="<?= e($L('เมนู', 'Menu')) ?>">
         <nav class="rail-card rail-nav" aria-label="<?= e($L('เมนูหลัก', 'Main menu')) ?>">
           <?php foreach ($railGroups as $gi => $g): if ($gi) echo '<div class="rail-sep" aria-hidden="true"></div>'; ?>
@@ -142,7 +153,7 @@ $userName = $isAdminArea ? ($ad['name'] ?? '') : ($u['full_name'] ?? '');
           <?php endforeach; ?>
         </nav>
         <?php if (!$isAdminArea): ?><div class="rail-card rail-langs" role="group" aria-label="<?= e(t('ภาษา', 'Language')) ?>"><a href="<?= e(lang_url('th')) ?>" lang="th" hreflang="th" class="<?= lang() === 'th' ? 'on' : '' ?>"<?= lang() === 'th' ? ' aria-current="true"' : '' ?>>ไทย</a><a href="<?= e(lang_url('en')) ?>" lang="en" hreflang="en" class="<?= lang() === 'en' ? 'on' : '' ?>"<?= lang() === 'en' ? ' aria-current="true"' : '' ?>>English</a></div><?php endif; ?>
-        <?php if ($isAdminArea): ?><div class="rail-card rail-foot"><button type="button" class="rail-i rail-toggle" id="rail-toggle" aria-pressed="false" title="<?= e($L('ขยาย/ย่อเมนู', 'Expand / collapse menu')) ?>"><?= $ic('chevron-right') ?><span class="t"><?= e($L('ย่อเมนู', 'Collapse menu')) ?></span></button></div><?php endif; ?>
+
       </aside>
     </div>
     <div class="rail-backdrop" id="rail-backdrop"></div>
