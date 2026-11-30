@@ -42,6 +42,7 @@ tailwind.config = { theme: { extend: {
 <?php
 $ic = fn(string $n, string $sz = '1.25rem') => icon($n, $sz);
 $ad = $isAdminArea ? current_admin() : null; $signed = $isAdminArea ? (bool)$ad : (bool)$u;
+$hasRail = $isAdminArea ? $signed : true;   // หน้าเจ้าหน้าที่ใช้แถบเมนูซ้าย · หน้าผู้สมัคร/ผู้เยี่ยมชมใช้แถบบนทั้งหมด (ลิ้นชักเมนูเฉพาะมือถือ)
 $file = basename($script);
 // เมนู: กลุ่ม => [ป้ายกลุ่ม, [[ป้าย, พาธ, ไอคอน, หน้าที่นับว่าอยู่ในรายการนี้]]]
 if ($isAdminArea) {
@@ -50,10 +51,13 @@ if ($isAdminArea) {
         [$L('ใบสมัคร', ''), [['รายการใบสมัคร', 'admin/index.php', 'list', ['view.php']], ['กำหนดการสอบ', 'admin/exams.php', 'calendar', ['exam_assign.php']], ['ผลการคัดเลือก', 'admin/results.php', 'award', []], ['การชำระเงิน', 'admin/payments.php', 'credit-card', []], ['รายงานตัว', 'admin/reportins.php', 'check-square', ['reportin_view.php']]]],
         [$L('ตั้งค่า', ''), [['สาขา', 'admin/programs.php', 'book-open', []], ['ค่าธรรมเนียม', 'admin/fees.php', 'dollar-sign', []], ['ภาพโปรโมต', 'admin/promo.php', 'image', []], ['สำรองข้อมูล', 'admin/backups.php', 'database', []], ['เจ้าหน้าที่', 'admin/staff.php', 'users', []]]],
     ] : [];
+    $railGroups = $groups;
 } else {
     $pub = [[t('หน้าหลัก', 'Home'), 'index.php', 'home', []], [t('ค่าใช้จ่าย', 'Fees'), 'fees.php', 'dollar-sign', []], [t('กำหนดการสอบ', 'Exam schedule'), 'schedule.php', 'calendar', []], [t('ประกาศผล', 'Results'), 'results.php', 'award', []]];
-    $groups = $u ? [[t('เว็บไซต์', 'Website'), $pub], [t('ของฉัน', 'My application'), [[t('สถานะการสมัครของฉัน', 'My application status'), 'dashboard.php', 'user', []], [t('ใบสมัคร', 'Application'), 'apply.php', 'file-text', []]]]]
-        : array_map(fn($p) => [$p[0], [$p]], array_merge($pub, [[t('สมัครสมาชิก', 'Register'), 'register.php', 'user-plus', []], [t('เข้าสู่ระบบ / ตรวจสอบสถานะ', 'Sign in / Check status'), 'login.php', 'log-in', []]]));
+    $mine = [[t('สถานะของฉัน', 'My status'), 'dashboard.php', 'user', []], [t('ใบสมัคร', 'Application'), 'apply.php', 'file-text', []]];
+    $guest = [[t('สมัครสมาชิก', 'Register'), 'register.php', 'user-plus', []], [t('เข้าสู่ระบบ / ตรวจสอบสถานะ', 'Sign in / Check status'), 'login.php', 'log-in', []]];
+    $groups = array_map(fn($p) => [$p[0], [$p]], array_merge($pub, $u ? $mine : $guest));   // แถบบน: ทุกเมนูของผู้เยี่ยมชม/ผู้สมัครอยู่บนแถบบน
+    $railGroups = $u ? [[t('เว็บไซต์', 'Website'), $pub], [t('ของฉัน', 'My application'), $mine]] : [[t('เมนู', 'Menu'), array_merge($pub, $guest)]];   // ลิ้นชักเมนูบนมือถือ
 }
 $isOn = fn(array $m) => in_array($file, array_merge([basename($m[1])], $m[3]), true) && $inAdmin === (strpos($m[1], 'admin/') === 0);
 $grpOn = function (array $g) use ($isOn) { foreach ($g[1] as $m) if ($isOn($m)) return true; return false; };
@@ -61,7 +65,7 @@ $userName = $isAdminArea ? ($ad['name'] ?? '') : ($u['full_name'] ?? '');
 ?>
 <div class="app-shell">
   <header class="topbar">
-    <?php if ($signed): ?><button type="button" class="tb-burger" id="rail-burger" aria-label="<?= e($L('เมนู', 'Menu')) ?>" aria-controls="rail-wrap" aria-expanded="false"><?= $ic('menu', '1.5rem') ?></button><?php endif; ?>
+    <?php if ($hasRail): ?><button type="button" class="tb-burger" id="rail-burger" aria-label="<?= e($L('เมนู', 'Menu')) ?>" aria-controls="rail-wrap" aria-expanded="false"><?= $ic('menu', '1.5rem') ?></button><?php endif; ?>
     <a class="tb-brand" href="<?= e(href($isAdminArea && $ad ? 'admin/index.php' : 'index.php')) ?>">
       <span class="tb-logo"><img src="<?= e(href('assets/logo-crest.png')) ?>" alt="" width="32" height="32"></span>
       <span class="tb-brand-t"><b><?= e($L('ระบบรับสมัครนิสิต ๒๕๗๐', 'Student Admissions 2027')) ?></b><small><?= e($L('มจร. วิทยาเขตแพร่', 'MCU Phrae Campus')) ?></small></span>
@@ -125,18 +129,18 @@ $userName = $isAdminArea ? ($ad['name'] ?? '') : ($u['full_name'] ?? '');
   <p class="sr-only" role="status" data-live></p>
 </div>
   <div class="app-cols">
-  <?php if ($signed): ?>
-    <div id="rail-wrap" class="rail-wrap">
+  <?php if ($hasRail): ?>
+    <div id="rail-wrap" class="rail-wrap<?= $isAdminArea ? '' : ' rail-m' ?>">
       <aside class="rail" aria-label="<?= e($L('เมนู', 'Menu')) ?>">
         <nav class="rail-card rail-nav" aria-label="<?= e($L('เมนูหลัก', 'Main menu')) ?>">
-          <?php foreach ($groups as $gi => $g): if ($gi) echo '<div class="rail-sep" aria-hidden="true"></div>'; ?>
+          <?php foreach ($railGroups as $gi => $g): if ($gi) echo '<div class="rail-sep" aria-hidden="true"></div>'; ?>
             <div class="rail-grp t"><?= e($g[0]) ?></div>
             <?php foreach ($g[1] as $m): $on = $isOn($m); ?>
               <a href="<?= e(href($m[1])) ?>" class="rail-i<?= $on ? ' active' : '' ?>" title="<?= e($m[0]) ?>"<?= $on ? ' aria-current="page"' : '' ?>><?= $ic($m[2]) ?><span class="t"><?= e($m[0]) ?></span></a>
             <?php endforeach; ?>
           <?php endforeach; ?>
         </nav>
-        <div class="rail-card rail-foot"><button type="button" class="rail-i rail-toggle" id="rail-toggle" aria-pressed="false" title="<?= e($L('ขยาย/ย่อเมนู', 'Expand / collapse menu')) ?>"><?= $ic('chevron-right') ?><span class="t"><?= e($L('ย่อเมนู', 'Collapse menu')) ?></span></button></div>
+        <?php if ($isAdminArea): ?><div class="rail-card rail-foot"><button type="button" class="rail-i rail-toggle" id="rail-toggle" aria-pressed="false" title="<?= e($L('ขยาย/ย่อเมนู', 'Expand / collapse menu')) ?>"><?= $ic('chevron-right') ?><span class="t"><?= e($L('ย่อเมนู', 'Collapse menu')) ?></span></button></div><?php endif; ?>
       </aside>
     </div>
     <div class="rail-backdrop" id="rail-backdrop"></div>
