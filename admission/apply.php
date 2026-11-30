@@ -60,6 +60,13 @@ if (is_post()) {
         if (!option_valid('edu_level', $f['prev_edu_level'])) $errors['prev_edu_level_t'] = t('ตัวเลือกไม่ถูกต้อง', 'Invalid choice');
         $f['in_thailand'] = '0';
     }
+    // ขั้นที่ 1: สถานภาพ (สมณเพศ) — เลือกก่อน แล้วคำนำหน้าถูกกำหนดตามสถานภาพ · ถ้าไม่ได้ส่งค่ามา (ใบสมัครเดิม) ให้ดูจากคำนำหน้า
+    $ord = post('ordination');
+    if (!in_array($ord, ['lay', 'novice', 'monk'], true)) $ord = is_novice_prefix($f['prefix']) ? 'novice' : (is_monk_prefix($f['prefix']) ? 'monk' : ($f['prefix'] !== '' ? 'lay' : ''));
+    if ($ord === 'monk') $f['prefix'] = $fg ? 'Venerable' : 'พระ';
+    elseif ($ord === 'novice') $f['prefix'] = $fg ? 'Novice' : 'สามเณร';
+    elseif ($ord === 'lay' && is_monk_prefix($f['prefix'])) $errors[$fg ? 'prefix_f' : 'prefix'] = t('ตัวเลือกไม่ถูกต้อง', 'Invalid choice');
+    if ($submit && $ord === '') $errors['ordination'] = t('กรุณาเลือกสถานภาพ (คฤหัสถ์ / สามเณร / พระภิกษุ)', 'Please choose your status (layperson / novice / monk)');
     $isMonk = is_monk_prefix($f['prefix']); $isNovice = is_novice_prefix($f['prefix']);
     foreach (['phone' => t('เบอร์โทรศัพท์', 'phone number'), 'contact_phone' => t('เบอร์โทรผู้ติดต่อ', 'contact person phone number'), 'monk_consent_phone' => t('เบอร์โทรผู้ให้ความยินยอม', 'consenting guardian phone number')] as $pk => $pl) {   // จัดรูปแบบเบอร์แบบเดียวกับ Formsmith: 081-234-5678 / +856 20 1234 5678
         [$fmt, $okp] = phone_normalize($f[$pk]);
@@ -236,6 +243,7 @@ $labelOf = fn(string $for, string $th, string $en, bool $r = true) => '<label cl
 $text = fn(string $id, string $name, string $val, string $extra = '') => '<input class="' . INPUT_CLS . '" id="' . e($id) . '" name="' . e($name) . '" value="' . e($val) . '" ' . $extra . '>';
 $gradShow = $fg ? $f['grad_year'] : (isset($gyBE) ? $gyBE : ($f['grad_year'] !== '' ? (string)((int)$f['grad_year'] + 543) : ''));
 $isMonkNow = is_monk_prefix($f['prefix']); $isNoviceNow = is_novice_prefix($f['prefix']);
+$ordNow = is_post() && isset($ord) ? $ord : ($isNoviceNow ? 'novice' : ($isMonkNow ? 'monk' : ($f['prefix'] !== '' ? 'lay' : '')));
 ?>
 <div class="max-w-5xl mx-auto px-4 py-8">
   <h2 class="text-2xl font-bold text-maroon"><?= e(t('ใบสมัครเข้าศึกษา ปีการศึกษา ๒๕๗๐', 'Application for admission — academic year 2027 (B.E. 2570)')) ?></h2>
@@ -254,6 +262,20 @@ $isMonkNow = is_monk_prefix($f['prefix']); $isNoviceNow = is_novice_prefix($f['p
 
   <form method="post" enctype="multipart/form-data" class="space-y-6" data-lock novalidate data-fields>
     <?= csrf_field() ?>
+
+    <section class="<?= CARD_CLS ?>" data-anim id="ordination-card">
+      <h3 class="text-lg font-bold text-maroon mb-1"><?= e(t('ขั้นที่ ๑ · สถานภาพของท่าน', 'Step 1 · Your status')) ?></h3>
+      <p class="text-sm text-muted mb-3"><?= e(t('เลือกให้ตรงกับสมณเพศของท่านก่อน แบบฟอร์มด้านล่างจะปรับให้ตรงกับสถานภาพที่เลือก (ใช้ได้ทั้งผู้สมัครสัญชาติไทยและต่างชาติ)', 'Choose your status first. The form below adapts to it (for both Thai and international applicants).')) ?></p>
+      <div class="grid sm:grid-cols-3 gap-3" role="radiogroup" aria-label="<?= e(t('สถานภาพ', 'Status')) ?>">
+        <?php foreach ([['lay', t('คฤหัสถ์ (ฆราวาส)', 'Layperson'), t('ผู้ที่ไม่ได้บวช ใช้คำนำหน้า นาย / นาง / นางสาว', 'Not ordained'), 'user'], ['novice', t('สามเณร', 'Novice (Samanera)'), t('ต้องมีผู้ปกครองให้ความยินยอม ไม่ต้องกรอกพรรษา', 'Needs a guardian\'s consent; no years as a monk'), 'heart'], ['monk', t('พระภิกษุ', 'Monk (Bhikkhu)'), t('กรอกฉายา วัดที่สังกัด พรรษา และพระอุปัชฌาย์', 'Monastic name, temple, years (vassa) and preceptor'), 'award']] as [$ov, $ol, $od, $oi]): ?>
+        <label class="flex items-start gap-3 rounded-xl border-2 p-4 cursor-pointer has-[:checked]:border-[#B0006A] has-[:checked]:bg-[#FDF6FA] border-line">
+          <input type="radio" name="ordination" value="<?= $ov ?>" class="mt-1 h-5 w-5" <?= $ordNow === $ov ? 'checked' : '' ?>>
+          <span><b><?= icon($oi) ?> <?= e($ol) ?></b><br><span class="text-sm text-muted"><?= e($od) ?></span></span>
+        </label>
+        <?php endforeach; ?>
+      </div>
+      <?= $err('ordination') ?>
+    </section>
 
     <section class="<?= CARD_CLS ?>" data-anim>
       <h3 class="text-lg font-bold text-maroon mb-3"><?= e(t('ประเภทผู้สมัคร', 'Type of applicant')) ?></h3>
@@ -274,7 +296,7 @@ $isMonkNow = is_monk_prefix($f['prefix']); $isNoviceNow = is_novice_prefix($f['p
 
       <div data-for="thai">
         <div class="grid sm:grid-cols-3 gap-4">
-          <div>
+          <div data-prefix-wrap>
             <?= $labelOf('prefix', 'คำนำหน้า', 'Title') ?>
             <select class="<?= INPUT_CLS ?>" id="prefix" name="prefix" data-prefix>
               <option value=""><?= e(t('— เลือก —', '— Select —')) ?></option>
@@ -294,7 +316,7 @@ $isMonkNow = is_monk_prefix($f['prefix']); $isNoviceNow = is_novice_prefix($f['p
 
       <div data-for="foreign" hidden>
         <div class="grid sm:grid-cols-3 gap-4">
-          <div>
+          <div data-prefix-wrap>
             <?= $labelOf('prefix_f', 'คำนำหน้า', 'Title') ?>
             <select class="<?= INPUT_CLS ?>" id="prefix_f" name="prefix_f" data-prefix>
               <option value=""><?= e(t('— เลือก —', '— Select —')) ?></option>
@@ -586,14 +608,22 @@ $isMonkNow = is_monk_prefix($f['prefix']); $isNoviceNow = is_novice_prefix($f['p
   var mb=document.getElementById('monkBox'), nc=document.getElementById('name_changed');
   function inThai(){var r=form.querySelector('input[name="in_thailand"]:checked');return r&&r.value==='1'}
   function sync(){
-    var ty=curType(), m=MONK.indexOf(prefixVal())>=0;
+    var ty=curType(), ordR=form.querySelector('input[name="ordination"]:checked'), ord=ordR?ordR.value:'', m=ord?(ord!=='lay'):MONK.indexOf(prefixVal())>=0;
     // แสดงเฉพาะส่วนของประเภทผู้สมัครที่เลือก และปิดช่องของส่วนที่ซ่อน (ไม่ส่งค่าซ้ำชื่อ)
     form.querySelectorAll('[data-for]').forEach(function(b){
       var on=b.getAttribute('data-for')===ty; b.hidden=!on;
       b.querySelectorAll('input,select,textarea').forEach(function(i){i.disabled=!on});
     });
+    // คำนำหน้าตามสถานภาพ: คฤหัสถ์เลือกได้เฉพาะ นาย/นาง/นางสาว ฯลฯ · สามเณร/พระ ระบบกำหนดให้และซ่อนช่อง
+    [].forEach.call(form.querySelectorAll('select[data-prefix]'),function(s){
+      var on=s.closest('[data-for]').getAttribute('data-for')===ty, w=s.closest('[data-prefix-wrap]'), fgn=s.id==='prefix_f';
+      [].forEach.call(s.options,function(o){var isM=MONK.indexOf(o.value)>=0;o.hidden=isM;o.disabled=isM});
+      if(ord==='lay'&&MONK.indexOf(s.value)>=0)s.value='';
+      if(ord==='monk'||ord==='novice'){s.value=ord==='monk'?(fgn?'Venerable':'พระ'):(fgn?'Novice':'สามเณร');if(w)w.hidden=true;s.disabled=true}
+      else{if(w)w.hidden=false;s.disabled=!on}
+    });
     ['thai','foreign'].forEach(function(t){tag(t+'-monk',m);tag(t+'-namechange',nc&&nc.checked);tag(t+'-visa',ty==='foreign'&&inThai())});
-    if(mb){mb.hidden=!m;mb.querySelectorAll('input').forEach(function(i){i.disabled=false});var nv=NOVICE.indexOf(prefixVal())>=0;mb.querySelectorAll('[data-monk-only]').forEach(function(b){b.hidden=nv;b.querySelectorAll('input').forEach(function(i){i.disabled=nv})});var nb=document.getElementById('noviceBox');if(nb){nb.hidden=!nv;nb.querySelectorAll('input').forEach(function(i){i.disabled=!nv})}}
+    if(mb){mb.hidden=!m;mb.querySelectorAll('input').forEach(function(i){i.disabled=false});var nv=ord?ord==='novice':NOVICE.indexOf(prefixVal())>=0;mb.querySelectorAll('[data-monk-only]').forEach(function(b){b.hidden=nv;b.querySelectorAll('input').forEach(function(i){i.disabled=nv})});var nb=document.getElementById('noviceBox');if(nb){nb.hidden=!nv;nb.querySelectorAll('input').forEach(function(i){i.disabled=!nv})}}
     var vb=document.getElementById('visaBox'),ta=document.getElementById('thaiAddrBox'),inT=ty==='foreign'&&inThai();
     if(vb){vb.hidden=!inT;vb.querySelectorAll('input,select').forEach(function(i){i.disabled=!inT})}
     if(ta){ta.hidden=!inT;ta.querySelectorAll('input,select').forEach(function(i){i.disabled=!inT})}
@@ -601,7 +631,7 @@ $isMonkNow = is_monk_prefix($f['prefix']); $isNoviceNow = is_novice_prefix($f['p
     var rel=document.getElementById('religion');if(rel){if(ty==='foreign'&&rel.value==='พุทธ')rel.value='';if(ty==='thai'&&rel.value==='')rel.value='พุทธ'}
     var dl=document.getElementById('dl-rel');if(dl)dl.innerHTML=(ty==='foreign'?['Buddhism','Christianity','Islam','Hinduism','Sikhism','Other']:['พุทธ','คริสต์','อิสลาม','ฮินดู','ซิกข์']).map(function(v){return '<option value="'+v+'">'}).join('');
   }
-  form.addEventListener('change',function(e){var t=e.target;if(t.matches('input[name="applicant_type"],select[data-prefix],input[name="in_thailand"],#name_changed'))sync()});
+  form.addEventListener('change',function(e){var t=e.target;if(t.matches('input[name="applicant_type"],input[name="ordination"],select[data-prefix],input[name="in_thailand"],#name_changed'))sync()});
   sync();
 })();
 </script>
