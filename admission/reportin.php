@@ -89,7 +89,7 @@ $req = '<span class="text-[#B3261E]">*</span>';
     <?php if ($ri['decision'] === 'waive'): ?>
       <section class="<?= CARD_CLS ?> text-center"><div class="text-5xl"><?= icon('heart') ?></div><h3 class="text-xl font-bold mt-1"><?= e(t('ท่านสละสิทธิ์เข้าศึกษาแล้ว', 'You have declined your place')) ?></h3><p class="text-muted"><?= e(t('เมื่อ', 'On')) ?> <?= e(thai_date($ri['submitted_at'], true)) ?> — <?= e(t('หากเป็นความผิดพลาด โปรดติดต่อเจ้าหน้าที่โดยด่วน', 'if this was a mistake, please contact the staff immediately.')) ?></p></section>
     <?php else: ?>
-      <section class="rounded-2xl border-2 p-6 text-center <?= $ri['status'] === 'verified' ? 'border-[#1E7A46] bg-[#DDF0E4]' : 'border-[#C99D21] bg-[#FFF5DB]' ?>">
+      <section class="rounded-2xl border-2 p-6 text-center <?= $ri['status'] === 'verified' ? 'border-[#17633A] bg-[#DDF0E4]' : 'border-[#C99D21] bg-[#FFF5DB]' ?>">
         <div class="text-5xl"><?= $ri['status'] === 'verified' ? icon('award') : icon('clock') ?></div>
         <h3 class="text-xl font-extrabold mt-1"><?= e(report_label($ri['status'])) ?></h3>
         <?php if ($ri['student_no']): ?><p class="mt-1"><?= e(t('รหัสนิสิต', 'Student ID')) ?> <b class="text-maroon text-xl"><?= e($ri['student_no']) ?></b></p><?php endif; ?>
@@ -122,8 +122,8 @@ $req = '<span class="text-[#B3261E]">*</span>';
           <?php foreach ($docLabels as $k => $label): ?>
             <div class="mb-4"><label class="font-semibold"><?= e($label) ?> <?= (!empty($ri['doc_' . $k]) || !empty($app[$k === 'house_reg' ? 'doc_housereg' : 'doc_qualification'])) ? '' : $req ?></label>
               <input class="<?= INPUT_CLS ?>" type="file" name="<?= $k ?>" accept="application/pdf,image/jpeg,image/png">
-              <?php if (empty($ri['doc_' . $k]) && !empty($app[$k === 'house_reg' ? 'doc_housereg' : 'doc_qualification'])): ?><p class="text-sm text-[#1E7A46] mt-1"><?= icon('check') ?> <?= e(t('ใช้เอกสารที่แนบตอนสมัคร', 'Using the document attached with your application')) ?> — <a class="underline" target="_blank" href="<?= e(href('file.php?a=' . $app['id'] . '&t=' . ($k === 'house_reg' ? 'housereg' : 'qualification'))) ?>"><?= e(t('ดูไฟล์', 'View file')) ?></a></p><?php endif; ?>
-              <?php if (!empty($ri['doc_' . $k])): ?><p class="text-sm text-[#1E7A46] mt-1"><?= icon('check') ?> <?= e(t('แนบแล้ว', 'Attached')) ?> — <a class="underline" target="_blank" href="<?= e(href('file.php?a=' . $app['id'] . '&t=' . $k)) ?>"><?= e(t('ดูไฟล์', 'View file')) ?></a></p><?php endif; ?><?= $err($k) ?></div>
+              <?php if (empty($ri['doc_' . $k]) && !empty($app[$k === 'house_reg' ? 'doc_housereg' : 'doc_qualification'])): ?><p class="text-sm text-[#17633A] mt-1"><?= icon('check') ?> <?= e(t('ใช้เอกสารที่แนบตอนสมัคร', 'Using the document attached with your application')) ?> — <a class="underline" target="_blank" href="<?= e(href('file.php?a=' . $app['id'] . '&t=' . ($k === 'house_reg' ? 'housereg' : 'qualification'))) ?>"><?= e(t('ดูไฟล์', 'View file')) ?></a></p><?php endif; ?>
+              <?php if (!empty($ri['doc_' . $k])): ?><p class="text-sm text-[#17633A] mt-1"><?= icon('check') ?> <?= e(t('แนบแล้ว', 'Attached')) ?> — <a class="underline" target="_blank" href="<?= e(href('file.php?a=' . $app['id'] . '&t=' . $k)) ?>"><?= e(t('ดูไฟล์', 'View file')) ?></a></p><?php endif; ?><?= $err($k) ?></div>
           <?php endforeach; ?>
           <label class="flex gap-3 items-start mt-2"><input type="checkbox" name="truth" value="1" class="mt-1.5 h-5 w-5 accent-[#B0006A]"><span><?= e(t('ข้าพเจ้ารับรองว่าข้อมูลและเอกสารข้างต้นเป็นความจริงทุกประการ', 'I certify that the information and documents above are true and correct in every respect.')) ?> <?= $req ?></span></label><?= $err('truth') ?>
         </section>

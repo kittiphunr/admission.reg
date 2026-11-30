@@ -105,7 +105,7 @@ require dirname(__DIR__) . '/partials/header.php';
         <tr class="border-t border-line">
           <td class="p-3 font-bold"><?= (int)$r['exam_seat'] ?></td><td class="p-3 font-bold whitespace-nowrap"><?= e($r['app_no']) ?></td>
           <td class="p-3"><?= e($r['prefix'] . $r['first_name'] . ' ' . $r['last_name']) ?></td><td class="p-3 text-sm"><?= e($r['pname']) ?></td>
-          <td class="p-3 text-sm no-print"><?= $r['exam_notified_at'] ? '<span class="text-[#1E7A46]">' . icon('check') . ' ' . e(thai_date($r['exam_notified_at'])) . '</span>' : '<span class="text-[#9A6200]">ยังไม่แจ้ง</span>' ?></td>
+          <td class="p-3 text-sm no-print"><?= $r['exam_notified_at'] ? '<span class="text-[#17633A]">' . icon('check') . ' ' . e(thai_date($r['exam_notified_at'])) . '</span>' : '<span class="text-[#9A6200]">ยังไม่แจ้ง</span>' ?></td>
           <td class="p-3 print-only"></td>
           <td class="p-3 no-print"><form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="act" value="remove"><input type="hidden" name="app" value="<?= $r['id'] ?>">
             <button class="text-red-700 underline text-sm" data-confirm="นำ <?= e($r['app_no']) ?> ออกจากรอบสอบ?" data-confirm-yes="นำออก">นำออก</button></form></td>

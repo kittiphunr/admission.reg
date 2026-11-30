@@ -54,9 +54,9 @@ $err = fn($k) => field_err($errors, $k);
   </div>
 
   <?php if ($verified): ?>
-    <section class="rounded-2xl border-2 border-[#1E7A46] bg-[#DDF0E4] p-6 text-center">
+    <section class="rounded-2xl border-2 border-[#17633A] bg-[#DDF0E4] p-6 text-center">
       <div class="text-5xl"><?= icon('check-circle') ?></div>
-      <h3 class="text-xl font-extrabold text-[#1E7A46] mt-1"><?= e(t('ชำระเงินเรียบร้อยแล้ว', 'Payment completed')) ?></h3>
+      <h3 class="text-xl font-extrabold text-[#17633A] mt-1"><?= e(t('ชำระเงินเรียบร้อยแล้ว', 'Payment completed')) ?></h3>
       <p class="mt-1"><?= e(t('จำนวน', 'Amount')) ?> <b><?= e(money($verified['amount'])) ?></b> <?= e(t('บาท', 'THB')) ?> · <?= e(t('เลขที่หลักฐาน', 'Receipt no.')) ?> <b><?= e($verified['receipt_no']) ?></b></p>
       <a class="<?= BTN2_CLS ?> mt-4" target="_blank" href="<?= e(href('print_receipt.php?id=' . $verified['id'])) ?>"><?= icon('file-text') ?> <?= e(t('พิมพ์หลักฐานการชำระเงิน', 'Print payment receipt')) ?></a>
     </section>

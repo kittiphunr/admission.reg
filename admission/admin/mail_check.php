@@ -43,15 +43,15 @@ $fails = rows('SELECT to_email, subject, error, created_at FROM email_log WHERE 
 $mask = fn(string $a) => (strpos($a, '@') > 0 ? mb_substr($a, 0, 1) . '***' : '***') . '@' . substr((string)strrchr($a, '@'), 1);
 $pageTitle = 'ตรวจระบบอีเมล';
 require dirname(__DIR__) . '/partials/header.php';
-$badge = fn(bool $ok, string $yes, string $no) => $ok ? '<span class="text-[#1E7A46] font-semibold">' . e($yes) . '</span>' : '<span class="text-red-700 font-semibold">' . e($no) . '</span>';
+$badge = fn(bool $ok, string $yes, string $no) => $ok ? '<span class="text-[#17633A] font-semibold">' . e($yes) . '</span>' : '<span class="text-red-700 font-semibold">' . e($no) . '</span>';
 ?>
 <div class="max-w-5xl mx-auto px-4 py-8 space-y-5">
   <div><h2 class="text-2xl font-bold text-maroon">ตรวจระบบอีเมล</h2>
     <p class="text-muted text-sm">ใช้ตรวจเมื่ออีเมลยืนยันตัวตน/แจ้งผลส่งไม่ถึงผู้สมัคร · รหัสผ่านไม่ถูกแสดงหรือบันทึก · <a class="underline" href="<?= e(href('admin/stats.php')) ?>">สถิติการส่งอีเมล 7 วัน</a></p></div>
 
   <?php if ($res): ?>
-    <div class="<?= CARD_CLS ?> border-l-8 <?= $res['ok'] ? 'border-[#1E7A46]' : 'border-red-600' ?>" role="status">
-      <b class="<?= $res['ok'] ? 'text-[#1E7A46]' : 'text-red-700' ?>"><?= $res['ok'] ? 'สำเร็จ' : 'ไม่สำเร็จ' ?></b> · <?= e($res['msg']) ?>
+    <div class="<?= CARD_CLS ?> border-l-8 <?= $res['ok'] ? 'border-[#17633A]' : 'border-red-600' ?>" role="status">
+      <b class="<?= $res['ok'] ? 'text-[#17633A]' : 'text-red-700' ?>"><?= $res['ok'] ? 'สำเร็จ' : 'ไม่สำเร็จ' ?></b> · <?= e($res['msg']) ?>
       <?php if (!$res['ok'] && ($tip = mail_advice((string)$res['msg']))): ?><div class="mt-1 text-sm text-[#3a3036]">คำแนะนำ: <?= e($tip) ?></div><?php endif; ?>
     </div>
   <?php endif; ?>
@@ -85,7 +85,7 @@ $badge = fn(bool $ok, string $yes, string $no) => $ok ? '<span class="text-[#1E7
   <?php if ($ports): ?>
     <div class="<?= CARD_CLS ?>"><h3 class="font-bold text-maroon mb-2">ผลทดสอบพอร์ตขาออก</h3>
       <div class="overflow-x-auto relative" tabindex="0" role="region" aria-label="ผลทดสอบพอร์ต (เลื่อนซ้าย-ขวาได้)"><table class="w-full text-sm min-w-[28rem]"><thead class="bg-[#F6E9EF] text-maroon-dk"><tr><th class="p-2 text-left">ปลายทาง</th><th class="p-2 text-left">ผล</th><th class="p-2 text-left">เวลา</th></tr></thead><tbody>
-        <?php foreach ($ports as $p): ?><tr class="border-t border-line"><td class="p-2"><?= e($p[0]) ?></td><td class="p-2"><?= $p['ok'] ? '<span class="text-[#1E7A46] font-semibold">เชื่อมต่อได้</span>' : '<span class="text-red-700 font-semibold">' . e($p['err']) . '</span>' ?></td><td class="p-2 tabular-nums"><?= (int)$p['ms'] ?> ms</td></tr><?php endforeach; ?>
+        <?php foreach ($ports as $p): ?><tr class="border-t border-line"><td class="p-2"><?= e($p[0]) ?></td><td class="p-2"><?= $p['ok'] ? '<span class="text-[#17633A] font-semibold">เชื่อมต่อได้</span>' : '<span class="text-red-700 font-semibold">' . e($p['err']) . '</span>' ?></td><td class="p-2 tabular-nums"><?= (int)$p['ms'] ?> ms</td></tr><?php endforeach; ?>
       </tbody></table></div>
       <p class="mt-2 text-xs text-muted">ถ้าเชื่อมต่อพอร์ต 25 ของ Gmail/Hotmail ไม่ได้ แต่พอร์ต 587/465 ของ SMTP ที่ตั้งไว้ได้ — ใช้โหมด smtp ตามปกติ (ไม่ต้องใช้พอร์ต 25) · ถ้าพอร์ตของ SMTP เชื่อมต่อไม่ได้ ให้ผู้ดูแลเครือข่ายเปิดพอร์ตขาออก</p></div>
   <?php endif; ?>
@@ -105,7 +105,7 @@ $badge = fn(bool $ok, string $yes, string $no) => $ok ? '<span class="text-[#1E7
   <div class="<?= CARD_CLS ?>"><h3 class="font-bold text-maroon mb-2">ประวัติความพยายามส่งล่าสุด</h3>
     <?php if (!$log): ?><p class="text-sm text-muted">ยังไม่มีประวัติ</p><?php else: ?>
       <div class="overflow-x-auto relative" tabindex="0" role="region" aria-label="ประวัติการส่งอีเมล (เลื่อนซ้าย-ขวาได้)"><table class="w-full text-sm min-w-[40rem]"><thead class="bg-[#F6E9EF] text-maroon-dk"><tr><th class="p-2 text-left">เวลา</th><th class="p-2 text-left">วิธี</th><th class="p-2 text-left">ผู้ส่ง</th><th class="p-2 text-left">ปลายทาง</th><th class="p-2 text-left">ผล</th></tr></thead><tbody>
-        <?php foreach ($log as $l): ?><tr class="border-t border-line align-top"><td class="p-2 whitespace-nowrap"><?= e(date('Y-m-d H:i:s', (int)$l['t'])) ?></td><td class="p-2"><?= e($l['driver']) ?></td><td class="p-2 break-all"><?= e($l['from']) ?></td><td class="p-2">*<?= e($l['to']) ?></td><td class="p-2"><?= $l['ok'] ? '<span class="text-[#1E7A46] font-semibold">สำเร็จ</span>' : '<span class="text-red-700 font-semibold">ล้มเหลว</span> <span class="text-muted">' . e($l['r']) . '</span>' ?></td></tr><?php endforeach; ?>
+        <?php foreach ($log as $l): ?><tr class="border-t border-line align-top"><td class="p-2 whitespace-nowrap"><?= e(date('Y-m-d H:i:s', (int)$l['t'])) ?></td><td class="p-2"><?= e($l['driver']) ?></td><td class="p-2 break-all"><?= e($l['from']) ?></td><td class="p-2">*<?= e($l['to']) ?></td><td class="p-2"><?= $l['ok'] ? '<span class="text-[#17633A] font-semibold">สำเร็จ</span>' : '<span class="text-red-700 font-semibold">ล้มเหลว</span> <span class="text-muted">' . e($l['r']) . '</span>' ?></td></tr><?php endforeach; ?>
       </tbody></table></div>
     <?php endif; ?></div>
 

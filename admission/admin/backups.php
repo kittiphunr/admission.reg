@@ -75,7 +75,7 @@ require dirname(__DIR__) . '/partials/header.php';
     <section class="<?= CARD_CLS ?> <?= $stale ? 'border-[#B3261E] border-2' : '' ?>">
       <div class="text-sm text-muted">สำรองสำเร็จล่าสุด</div>
       <?php if (!empty($st['last_success'])): ?>
-        <div class="text-2xl font-extrabold <?= $stale ? 'text-[#B3261E]' : 'text-[#1E7A46]' ?>"><?= e(thai_date($st['last_success']['at'], true)) ?></div>
+        <div class="text-2xl font-extrabold <?= $stale ? 'text-[#B3261E]' : 'text-[#17633A]' ?>"><?= e(thai_date($st['last_success']['at'], true)) ?></div>
         <div class="text-sm"><?= $age < 1 ? 'เมื่อ ' . max(1, (int)($age * 60)) . ' นาทีที่แล้ว' : 'เมื่อ ' . round($age, 1) . ' ชั่วโมงที่แล้ว' ?> · <?= e(bk_fmt_size($st['last_success']['size'])) ?> · <?= e((string)$st['last_success']['duration']) ?> วินาที · ที่มา: <?= e($st['last_success']['source']) ?></div>
       <?php else: ?><div class="text-2xl font-extrabold text-[#B3261E]">ยังไม่เคยสำรอง</div><?php endif; ?>
       <?php if ($stale): ?><div class="text-sm text-[#B3261E] mt-1">เกินเกณฑ์เตือน <?= (int)bk_cfg('warn_hours', 48) ?> ชั่วโมง — ตรวจสอบ cron หรือกดสำรองด้วยตนเอง</div><?php endif; ?>
@@ -83,7 +83,7 @@ require dirname(__DIR__) . '/partials/header.php';
     <section class="<?= CARD_CLS ?>">
       <div class="text-sm text-muted">การสำรองครั้งล่าสุด (รวมที่ล้มเหลว)</div>
       <?php if (!empty($st['last_attempt']['at'])): ?>
-        <div class="text-lg font-bold <?= $st['last_attempt']['ok'] ? 'text-[#1E7A46]' : 'text-[#B3261E]' ?>"><?= $st['last_attempt']['ok'] ? icon('check') . ' สำเร็จ' : icon('x') . ' ล้มเหลว' ?> · <?= e(thai_date($st['last_attempt']['at'], true)) ?></div>
+        <div class="text-lg font-bold <?= $st['last_attempt']['ok'] ? 'text-[#17633A]' : 'text-[#B3261E]' ?>"><?= $st['last_attempt']['ok'] ? icon('check') . ' สำเร็จ' : icon('x') . ' ล้มเหลว' ?> · <?= e(thai_date($st['last_attempt']['at'], true)) ?></div>
         <?php if (!$st['last_attempt']['ok']): ?><div class="text-sm text-[#B3261E] break-words"><?= e($st['last_attempt']['error']) ?></div><?php endif; ?>
       <?php else: ?><div class="text-muted">—</div><?php endif; ?>
       <?php if (!empty($st['last_warning'])): ?><div class="text-sm text-[#9A6200] mt-1"><?= icon('alert-triangle') ?> คำเตือนล่าสุด: <?= e($st['last_warning']['msg']) ?></div><?php endif; ?>
@@ -98,7 +98,7 @@ require dirname(__DIR__) . '/partials/header.php';
   <section class="<?= CARD_CLS ?>">
     <h3 class="font-bold text-maroon mb-3">ตรวจความพร้อม</h3>
     <ul class="grid md:grid-cols-2 gap-x-6 gap-y-2"><?php foreach ($checks as [$l, $okc, $d]): ?>
-      <li class="flex gap-2"><span class="<?= $okc ? 'text-[#1E7A46]' : 'text-[#9A6200]' ?>"><?= $okc ? icon('check') : icon('alert-triangle') ?></span><span><b><?= e($l) ?></b><br><span class="text-sm text-muted"><?= e($d) ?></span></span></li><?php endforeach; ?></ul>
+      <li class="flex gap-2"><span class="<?= $okc ? 'text-[#17633A]' : 'text-[#9A6200]' ?>"><?= $okc ? icon('check') : icon('alert-triangle') ?></span><span><b><?= e($l) ?></b><br><span class="text-sm text-muted"><?= e($d) ?></span></span></li><?php endforeach; ?></ul>
     <p class="mt-4 rounded-lg border-l-8 border-saffron bg-[#FFF5DB] p-3 text-sm"><b>สำคัญ:</b> ชุดสำรองนี้<u>ไม่รวม</u>ไฟล์ <code>config/config.php</code> (มีรหัสผ่านฐานข้อมูล/อีเมล) — ต้องเก็บสำเนาไฟล์นี้ไว้ที่ปลอดภัยแยกต่างหากด้วย โดยเฉพาะค่า <code>app_key</code> ซึ่งใช้ถอดรหัสเลขบัตรประชาชน <b>ถ้าไม่มีคีย์นี้ ข้อมูลเลขบัตรในชุดสำรองจะอ่านไม่ได้</b> (รวมถึงรหัสผ่านเข้ารหัสไฟล์สำรอง <code>backup.passphrase</code>)</p>
   </section>
 

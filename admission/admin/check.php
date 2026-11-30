@@ -19,7 +19,7 @@ $pays = $app ? rows('SELECT kind, amount, status, receipt_no FROM payments WHERE
 $ri = $app ? row('SELECT status, decision, student_no FROM reportins WHERE application_id=?', [$app['id']]) : null;
 $pageTitle = 'ตรวจสอบใบสมัครด้วย QR';
 require dirname(__DIR__) . '/partials/header.php';
-$tone = $sigOk ? ['#E2F1E8', '#1E7A46', 'check-circle', 'QR Code ถูกต้อง — ออกโดยระบบนี้'] : ($bad ? ['#F9DEDC', '#B3261E', 'alert-triangle', 'QR Code ไม่ถูกต้อง — อาจถูกแก้ไขหรือปลอมแปลง'] : ['#FFF3D6', '#9A6200', 'search', 'ค้นหาด้วยเลขที่ใบสมัคร / สแกนบาร์โค้ด (ไม่ได้สแกนจาก QR)']);
+$tone = $sigOk ? ['#E2F1E8', '#17633A', 'check-circle', 'QR Code ถูกต้อง — ออกโดยระบบนี้'] : ($bad ? ['#F9DEDC', '#B3261E', 'alert-triangle', 'QR Code ไม่ถูกต้อง — อาจถูกแก้ไขหรือปลอมแปลง'] : ['#FFF3D6', '#9A6200', 'search', 'ค้นหาด้วยเลขที่ใบสมัคร / สแกนบาร์โค้ด (ไม่ได้สแกนจาก QR)']);
 ?>
 <div class="max-w-3xl mx-auto px-4 py-8 space-y-5">
   <h2 class="text-2xl font-bold text-maroon">ตรวจสอบใบสมัครด้วย QR Code</h2>
@@ -60,7 +60,7 @@ $tone = $sigOk ? ['#E2F1E8', '#1E7A46', 'check-circle', 'QR Code ถูกต้
 <?php foreach (application_docs(($app['applicant_type'] ?? 'thai') === 'foreign' ? 'foreign' : 'thai') as $d):
         $has = $d['col'] ? !empty($app[$d['col']]) : true;
         $req = doc_required($d, (string)$app['prefix'], !empty($app['name_changed']), !empty($app['in_thailand'])); ?>
-      <li class="flex items-start gap-2"><span class="mt-0.5 <?= $has ? 'text-[#1E7A46]' : ($req ? 'text-[#B3261E]' : 'text-muted') ?>"><?= icon($has ? 'check' : ($req ? 'x' : 'alert-triangle')) ?></span>
+      <li class="flex items-start gap-2"><span class="mt-0.5 <?= $has ? 'text-[#17633A]' : ($req ? 'text-[#B3261E]' : 'text-muted') ?>"><?= icon($has ? 'check' : ($req ? 'x' : 'alert-triangle')) ?></span>
         <span><?= (int)$d['n'] ?>. <?= e($d['label']) ?> <small class="text-muted"><?= $has ? ($d['col'] ? 'แนบแล้ว' : 'ระบบสร้างให้') : ($req ? '— ขาด (จำเป็น)' : '— ไม่ได้แนบ') ?></small></span></li>
 <?php endforeach; ?>
     </ul>

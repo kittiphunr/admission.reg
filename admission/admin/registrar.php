@@ -25,7 +25,7 @@ $pageTitle = 'งานของงานทะเบียน';
 require dirname(__DIR__) . '/partials/header.php';
 
 $card = fn(string $label, int $n, string $href, string $icon, string $hint = '') => '<a href="' . e(href($href)) . '" class="' . CARD_CLS . ' !p-4 block hover:shadow focus-visible:outline focus-visible:outline-2 focus-visible:outline-maroon">'
-    . '<div class="flex items-center gap-2 text-muted text-sm">' . icon($icon) . ' ' . e($label) . '</div><b class="block text-3xl ' . ($n > 0 ? 'text-maroon' : 'text-[#1E7A46]') . '">' . $n . '</b>'
+    . '<div class="flex items-center gap-2 text-muted text-sm">' . icon($icon) . ' ' . e($label) . '</div><b class="block text-3xl ' . ($n > 0 ? 'text-maroon' : 'text-[#17633A]') . '">' . $n . '</b>'
     . ($hint !== '' ? '<div class="text-xs text-muted">' . e($hint) . '</div>' : '') . '</a>';
 $th = 'p-3 text-left font-semibold'; $td = 'p-3';
 ?>
@@ -41,7 +41,7 @@ $th = 'p-3 text-left font-semibold'; $td = 'p-3';
   </div>
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
     <div class="<?= CARD_CLS ?> !p-3"><b class="text-xl text-maroon"><?= $newToday ?></b> <span class="text-muted">ใบสมัครที่ส่งวันนี้</span></div>
-    <div class="<?= CARD_CLS ?> !p-3"><b class="text-xl text-[#1E7A46]"><?= $paidToday ?></b> <span class="text-muted">ยืนยันการชำระวันนี้</span></div>
+    <div class="<?= CARD_CLS ?> !p-3"><b class="text-xl text-[#17633A]"><?= $paidToday ?></b> <span class="text-muted">ยืนยันการชำระวันนี้</span></div>
     <a class="<?= CARD_CLS ?> !p-3 block hover:shadow" href="<?= e(href('admin/index.php?status=revision')) ?>"><b class="text-xl text-maroon"><?= $revision ?></b> <span class="text-muted">รอผู้สมัครแก้ไขเอกสาร</span></a>
     <a class="<?= CARD_CLS ?> !p-3 block hover:shadow" href="<?= e(href('admin/check.php')) ?>"><?= icon('search') ?> <span class="font-semibold text-maroon">ตรวจสอบบัตร/QR ผู้สมัคร</span></a>
   </div>

@@ -16,7 +16,7 @@ const STATUS_HELP = [
     'rejected' => 'ขออภัย ใบสมัครของท่านไม่ผ่านเกณฑ์คุณสมบัติตามประกาศ',
 ];
 const STATUS_COLORS = [   // [bg, text]
-    'draft' => ['#EEE8DA', '#6B5F63'], 'pending' => ['#FFF1CC', '#9A6200'], 'approved' => ['#DDF0E4', '#1E7A46'],
+    'draft' => ['#EEE8DA', '#6B5F63'], 'pending' => ['#FFF1CC', '#9A6200'], 'approved' => ['#DDF0E4', '#17633A'],
     'revision' => ['#E1EDF8', '#1F5E8C'], 'rejected' => ['#F9DEDC', '#B3261E'],
 ];
 
@@ -170,10 +170,10 @@ function audit(string $action, string $detail = ''): void
         [$_SESSION['admin_id'] ?? null, $action, mb_substr($detail, 0, 255), client_ip(), now()]);
 }
 
-const INPUT_CLS = 'w-full rounded-lg border-[1.5px] border-[#D3BCC9] bg-white px-3 py-2.5 min-h-[44px]';
-const BTN_CLS = 'inline-block rounded-lg bg-maroon px-6 py-3 font-bold text-white hover:bg-maroon-dk cursor-pointer';
-const BTN2_CLS = 'inline-block rounded-lg bg-saffron px-6 py-3 font-bold text-[#4A002B] hover:brightness-95 cursor-pointer';
-const CARD_CLS = 'bg-white border border-line rounded-2xl p-6 shadow-sm';
+const INPUT_CLS = 'inp min-h-[44px]';
+const BTN_CLS = 'btn btn-primary';
+const BTN2_CLS = 'btn btn-accent';
+const CARD_CLS = 'card p-6';
 
 function field_err(array $errors, string $k): string
 {
@@ -188,7 +188,7 @@ function password_ok(string $p): ?string
 
 // ---------- กำหนดการสอบ / ประกาศผล ----------
 const RESULT_LABELS = ['passed' => 'ผ่านการคัดเลือก', 'reserve' => 'สำรอง', 'failed' => 'ไม่ผ่านการคัดเลือก'];
-const RESULT_COLORS = ['passed' => ['#DDF0E4', '#1E7A46'], 'reserve' => ['#FFF1CC', '#9A6200'], 'failed' => ['#F9DEDC', '#B3261E']];
+const RESULT_COLORS = ['passed' => ['#DDF0E4', '#17633A'], 'reserve' => ['#FFF1CC', '#9A6200'], 'failed' => ['#F9DEDC', '#B3261E']];
 const EXAM_KINDS = ['written' => 'สอบข้อเขียน', 'interview' => 'สอบสัมภาษณ์', 'both' => 'สอบข้อเขียนและสัมภาษณ์'];
 
 function thai_date_long(?string $d): string
@@ -225,10 +225,10 @@ function results_published(?array $program): bool
 
 // ---------- การชำระเงิน / รายงานตัว ----------
 const PAY_LABELS = ['pending' => 'รอตรวจสอบหลักฐาน', 'verified' => 'ยืนยันการชำระแล้ว', 'rejected' => 'หลักฐานไม่ถูกต้อง'];
-const PAY_COLORS = ['pending' => ['#FFF1CC', '#9A6200'], 'verified' => ['#DDF0E4', '#1E7A46'], 'rejected' => ['#F9DEDC', '#B3261E']];
+const PAY_COLORS = ['pending' => ['#FFF1CC', '#9A6200'], 'verified' => ['#DDF0E4', '#17633A'], 'rejected' => ['#F9DEDC', '#B3261E']];
 const PAY_KINDS = ['application' => 'ค่าสมัครสอบ', 'enrollment' => 'ค่าธรรมเนียมแรกเข้า'];
 const REPORT_LABELS = ['submitted' => 'รอตรวจเอกสารรายงานตัว', 'verified' => 'รายงานตัวเรียบร้อย', 'revision' => 'ต้องแก้ไขเอกสาร'];
-const REPORT_COLORS = ['submitted' => ['#FFF1CC', '#9A6200'], 'verified' => ['#DDF0E4', '#1E7A46'], 'revision' => ['#E1EDF8', '#1F5E8C'], 'waived' => ['#EEE8DA', '#6B5F63'], 'none' => ['#F9DEDC', '#B3261E']];
+const REPORT_COLORS = ['submitted' => ['#FFF1CC', '#9A6200'], 'verified' => ['#DDF0E4', '#17633A'], 'revision' => ['#E1EDF8', '#1F5E8C'], 'waived' => ['#EEE8DA', '#6B5F63'], 'none' => ['#F9DEDC', '#B3261E']];
 
 function pay_badge(string $s): string
 {
@@ -427,6 +427,20 @@ function storage_dir(string $sub = ''): string
 function icon(string $name, string $size = '1.1em', string $class = ''): string
 {
     static $paths = [
+    'home' => '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+    'bar-chart-2' => '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
+    'list' => '<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>',
+    'check-square' => '<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+    'book-open' => '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+    'dollar-sign' => '<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+    'database' => '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>',
+    'users' => '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    'menu' => '<line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/>',
+    'chevron-down' => '<polyline points="6 9 12 15 18 9"/>',
+    'chevron-right' => '<polyline points="9 18 15 12 9 6"/>',
+    'clipboard' => '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>',
+    'user-plus' => '<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/>',
+    'log-in' => '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>',
     'phone' => '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
     'alert-triangle' => '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
     'arrow-left' => '<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>',
