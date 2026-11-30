@@ -6,6 +6,16 @@
   var btn=document.getElementById('a11y-btn'),panel=document.getElementById('a11y-panel');if(!btn||!panel)return;
   var mq=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
   function dark(){return st.theme==='dark'||(st.theme==='auto'&&mq&&mq.matches)}
+  function still(){return (window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)||h.classList.contains('a11y-nomotion')}
+  /* เปลี่ยนโหมดสี: วงกลมขยายจากปุ่มที่กด (View Transitions) หรือไล่สีนุ่ม ๆ ถ้าเบราว์เซอร์ไม่รองรับ · ปิดเมื่อผู้ใช้ตั้งลดการเคลื่อนไหว */
+  function themeSwitch(fn,from){
+    if(still()){fn();return}
+    if(document.startViewTransition&&from){
+      var r=from.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,R=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+      var t=document.startViewTransition(fn);
+      t.ready.then(function(){h.animate({clipPath:['circle(0px at '+x+'px '+y+'px)','circle('+R+'px at '+x+'px '+y+'px)']},{duration:650,easing:'cubic-bezier(.4,0,.2,1)',pseudoElement:'::view-transition-new(root)'})}).catch(function(){});
+    } else { h.classList.add('theme-fade'); fn(); setTimeout(function(){h.classList.remove('theme-fade')},450); }
+  }
   function save(){try{localStorage.setItem(KEY,JSON.stringify(st));localStorage.removeItem('adm-fs')}catch(e){}}
   function apply(){
     h.style.setProperty('--fs',st.fs+'px');
@@ -34,7 +44,7 @@
     if(b.dataset.size==='up'){step(1)}else if(b.dataset.size==='down'){step(-1)}else if(b.dataset.size==='reset'){st.fs=16}
     else if(b.hasAttribute('data-contrast')){st.contrast=b.dataset.contrast||''}
     else if(b.hasAttribute('data-pal')){st.palette=b.dataset.pal||''}
-    else if(b.hasAttribute('data-theme')){st.theme=b.dataset.theme}
+    else if(b.hasAttribute('data-theme')){var tv=b.dataset.theme;themeSwitch(function(){st.theme=tv;save();apply();say(b.getAttribute('data-say')||'')},b);return}
     else if(b.hasAttribute('data-reset')){st={fs:16,contrast:'',space:0,links:0,nomotion:0,palette:'',theme:'light'}}
     else if(b.hasAttribute('data-close')){close();return}
     else return;
@@ -42,7 +52,7 @@
   });
   panel.addEventListener('change',function(e){var i=e.target;if(i.dataset&&i.dataset.opt){st[i.dataset.opt]=i.checked?1:0;save();apply()}});
   var tbtn=document.getElementById('theme-btn');
-  if(tbtn)tbtn.addEventListener('click',function(){st.theme=dark()?'light':'dark';save();apply();say(dark()?(h.lang==='en'?'Night mode on':'ใช้โหมดกลางคืน'):(h.lang==='en'?'Day mode on':'ใช้โหมดกลางวัน'))});
+  if(tbtn)tbtn.addEventListener('click',function(){themeSwitch(function(){st.theme=dark()?'light':'dark';save();apply();say(dark()?(h.lang==='en'?'Night mode on':'ใช้โหมดกลางคืน'):(h.lang==='en'?'Day mode on':'ใช้โหมดกลางวัน'))},tbtn)});
   if(mq&&mq.addEventListener)mq.addEventListener('change',function(){if(st.theme==='auto')apply()});
   apply();
 })();

@@ -263,3 +263,36 @@ html[data-theme="dark"] .tb-dd-i svg { color:rgb(var(--brand-300)); } html[data-
   .rail { height:auto; }
   .rail-wrap.open ~ .rail-backdrop { z-index:70; background:rgba(2,6,23,.35); }
 }
+
+/* ---------- คำถามที่พบบ่อย: การ์ดพับเปิดได้ ลูกศรหมุน ---------- */
+.faq-list { display:grid; gap:.7rem; }
+.faq-i { border:1.5px solid var(--ui-line); border-radius:1.4rem; background:var(--ui-card); transition:border-color .15s, box-shadow .2s, background .15s; overflow:hidden; }
+.faq-i:hover { border-color:rgb(var(--brand-200)); } .faq-i[open] { border-color:rgb(var(--brand-300)); background:rgb(var(--brand-50) / .55); box-shadow:0 10px 26px -16px rgb(var(--brand-700) / .5); }
+.faq-i > summary { list-style:none; display:flex; align-items:center; gap:.85rem; padding:.7rem 1rem; min-height:3.4rem; cursor:pointer; } .faq-i > summary::-webkit-details-marker { display:none; }
+.faq-i > summary:focus-visible { outline:3px solid rgb(var(--acc)); outline-offset:-3px; border-radius:1.4rem; }
+.faq-ic { flex:none; width:2.4rem; height:2.4rem; border-radius:50%; display:grid; place-items:center; background:rgb(var(--brand-100)); color:rgb(var(--brand-800)); transition:background .15s, color .15s, transform .25s; }
+.faq-i[open] .faq-ic { background:rgb(var(--brand-700)); color:#fff; transform:rotate(-8deg) scale(1.05); }
+.faq-q { flex:1; font-weight:700; line-height:1.35; }
+.faq-chev { flex:none; color:rgb(var(--brand-700)); transition:transform .3s cubic-bezier(.3,1.4,.6,1); } .faq-i[open] .faq-chev { transform:rotate(180deg); }
+.faq-a { padding:0 1rem 1rem 4.2rem; color:var(--ui-mute); overflow:hidden; } .faq-a p { margin:0; }
+@media (max-width:640px) { .faq-a { padding-left:1rem; } }
+html[data-theme="dark"] .faq-i[open] { background:rgb(var(--brand-900) / .35); } html[data-theme="dark"] .faq-ic { background:rgb(var(--brand-900) / .6); color:rgb(var(--brand-200)); } html[data-theme="dark"] .faq-chev { color:rgb(var(--brand-300)); }
+
+/* ---------- แอนิเมชันของเมนูและการเปลี่ยนโหมด ---------- */
+@keyframes pop-in { from { opacity:0; transform:translateY(-8px) scale(.96); } to { opacity:1; transform:none; } }
+@keyframes ti-spin-in { from { opacity:0; transform:rotate(-120deg) scale(.3); } to { opacity:1; transform:none; } }
+@keyframes row-in { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+.ti-sun, .ti-moon { animation:ti-spin-in .5s cubic-bezier(.3,1.5,.6,1); }
+html[data-theme="dark"] .ti-sun { color:#f6d365; } html:not([data-theme="dark"]) .ti-moon { color:rgb(var(--brand-700)); }
+.tb-dd-menu:not([hidden]) { transform-origin:top left; animation:pop-in .2s cubic-bezier(.2,.9,.3,1.1); }
+.tb-dd-menu:not([hidden]) .tb-dd-i { animation:row-in .22s both; } .tb-dd-menu:not([hidden]) .tb-dd-i:nth-child(2) { animation-delay:.03s; } .tb-dd-menu:not([hidden]) .tb-dd-i:nth-child(3) { animation-delay:.06s; } .tb-dd-menu:not([hidden]) .tb-dd-i:nth-child(4) { animation-delay:.09s; } .tb-dd-menu:not([hidden]) .tb-dd-i:nth-child(5) { animation-delay:.12s; }
+.tb-menu { transform-origin:top right; } .tb-user[open] .tb-menu { animation:pop-in .18s cubic-bezier(.2,.9,.3,1.1); }
+#a11y-panel:not([hidden]) { transform-origin:top right; animation:pop-in .24s cubic-bezier(.2,.9,.3,1.1); }
+#a11y-panel:not([hidden]) fieldset { animation:row-in .28s both; } #a11y-panel:not([hidden]) fieldset:nth-of-type(2) { animation-delay:.04s; } #a11y-panel:not([hidden]) fieldset:nth-of-type(3) { animation-delay:.08s; } #a11y-panel:not([hidden]) fieldset:nth-of-type(4) { animation-delay:.12s; } #a11y-panel:not([hidden]) fieldset:nth-of-type(5) { animation-delay:.16s; } #a11y-panel:not([hidden]) fieldset:nth-of-type(6) { animation-delay:.2s; }
+#a11y-panel .dp-opt { transition:background .18s, color .18s, border-color .18s, transform .12s; } #a11y-panel .dp-opt:active, .tb-pill:active, .btn:active { transform:scale(.95); }
+#a11y-panel .dp-pair i { transition:transform .22s cubic-bezier(.3,1.6,.6,1); } #a11y-panel .dp-pair:hover i { transform:scale(1.12); } #a11y-panel .dp-pair[aria-pressed="true"] i { transform:scale(1.22); }
+.tb-pill { transition:background .15s, transform .12s; }
+/* เปลี่ยนโหมดกลางวัน/กลางคืน: วงกลมสีขยายจากปุ่มที่กด (View Transitions) · ไม่รองรับก็ไล่สีนุ่ม ๆ แทน */
+::view-transition-old(root), ::view-transition-new(root) { animation:none; mix-blend-mode:normal; } ::view-transition-old(root) { z-index:1; } ::view-transition-new(root) { z-index:2; }
+html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *::after { transition:background-color .4s ease, color .4s ease, border-color .4s ease, box-shadow .4s ease, fill .4s ease !important; }
+@media (prefers-reduced-motion:reduce) { .ti-sun, .ti-moon, .tb-dd-menu, .tb-dd-menu .tb-dd-i, .tb-user .tb-menu, #a11y-panel, #a11y-panel fieldset { animation:none !important; } .faq-chev, .faq-ic { transition:none; } }
