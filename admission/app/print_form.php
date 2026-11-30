@@ -258,7 +258,9 @@ function render_print_page(array $app, string $back): void
             ])); ?>
 
   <h2><?= e(t('๒. ประวัติการศึกษา', '2. Education')) ?></h2>
-  <?= pf_grid([[t('สถานศึกษาเดิม', 'Previous school'), $app['school']], [t('เกรดเฉลี่ยสะสม', 'GPA'), $app['gpa'] !== null ? number_format((float)$app['gpa'], 2) : '']]) ?>
+  <?= pf_grid([[t('สถานศึกษาเดิม', 'Previous school'), $app['school']], [t('เกรดเฉลี่ยสะสม', 'GPA'), $app['gpa'] !== null ? number_format((float)$app['gpa'], 2) : ''],
+      [t('ระดับการศึกษาที่จบ', 'Level completed'), option_label('edu_level', (string)($app['prev_edu_level'] ?? ''))], [t('ปีที่จบ', 'Year graduated'), ($app['grad_year'] ?? '') !== '' ? (is_en() ? $app['grad_year'] : (string)((int)$app['grad_year'] + 543)) : '']]) ?>
+  <?php if ($sn = special_needs_rows($app)) echo pf_grid($sn); ?>
 
   <h2><?= e(t('๓. สาขาวิชาที่สมัคร', '3. Programme applied for')) ?></h2>
   <?= pf_grid([[t('สาขาวิชา', 'Programme'), prog_name($app)], [t('คณะ', 'Faculty'), prog_faculty($app)]]) ?>
@@ -374,6 +376,7 @@ function render_print_page_foreign(array $app, string $back): void
         [t('ผลสอบภาษาอังกฤษ', 'English test'), trim($app['english_test'] . ' ' . $app['english_score'])], [t('ระดับภาษาไทย', 'Thai level'), $app['thai_level']],
         [t('แหล่งทุน', 'Funding'), $app['funding']], [t('ผู้สนับสนุน/ผู้ให้ทุน', 'Sponsor'), $app['sponsor_name']],
       ]) ?>
+  <?php if ($sn = special_needs_rows($app)) echo pf_grid($sn); ?>
 
   <h2><?= e(t('3. สาขาวิชาที่สมัคร', '3. Programme applied for')) ?></h2>
   <?= pf_grid([[t('ระดับ', 'Level'), level_label((string)($app['level'] ?? ''))], [t('คณะ', 'Faculty'), prog_faculty($app)], [t('สาขาวิชา', 'Programme'), prog_name($app), true]]) ?>

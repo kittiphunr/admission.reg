@@ -386,6 +386,13 @@ function monk_extra_rows(array $app): array
     if (is_novice_prefix((string)($app['prefix'] ?? '')) && ($app['monk_consent_name'] ?? '') !== '') $rows[] = [t('ผู้ปกครองที่ให้ความยินยอม', 'Consenting guardian'), trim($app['monk_consent_name'] . ' · ' . ($app['monk_consent_phone'] ?? ''), ' ·')];
     return $rows;
 }
+/** แถวความต้องการพิเศษ (ถ้ามี) สำหรับเอกสารพิมพ์/หน้าตรวจ */
+function special_needs_rows(array $app): array
+{
+    $k = (string)($app['special_needs'] ?? ''); if ($k === '' || $k === 'None') return [];
+    $v = option_label('special', $k) . (($app['special_needs_note'] ?? '') !== '' ? ' — ' . $app['special_needs_note'] : '');
+    return [[t('ความต้องการพิเศษ', 'Special needs'), $v, true]];
+}
 function doc_label(array $d): string { return lang() === 'en' ? ($d['label_en'] ?? $d['label']) : $d['label']; }
 function doc_desc(array $d): string { return lang() === 'en' ? ($d['desc_en'] ?? $d['desc']) : $d['desc']; }
 function doc_tag(array $d): string { return lang() === 'en' ? ($d['tag_en'] ?? ($d['tag'] ?? '')) : ($d['tag'] ?? ''); }
