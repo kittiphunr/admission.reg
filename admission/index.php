@@ -42,7 +42,7 @@ $qual = [
 ];
 $welfare = [t('ห้องสมุดเพื่อการศึกษาค้นคว้า', 'Library for study and research'), t('ห้องเรียนคอมพิวเตอร์', 'Computer classrooms'), t('ห้องเรียนศาลจำลอง', 'Mock-court classroom'), t('ห้องให้คำปรึกษา', 'Counselling room'), t('มีทุนการศึกษา', 'Scholarships available'), t('หอพักนิสิต', 'Student dormitory'), t('ฟรีอาหารกลางวัน (ทุกวันอังคาร)', 'Free lunch (every Tuesday)'), t('รถรับ-ส่งฟรี', 'Free shuttle service'), t('กองทุนกู้ยืมเพื่อการศึกษา (กยศ.) ได้ตลอดหลักสูตร', 'Student loan fund (SLF) available throughout the programme')];
 ?>
-<!-- ลำดับหน้าแรก (เพื่อการประชาสัมพันธ์): โปสเตอร์ → กำหนดการรับสมัคร → สาขา → คุณสมบัติ/สวัสดิการ → ค่าใช้จ่าย → ขั้นตอน → ผู้สมัครต่างชาติ → เอกสาร → สอบ/ประกาศผล → ติดต่อ → คำถามที่พบบ่อย -->
+<!-- ลำดับหน้าแรก (เพื่อการประชาสัมพันธ์): โปสเตอร์ , กำหนดการรับสมัคร , สาขา , คุณสมบัติ/สวัสดิการ , ค่าใช้จ่าย , ขั้นตอน , ผู้สมัครต่างชาติ , เอกสาร , สอบ/ประกาศผล , ติดต่อ , คำถามที่พบบ่อย -->
 <section class="max-w-6xl mx-auto px-4 -mt-8 relative z-10 space-y-5">
   <?php if ($promoHtml = promo_img_html()): ?><div class="<?= CARD_CLS ?> !p-2 shadow-lg" id="promo"><?= $promoHtml ?></div><?php endif; ?>
   <div data-anim class="<?= CARD_CLS ?>" id="rounds">
