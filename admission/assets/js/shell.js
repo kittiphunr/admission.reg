@@ -51,6 +51,24 @@
   });
   document.addEventListener('click', function (e) { if (!e.target.closest('.tb-dd')) closeDD(null); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDD(null); });
+
+  /* คำถามที่พบบ่อย: พับ/ขยายคำตอบแบบนุ่ม ๆ (ปิดเมื่อผู้ใช้ตั้งลดการเคลื่อนไหว) */
+  [].forEach.call(document.querySelectorAll('details[data-faq]'), function (d) {
+    var sum = d.querySelector('summary'), body = d.querySelector('.faq-a'), anim = null;
+    function still() { return (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || h.classList.contains('a11y-nomotion') || !body.animate; }
+    sum.addEventListener('click', function (e) {
+      if (still()) return; e.preventDefault(); if (anim) anim.cancel();
+      if (!d.open) {
+        d.open = true; var to = body.offsetHeight; body.style.overflow = 'hidden';
+        anim = body.animate([{ height: '0px', opacity: 0 }, { height: to + 'px', opacity: 1 }], { duration: 280, easing: 'cubic-bezier(.2,.8,.3,1)' });
+        anim.onfinish = anim.oncancel = function () { anim = null; body.style.overflow = ''; };
+      } else {
+        var from = body.offsetHeight; body.style.overflow = 'hidden';
+        anim = body.animate([{ height: from + 'px', opacity: 1 }, { height: '0px', opacity: 0 }], { duration: 220, easing: 'ease-in' });
+        anim.onfinish = function () { d.open = false; anim = null; body.style.overflow = ''; }; anim.oncancel = function () { anim = null; body.style.overflow = ''; };
+      }
+    });
+  });
   var nav = document.querySelector('.rail .rail-nav'), pop = null, popTok = 0;
   function wide() { return window.matchMedia && matchMedia('(min-width:1024px)').matches; }
   function still() { return (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || h.classList.contains('a11y-nomotion'); }

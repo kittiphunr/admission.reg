@@ -381,6 +381,11 @@ function monk_extra_rows(array $app): array
 {
     $stay = trim(option_label('monk_stay', (string)($app['monk_stay'] ?? '')) . (($app['monk_stay_note'] ?? '') !== '' ? ' — ' . $app['monk_stay_note'] : ''));
     $rows = [];
+    if (!is_novice_prefix((string)($app['prefix'] ?? ''))) {
+        if (($app['monk_rank'] ?? '') !== '') $rows[] = [t('สมณศักดิ์', 'Ecclesiastical rank'), $app['monk_rank']];
+        $duty = trim(option_label('monk_duty', (string)($app['monk_duty'] ?? '')) . (($app['monk_duty_note'] ?? '') !== '' ? ' — ' . $app['monk_duty_note'] : ''));
+        if ($duty !== '') $rows[] = [t('ตำแหน่ง/หน้าที่ในวัด', 'Post at the temple'), $duty, true];
+    }
     if ($stay !== '') $rows[] = [t('ที่พักระหว่างศึกษา', 'Accommodation'), $stay, true];
     if (($app['monk_travel'] ?? '') !== '') $rows[] = [t('การเดินทาง', 'Travel'), option_label('monk_travel', (string)$app['monk_travel'])];
     if (is_novice_prefix((string)($app['prefix'] ?? '')) && ($app['monk_consent_name'] ?? '') !== '') $rows[] = [t('ผู้ปกครองที่ให้ความยินยอม', 'Consenting guardian'), trim($app['monk_consent_name'] . ' · ' . ($app['monk_consent_phone'] ?? ''), ' ·')];

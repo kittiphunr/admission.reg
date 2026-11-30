@@ -192,13 +192,22 @@ $welfare = [t('ห้องสมุดเพื่อการศึกษา�
   </div>
 </section>
 
-<section class="bg-white py-10 border-y border-line">
-  <div class="max-w-3xl mx-auto px-4">
-    <h3 class="text-2xl font-bold text-maroon mb-4"><?= e(t('คำถามที่พบบ่อย', 'Frequently asked questions')) ?></h3>
-    <div class="space-y-3">
-      <details class="<?= CARD_CLS ?> !p-4"><summary class="font-bold cursor-pointer"><?= e(t('ไม่ได้รับอีเมลยืนยันต้องทำอย่างไร', 'What if I do not receive the verification e-mail?')) ?></summary><p class="mt-2 text-muted"><?= e(t('ตรวจสอบโฟลเดอร์อีเมลขยะ (Spam) หรือกดขอส่งอีเมลยืนยันอีกครั้งที่หน้าตรวจสอบอีเมล', 'Check your spam folder, or request the verification e-mail again on the e-mail check page.')) ?></p></details>
-      <details class="<?= CARD_CLS ?> !p-4"><summary class="font-bold cursor-pointer"><?= e(t('กลับมาตรวจสอบสถานะได้อย่างไร', 'How do I come back and check my status?')) ?></summary><p class="mt-2 text-muted"><?= e(t('เข้าสู่ระบบด้วยอีเมลและรหัสผ่านที่สมัครไว้ ระบบจะแสดงสถานะ ประวัติการดำเนินการ และข้อความจากเจ้าหน้าที่', 'Sign in with the e-mail address and password you registered with. The system shows your status, history and messages from the staff.')) ?></p></details>
-      <details class="<?= CARD_CLS ?> !p-4"><summary class="font-bold cursor-pointer"><?= e(t('ส่งใบสมัครแล้ว แก้ไขข้อมูลได้หรือไม่', 'Can I edit my information after submitting?')) ?></summary><p class="mt-2 text-muted"><?= e(t('แก้ไขเองไม่ได้ เว้นแต่เจ้าหน้าที่แจ้งให้แก้ไขเอกสาร หากกรอกผิด โปรดติดต่อเจ้าหน้าที่', 'You cannot edit it yourself unless the staff ask you to correct your documents. If you made a mistake, please contact the staff.')) ?></p></details>
+<section class="max-w-6xl mx-auto px-4 pb-10" id="faq">
+  <div data-anim class="<?= CARD_CLS ?>">
+    <?= $head(icon('life-buoy'), '#3D5FA8', t('คำถามที่พบบ่อย', 'Frequently asked questions'), t('คำตอบสั้น ๆ สำหรับเรื่องที่ผู้สมัครถามบ่อย', 'Quick answers to what applicants ask most')) ?>
+    <div class="faq-list">
+      <details class="faq-i" data-faq>
+        <summary><span class="faq-ic" aria-hidden="true"><?= icon('mail', '1.15rem') ?></span><span class="faq-q"><?= e(t('ไม่ได้รับอีเมลยืนยันต้องทำอย่างไร', 'What if I do not receive the verification e-mail?')) ?></span><?= icon('chevron-down', '1.15rem', 'faq-chev') ?></summary>
+        <div class="faq-a"><p><?= e(t('ตรวจสอบโฟลเดอร์อีเมลขยะ (Spam) หรือกดขอส่งอีเมลยืนยันอีกครั้งที่หน้าตรวจสอบอีเมล', 'Check your spam folder, or request the verification e-mail again on the e-mail check page.')) ?></p></div>
+      </details>
+      <details class="faq-i" data-faq>
+        <summary><span class="faq-ic" aria-hidden="true"><?= icon('search', '1.15rem') ?></span><span class="faq-q"><?= e(t('กลับมาตรวจสอบสถานะได้อย่างไร', 'How do I come back and check my status?')) ?></span><?= icon('chevron-down', '1.15rem', 'faq-chev') ?></summary>
+        <div class="faq-a"><p><?= e(t('เข้าสู่ระบบด้วยอีเมลและรหัสผ่านที่สมัครไว้ ระบบจะแสดงสถานะ ประวัติการดำเนินการ และข้อความจากเจ้าหน้าที่', 'Sign in with the e-mail address and password you registered with. The system shows your status, history and messages from the staff.')) ?></p></div>
+      </details>
+      <details class="faq-i" data-faq>
+        <summary><span class="faq-ic" aria-hidden="true"><?= icon('edit-3', '1.15rem') ?></span><span class="faq-q"><?= e(t('ส่งใบสมัครแล้ว แก้ไขข้อมูลได้หรือไม่', 'Can I edit my information after submitting?')) ?></span><?= icon('chevron-down', '1.15rem', 'faq-chev') ?></summary>
+        <div class="faq-a"><p><?= e(t('แก้ไขเองไม่ได้ เว้นแต่เจ้าหน้าที่แจ้งให้แก้ไขเอกสาร หากกรอกผิด โปรดติดต่อเจ้าหน้าที่', 'You cannot edit it yourself unless the staff ask you to correct your documents. If you made a mistake, please contact the staff.')) ?></p></div>
+      </details>
     </div>
   </div>
 </section>
