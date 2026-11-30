@@ -376,6 +376,16 @@ function application_docs(string $type = 'thai'): array
         $D('namechange', 8, 'doc_namechange', 'namechange', $any, 'JPG/PNG/PDF', 'เอกสารกรณีเปลี่ยนชื่อ', 'Name-change document', 'กรณีเปลี่ยนชื่อหรือนามสกุล ให้แนบหลักฐานทางราชการประกอบการสมัคร', 'If you changed your first name or surname, attach the official document', 'จำเป็นเมื่อเคยเปลี่ยนชื่อ/นามสกุล', 'Required if your name has changed'),
     ];
 }
+/** แถวข้อมูลที่พักการเดินทางและผู้ปกครอง (สามเณร) สำหรับเอกสารพิมพ์/หน้าตรวจ: [[ป้าย, ค่า, เต็มแถว?]] ว่างถ้าไม่มีข้อมูล */
+function monk_extra_rows(array $app): array
+{
+    $stay = trim(option_label('monk_stay', (string)($app['monk_stay'] ?? '')) . (($app['monk_stay_note'] ?? '') !== '' ? ' — ' . $app['monk_stay_note'] : ''));
+    $rows = [];
+    if ($stay !== '') $rows[] = [t('ที่พักระหว่างศึกษา', 'Accommodation'), $stay, true];
+    if (($app['monk_travel'] ?? '') !== '') $rows[] = [t('การเดินทาง', 'Travel'), option_label('monk_travel', (string)$app['monk_travel'])];
+    if (is_novice_prefix((string)($app['prefix'] ?? '')) && ($app['monk_consent_name'] ?? '') !== '') $rows[] = [t('ผู้ปกครองที่ให้ความยินยอม', 'Consenting guardian'), trim($app['monk_consent_name'] . ' · ' . ($app['monk_consent_phone'] ?? ''), ' ·')];
+    return $rows;
+}
 function doc_label(array $d): string { return lang() === 'en' ? ($d['label_en'] ?? $d['label']) : $d['label']; }
 function doc_desc(array $d): string { return lang() === 'en' ? ($d['desc_en'] ?? $d['desc']) : $d['desc']; }
 function doc_tag(array $d): string { return lang() === 'en' ? ($d['tag_en'] ?? ($d['tag'] ?? '')) : ($d['tag'] ?? ''); }
@@ -397,6 +407,7 @@ function app_doc_links(array $app): array
     $out = [];
     foreach (application_docs(($app['applicant_type'] ?? 'thai') === 'foreign' ? 'foreign' : 'thai') as $d) if ($d['col'] && !empty($app[$d['col']])) $out[] = [doc_label($d), $d['key']];
     if (!empty($app['doc_abbot'])) $out[] = [t('หนังสือรับรอง/อนุญาตจากเจ้าอาวาส', 'Abbot\'s letter'), 'abbot'];
+    if (!empty($app['doc_guardian'])) $out[] = [t('หนังสือยินยอมจากผู้ปกครอง (สามเณร)', 'Guardian\'s consent letter (novice)'), 'guardian'];
     return $out;
 }
 

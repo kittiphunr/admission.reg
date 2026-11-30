@@ -21,7 +21,7 @@ $errors = [];
 $nameChanged = (bool)$app['name_changed'];
 $type = $app['applicant_type'] === 'foreign' ? 'foreign' : 'thai';
 // ค่าของทุกช่อง (ชื่อคอลัมน์ = ชื่อมาตรฐาน; ช่องของผู้สมัครต่างชาติที่ชื่อต่างกันในฟอร์มจะถูกแมปตอนรับค่า)
-$PLAIN = ['prefix', 'first_name', 'last_name', 'name_en_first', 'name_en_last', 'gender', 'birth_date', 'nationality', 'ethnicity', 'religion', 'monk_name', 'monk_temple', 'monk_vassa', 'monk_ordain_date', 'monk_preceptor', 'lay_first_name', 'lay_last_name', 'monk_temple_province', 'monk_temple_addr', 'naktham', 'parian', 'nikaya',
+$PLAIN = ['prefix', 'first_name', 'last_name', 'name_en_first', 'name_en_last', 'gender', 'birth_date', 'nationality', 'ethnicity', 'religion', 'monk_name', 'monk_temple', 'monk_vassa', 'monk_ordain_date', 'monk_preceptor', 'monk_stay', 'monk_stay_note', 'monk_travel', 'monk_consent_name', 'monk_consent_phone', 'lay_first_name', 'lay_last_name', 'monk_temple_province', 'monk_temple_addr', 'naktham', 'parian', 'nikaya',
           'line_id', 'blood_type', 'chronic_disease', 'father_name', 'mother_name', 'school', 'contact_name', 'contact_relation', 'contact_email',
           'birth_country', 'birth_place', 'passport_expiry', 'visa_type', 'visa_no', 'visa_expiry', 'home_line', 'home_city', 'home_postal', 'home_country',
           'prev_edu_level', 'prev_country', 'grad_year', 'grade_text', 'english_test', 'english_score', 'thai_level', 'funding', 'sponsor_name'];
@@ -57,14 +57,15 @@ if (is_post()) {
         foreach (['birth_country', 'birth_place', 'passport_expiry', 'visa_type', 'visa_no', 'visa_expiry', 'home_line', 'home_city', 'home_postal', 'home_country', 'prev_edu_level', 'prev_country', 'grad_year', 'grade_text', 'english_test', 'english_score', 'thai_level', 'funding', 'sponsor_name', 'passport_no'] as $k) $f[$k] = '';
         $f['in_thailand'] = '0';
     }
-    $isMonk = is_monk_prefix($f['prefix']);
-    foreach (['phone' => t('เบอร์โทรศัพท์', 'phone number'), 'contact_phone' => t('เบอร์โทรผู้ติดต่อ', 'contact person phone number')] as $pk => $pl) {   // จัดรูปแบบเบอร์แบบเดียวกับ Formsmith: 081-234-5678 / +856 20 1234 5678
+    $isMonk = is_monk_prefix($f['prefix']); $isNovice = is_novice_prefix($f['prefix']);
+    foreach (['phone' => t('เบอร์โทรศัพท์', 'phone number'), 'contact_phone' => t('เบอร์โทรผู้ติดต่อ', 'contact person phone number'), 'monk_consent_phone' => t('เบอร์โทรผู้ให้ความยินยอม', 'consenting guardian phone number')] as $pk => $pl) {   // จัดรูปแบบเบอร์แบบเดียวกับ Formsmith: 081-234-5678 / +856 20 1234 5678
         [$fmt, $okp] = phone_normalize($f[$pk]);
         if (!$okp) $errors[$pk] = t('รูปแบบ' . $pl . 'ไม่ถูกต้อง (ตัวอย่าง 081-234-5678 หรือ +856 20 1234 5678)', 'The ' . $pl . ' is not valid (e.g. 081-234-5678 or +856 20 1234 5678)'); else $f[$pk] = $fmt;
     }
     $docs = [];
     foreach (application_docs($type) as $d) if ($d['col']) $docs[$d['key']] = $d;   // เอกสารตามประเภทผู้สมัคร (รายการที่ 1 ระบบสร้างให้)
     if ($isMonk) $docs['abbot'] = ['key' => 'abbot', 'col' => 'doc_abbot', 'label' => 'หนังสือรับรอง/อนุญาตจากเจ้าอาวาสหรือเจ้าคณะ', 'label_en' => 'Letter of recommendation / permission from the abbot or Sangha official', 'req' => 'opt', 'hint' => 'JPG/PNG/PDF', 'mimes' => ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png']];   // ไม่บังคับ (ข้อ 7)
+    if ($isNovice) $docs['guardian'] = ['key' => 'guardian', 'col' => 'doc_guardian', 'label' => 'หนังสือยินยอมจากผู้ปกครอง (สามเณร)', 'label_en' => 'Guardian\'s consent letter (novice)', 'req' => 'opt', 'hint' => 'JPG/PNG/PDF', 'mimes' => ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png']];
 
     // ---- ตรวจรูปแบบ (ทั้งบันทึกร่างและส่ง) ----
     $prefixOk = $fg ? $foreignPrefixes : $thaiPrefixes;
@@ -81,10 +82,10 @@ if (is_post()) {
         if ($f[$k] !== '' && !preg_match($nameRe, $f[$k])) $errors[$pk] = t($l . ' ต้องเป็นตัวอักษรภาษาอังกฤษ (ตามหนังสือเดินทาง)', $l . ' must use English letters only (as in your passport)');
     if (!option_valid('blood', $f['blood_type'])) $errors['blood_type'] = t('ตัวเลือกไม่ถูกต้อง', 'Invalid choice');
     if ($f['gender'] !== '' && !in_array($f['gender'], ['ชาย', 'หญิง'], true)) $errors['gender'] = t('ตัวเลือกไม่ถูกต้อง', 'Invalid choice');
-    foreach (['first_name' => 100, 'last_name' => 100, 'monk_name' => 100, 'monk_temple' => 190, 'monk_preceptor' => 190, 'lay_first_name' => 100, 'lay_last_name' => 100, 'monk_temple_province' => 100, 'monk_temple_addr' => 255, 'nationality' => 80, 'ethnicity' => 60, 'religion' => 60, 'line_id' => 60, 'chronic_disease' => 255, 'father_name' => 190, 'mother_name' => 190, 'school' => 190, 'contact_name' => 190, 'contact_relation' => 60, 'birth_place' => 100, 'home_line' => 200, 'home_city' => 100, 'home_postal' => 20, 'sponsor_name' => 190, 'english_score' => 30, 'grade_text' => 40] as $k => $max)
+    foreach (['first_name' => 100, 'last_name' => 100, 'monk_name' => 100, 'monk_temple' => 190, 'monk_preceptor' => 190, 'lay_first_name' => 100, 'lay_last_name' => 100, 'monk_temple_province' => 100, 'monk_temple_addr' => 255, 'monk_stay_note' => 255, 'monk_consent_name' => 190, 'nationality' => 80, 'ethnicity' => 60, 'religion' => 60, 'line_id' => 60, 'chronic_disease' => 255, 'father_name' => 190, 'mother_name' => 190, 'school' => 190, 'contact_name' => 190, 'contact_relation' => 60, 'birth_place' => 100, 'home_line' => 200, 'home_city' => 100, 'home_postal' => 20, 'sponsor_name' => 190, 'english_score' => 30, 'grade_text' => 40] as $k => $max)
         if (mb_strlen($f[$k]) > $max) $errors[$k === 'first_name' && $fg ? 'f_given' : ($k === 'last_name' && $fg ? 'f_family' : ($k === 'school' && $fg ? 'school_f' : ($k === 'nationality' && $fg ? 'nationality_f' : $k)))] = t("ยาวเกินไป (ไม่เกิน $max ตัวอักษร)", "Too long (maximum $max characters)");
     if ($f['line_id'] !== '' && !preg_match('/^[A-Za-z0-9._@+-]{2,60}$/', $f['line_id'])) $errors['line_id'] = t('LINE ID ใช้ได้เฉพาะ A-Z 0-9 . _ - @', 'LINE / WhatsApp ID may only use A-Z 0-9 . _ - @ +');
-    foreach (['naktham', 'parian', 'nikaya'] as $og) if (!option_valid($og, $f[$og])) $errors[$og] = t('ตัวเลือกไม่ถูกต้อง', 'Invalid choice');
+    foreach (['naktham', 'parian', 'nikaya', 'monk_stay', 'monk_travel'] as $og) if (!option_valid($og, $f[$og])) $errors[$og] = t('ตัวเลือกไม่ถูกต้อง', 'Invalid choice');
     if ($f['monk_ordain_date'] !== '' && (!($to = strtotime($f['monk_ordain_date'])) || $to > time() || $to < strtotime('1930-01-01') || ($f['birth_date'] !== '' && strtotime($f['birth_date']) && $to < strtotime($f['birth_date'])))) $errors['monk_ordain_date'] = t('วันที่บรรพชา/อุปสมบทไม่ถูกต้อง (ต้องไม่อยู่ในอนาคตและไม่ก่อนวันเกิด)', 'The ordination date is not valid (it cannot be in the future or before your date of birth)');
     if ($f['monk_vassa'] !== '' && (!ctype_digit($f['monk_vassa']) || (int)$f['monk_vassa'] > 99)) $errors['monk_vassa'] = t('พรรษาต้องเป็นตัวเลข 0–99', 'Years as a monk (vassa) must be a number from 0 to 99');
     if ($f['contact_email'] !== '' && !filter_var($f['contact_email'], FILTER_VALIDATE_EMAIL)) $errors['contact_email'] = t('รูปแบบอีเมลไม่ถูกต้อง', 'The e-mail address is not valid');
@@ -135,9 +136,10 @@ if (is_post()) {
         else $need += ['first_name' => ['Given name', 'f_given'], 'last_name' => ['Family name', 'f_family'], 'nationality' => ['nationality', 'nationality_f'], 'birth_country' => ['country of birth', 'birth_country'], 'passport_no' => ['passport number', 'passport_no'], 'passport_expiry' => ['passport expiry date', 'passport_expiry'],
             'home_line' => ['home address', 'home_line'], 'home_city' => ['city / state', 'home_city'], 'home_country' => ['home country', 'home_country'], 'prev_edu_level' => ['level of previous education', 'prev_edu_level'], 'prev_country' => ['country of the school', 'prev_country'],
             'grad_year' => ['graduation year', 'grad_year'], 'grade_text' => ['grade / GPA (with scale)', 'grade_text'], 'english_test' => ['English proficiency', 'english_test'], 'thai_level' => ['Thai-language level', 'thai_level'], 'funding' => ['source of funding', 'funding'], 'contact_email' => ['e-mail of the contact person', 'contact_email']];
-        if ($isMonk) $need += ['monk_name' => [t('ฉายา', 'monastic name'), 'monk_name'], 'monk_temple' => [t('วัดที่สังกัด', 'temple'), 'monk_temple'], 'monk_vassa' => [t('พรรษา', 'years as a monk (vassa)'), 'monk_vassa'],
-            'lay_first_name' => [t('ชื่อเดิมก่อนบวช', 'lay first name (before ordination)'), 'lay_first_name'], 'lay_last_name' => [t('นามสกุลเดิมก่อนบวช', 'lay surname (before ordination)'), 'lay_last_name'], 'monk_ordain_date' => [t('วันที่บรรพชา/อุปสมบท', 'ordination date'), 'monk_ordain_date'],
+        if ($isMonk && !$isNovice) $need += ['monk_vassa' => [t('พรรษา', 'years as a monk (vassa)'), 'monk_vassa']];
+        if ($isMonk) $need += ['monk_name' => [t('ฉายา', 'monastic name'), 'monk_name'], 'monk_temple' => [t('วัดที่สังกัด', 'temple'), 'monk_temple'],             'lay_first_name' => [t('ชื่อเดิมก่อนบวช', 'lay first name (before ordination)'), 'lay_first_name'], 'lay_last_name' => [t('นามสกุลเดิมก่อนบวช', 'lay surname (before ordination)'), 'lay_last_name'], 'monk_ordain_date' => [t('วันที่บรรพชา/อุปสมบท', 'ordination date'), 'monk_ordain_date'],
             'monk_preceptor' => [t('พระอุปัชฌาย์ (ชื่อและสังกัด)', 'preceptor (name and affiliation)'), 'monk_preceptor'], 'monk_temple_province' => [t('จังหวัดที่ตั้งวัด', 'province / state of the temple'), 'monk_temple_province'], 'monk_temple_addr' => [t('ที่อยู่วัดที่จำพรรษา', 'address of the temple where you stay'), 'monk_temple_addr']];
+        if ($isNovice) $need += ['monk_consent_name' => [t('ชื่อผู้ปกครองที่ให้ความยินยอม', 'name of the consenting guardian'), 'monk_consent_name'], 'monk_consent_phone' => [t('เบอร์โทรผู้ปกครอง', 'guardian phone number'), 'monk_consent_phone']];
         if ($fg && $f['in_thailand'] === '') $errors['in_thailand'] = t('กรุณาเลือก', 'Please choose an option');
         if ($fg && $f['in_thailand'] === '1') $need += ['visa_type' => ['visa type', 'visa_type'], 'visa_expiry' => ['visa expiry date', 'visa_expiry']];
         foreach ($need as $k => [$label, $ek]) if ($f[$k] === '' && !isset($errors[$ek])) $errors[$ek] = t("กรุณากรอก{$label}", "Please enter: {$label}");
@@ -177,11 +179,12 @@ if (is_post()) {
     if (!$errors) {
         $curAddr = []; foreach (ADDR_PARTS as $pt) $curAddr[$pt] = $f["cur_$pt"];
         $cols = ['applicant_type' => $type];   // คอลัมน์ที่บันทึก (ชื่อคอลัมน์ => ค่า)
-        foreach (['name_en_first', 'name_en_last', 'gender', 'nationality', 'ethnicity', 'religion', 'monk_name', 'monk_temple', 'monk_preceptor', 'lay_first_name', 'lay_last_name', 'monk_temple_province', 'monk_temple_addr', 'naktham', 'parian', 'nikaya', 'line_id', 'blood_type', 'chronic_disease', 'father_name', 'mother_name', 'contact_name', 'contact_relation', 'contact_phone', 'contact_email',
+        foreach (['name_en_first', 'name_en_last', 'gender', 'nationality', 'ethnicity', 'religion', 'monk_name', 'monk_temple', 'monk_preceptor', 'lay_first_name', 'lay_last_name', 'monk_temple_province', 'monk_temple_addr', 'monk_stay', 'monk_stay_note', 'monk_travel', 'naktham', 'parian', 'nikaya', 'line_id', 'blood_type', 'chronic_disease', 'father_name', 'mother_name', 'contact_name', 'contact_relation', 'contact_phone', 'contact_email',
                   'birth_country', 'birth_place', 'visa_type', 'visa_no', 'home_line', 'home_city', 'home_postal', 'home_country', 'prev_edu_level', 'prev_country', 'grad_year', 'grade_text', 'english_test', 'english_score', 'thai_level', 'funding', 'sponsor_name'] as $k) $cols[$k] = $f[$k];
-        $cols['monk_vassa'] = $isMonk && $f['monk_vassa'] !== '' ? (int)$f['monk_vassa'] : null;
+        $cols['monk_vassa'] = $isMonk && !$isNovice && $f['monk_vassa'] !== '' ? (int)$f['monk_vassa'] : null;
         $cols['monk_ordain_date'] = $isMonk && $f['monk_ordain_date'] !== '' ? $f['monk_ordain_date'] : null;
-        if (!$isMonk) foreach (['monk_name', 'monk_temple', 'monk_preceptor', 'lay_first_name', 'lay_last_name', 'monk_temple_province', 'monk_temple_addr', 'naktham', 'parian', 'nikaya'] as $mk) $cols[$mk] = '';
+        $cols['monk_consent_name'] = $isNovice ? $f['monk_consent_name'] : ''; $cols['monk_consent_phone'] = $isNovice ? $f['monk_consent_phone'] : '';
+        if (!$isMonk) foreach (['monk_stay', 'monk_stay_note', 'monk_travel', 'monk_name', 'monk_temple', 'monk_preceptor', 'lay_first_name', 'lay_last_name', 'monk_temple_province', 'monk_temple_addr', 'naktham', 'parian', 'nikaya'] as $mk) $cols[$mk] = '';
         $cols['passport_no'] = $f['passport_no'] !== '' ? enc_value($f['passport_no']) : '';
         $cols['passport_hash'] = $f['passport_no'] !== '' ? hash_value('passport|' . $f['passport_no']) : null;
         $cols['passport_expiry'] = $f['passport_expiry'] ?: null; $cols['visa_expiry'] = $f['visa_expiry'] ?: null;
@@ -226,7 +229,7 @@ $fg = $type === 'foreign';
 $docSets = ['thai' => application_docs('thai'), 'foreign' => application_docs('foreign')];
 $labelOf = fn(string $for, string $th, string $en, bool $r = true) => '<label class="font-semibold" for="' . e($for) . '">' . e(t($th, $en)) . ($r ? ' ' . $req : '') . '</label>';
 $text = fn(string $id, string $name, string $val, string $extra = '') => '<input class="' . INPUT_CLS . '" id="' . e($id) . '" name="' . e($name) . '" value="' . e($val) . '" ' . $extra . '>';
-$isMonkNow = is_monk_prefix($f['prefix']);
+$isMonkNow = is_monk_prefix($f['prefix']); $isNoviceNow = is_novice_prefix($f['prefix']);
 ?>
 <div class="max-w-5xl mx-auto px-4 py-8">
   <h2 class="text-2xl font-bold text-maroon"><?= e(t('ใบสมัครเข้าศึกษา ปีการศึกษา ๒๕๗๐', 'Application for admission — academic year 2027 (B.E. 2570)')) ?></h2>
@@ -304,13 +307,29 @@ $isMonkNow = is_monk_prefix($f['prefix']);
         <div class="grid sm:grid-cols-3 gap-4 mt-3">
           <div><?= $labelOf('monk_name', 'ฉายา', 'Monastic name') ?><?= $text('monk_name', 'monk_name', $f['monk_name']) ?><?= $err('monk_name') ?></div>
           <div><?= $labelOf('monk_temple', 'วัดที่สังกัด', 'Temple / monastery') ?><?= $text('monk_temple', 'monk_temple', $f['monk_temple']) ?><?= $err('monk_temple') ?></div>
-          <div><?= $labelOf('monk_vassa', 'พรรษา', 'Years as a monk (vassa)') ?><?= $text('monk_vassa', 'monk_vassa', $f['monk_vassa'], 'inputmode="numeric" maxlength="2" placeholder="0 – 99"') ?><?= $err('monk_vassa') ?></div>
+          <div data-monk-only><?= $labelOf('monk_vassa', 'พรรษา', 'Years as a monk (vassa)') ?><?= $text('monk_vassa', 'monk_vassa', $f['monk_vassa'], 'inputmode="numeric" maxlength="2" placeholder="0 – 99"') ?><?= $err('monk_vassa') ?></div>
           <div><?= $labelOf('lay_first_name', 'ชื่อเดิมก่อนบวช', 'Lay first name (before ordination)') ?><?= $text('lay_first_name', 'lay_first_name', $f['lay_first_name'], 'maxlength="100"') ?><?= $err('lay_first_name') ?></div>
           <div><?= $labelOf('lay_last_name', 'นามสกุลเดิมก่อนบวช', 'Lay surname (before ordination)') ?><?= $text('lay_last_name', 'lay_last_name', $f['lay_last_name'], 'maxlength="100"') ?><?= $err('lay_last_name') ?></div>
           <div><?= $labelOf('monk_ordain_date', 'วันที่บรรพชา/อุปสมบท', 'Date of ordination') ?><input class="<?= INPUT_CLS ?>" type="date" id="monk_ordain_date" name="monk_ordain_date" value="<?= e($f['monk_ordain_date']) ?>"><?= $err('monk_ordain_date') ?></div>
           <div class="sm:col-span-3"><?= $labelOf('monk_preceptor', 'พระอุปัชฌาย์ (ชื่อและสังกัด)', 'Preceptor (name and affiliation)') ?><?= $text('monk_preceptor', 'monk_preceptor', $f['monk_preceptor'], 'maxlength="190"') ?><?= $err('monk_preceptor') ?></div>
           <div class="sm:col-span-2"><?= $labelOf('monk_temple_addr', 'ที่อยู่วัดที่จำพรรษา', 'Address of the temple where you stay') ?><?= $text('monk_temple_addr', 'monk_temple_addr', $f['monk_temple_addr'], 'maxlength="255"') ?><?= $err('monk_temple_addr') ?></div>
           <div><?= $labelOf('monk_temple_province', 'จังหวัดที่ตั้งวัด', 'Province / state of the temple') ?><?= $text('monk_temple_province', 'monk_temple_province', $f['monk_temple_province'], 'maxlength="100"') ?><?= $err('monk_temple_province') ?></div>
+        </div>
+        <p class="text-sm font-semibold mt-4"><?= e(t('ที่พักและการเดินทาง', 'Accommodation and travel')) ?></p>
+        <div class="grid sm:grid-cols-3 gap-4 mt-2">
+          <div><?= $labelOf('monk_stay', 'ที่พักระหว่างศึกษา', 'Where you will stay while studying', false) ?><select class="<?= INPUT_CLS ?>" id="monk_stay" name="monk_stay"><?= option_html('monk_stay', $f['monk_stay']) ?></select><?= $err('monk_stay') ?></div>
+          <div><?= $labelOf('monk_travel', 'การเดินทางมารายงานตัว/สอบ', 'How you will travel here', false) ?><select class="<?= INPUT_CLS ?>" id="monk_travel" name="monk_travel"><?= option_html('monk_travel', $f['monk_travel']) ?></select><?= $err('monk_travel') ?></div>
+          <div><?= $labelOf('monk_stay_note', 'หมายเหตุที่พัก/การเดินทาง', 'Note on accommodation / travel', false) ?><?= $text('monk_stay_note', 'monk_stay_note', $f['monk_stay_note'], 'maxlength="255"') ?><?= $err('monk_stay_note') ?></div>
+        </div>
+        <div id="noviceBox" class="mt-4 rounded-lg border border-line bg-white p-3" <?= $isNoviceNow ? '' : 'hidden' ?>>
+          <p class="font-semibold text-maroon"><?= e(t('ความยินยอมของผู้ปกครอง (สามเณร)', 'Guardian\'s consent (novice)')) ?></p>
+          <div class="grid sm:grid-cols-2 gap-4 mt-2">
+            <div><?= $labelOf('monk_consent_name', 'ชื่อ-สกุลผู้ปกครองที่ให้ความยินยอม', 'Name of the consenting parent / guardian') ?><?= $text('monk_consent_name', 'monk_consent_name', $f['monk_consent_name'], 'maxlength="190"') ?><?= $err('monk_consent_name') ?></div>
+            <div><?= $labelOf('monk_consent_phone', 'เบอร์โทรผู้ปกครอง', 'Guardian phone number') ?><?= $text('monk_consent_phone', 'monk_consent_phone', $f['monk_consent_phone'], 'inputmode="tel" maxlength="30"') ?><?= $err('monk_consent_phone') ?></div>
+            <div class="sm:col-span-2"><?= $labelOf('guardian', 'หนังสือยินยอมจากผู้ปกครอง', 'Guardian\'s consent letter', false) ?>
+              <input class="<?= INPUT_CLS ?> bg-white" type="file" id="guardian" name="guardian" accept="application/pdf,image/jpeg,image/png">
+              <?php if (!empty($app['doc_guardian'])): ?><p class="text-sm text-[#1E7A46] mt-1"><?= icon('check') ?> <?= e(t('แนบแล้ว — ', 'Attached — ')) ?><a class="underline" target="_blank" href="<?= e(href('file.php?a=' . $app['id'] . '&t=guardian')) ?>"><?= e(t('ดูไฟล์', 'view file')) ?></a></p><?php endif; ?><?= $err('guardian') ?></div>
+          </div>
         </div>
         <p class="text-sm font-semibold mt-4"><?= e(t('ข้อมูลเพิ่มเติม (ไม่บังคับ)', 'Additional information (optional)')) ?></p>
         <div class="grid sm:grid-cols-3 gap-4 mt-2">
@@ -548,7 +567,7 @@ $isMonkNow = is_monk_prefix($f['prefix']);
   var EN=document.documentElement.lang==='en', REQ=EN?'Required':'จำเป็น', OPT=EN?'Optional':'ไม่บังคับ';
   var form=document.querySelector('form[data-fields]');
   function tag(kind,on){var t=document.querySelector('.doc-tag[data-tag="'+kind+'"]');if(!t)return;t.textContent=on?REQ:OPT;t.className='doc-tag '+(on?'text-[#B3261E]':'text-muted')}
-  var MONK=['พระ','สามเณร','Venerable','Novice'];
+  var MONK=['พระ','สามเณร','Venerable','Novice'],NOVICE=['สามเณร','Novice'];
   function curType(){var r=form.querySelector('input[name="applicant_type"]:checked');return r&&r.value==='foreign'?'foreign':'thai'}
   function prefixVal(){var s=form.querySelector('[data-for="'+curType()+'"] select[data-prefix]');return s?s.value:''}
   var pg=document.getElementById('program_id'),fb=document.getElementById('feeBox');
@@ -564,7 +583,7 @@ $isMonkNow = is_monk_prefix($f['prefix']);
       b.querySelectorAll('input,select,textarea').forEach(function(i){i.disabled=!on});
     });
     ['thai','foreign'].forEach(function(t){tag(t+'-monk',m);tag(t+'-namechange',nc&&nc.checked);tag(t+'-visa',ty==='foreign'&&inThai())});
-    if(mb){mb.hidden=!m;mb.querySelectorAll('input').forEach(function(i){i.disabled=false})}
+    if(mb){mb.hidden=!m;mb.querySelectorAll('input').forEach(function(i){i.disabled=false});var nv=NOVICE.indexOf(prefixVal())>=0;mb.querySelectorAll('[data-monk-only]').forEach(function(b){b.hidden=nv;b.querySelectorAll('input').forEach(function(i){i.disabled=nv})});var nb=document.getElementById('noviceBox');if(nb){nb.hidden=!nv;nb.querySelectorAll('input').forEach(function(i){i.disabled=!nv})}}
     var vb=document.getElementById('visaBox'),ta=document.getElementById('thaiAddrBox'),inT=ty==='foreign'&&inThai();
     if(vb){vb.hidden=!inT;vb.querySelectorAll('input,select').forEach(function(i){i.disabled=!inT})}
     if(ta){ta.hidden=!inT;ta.querySelectorAll('input,select').forEach(function(i){i.disabled=!inT})}

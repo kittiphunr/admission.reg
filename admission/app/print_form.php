@@ -242,6 +242,7 @@ function render_print_page(array $app, string $back): void
                 [t('วัดที่จำพรรษา', 'Temple address'), trim(($app['monk_temple_addr'] ?? '') . ' ' . ($app['monk_temple_province'] ?? '')), true],
             ] : [],
             ($isMonkTh && $mx) ? [[t('วุฒิทางธรรม/นิกาย', 'Dhamma / Pali level'), implode(' · ', $mx), true]] : [],
+            $isMonkTh ? monk_extra_rows($app) : [],
             [
                 [t('เลขบัตรประชาชน', 'National ID No.'), $nidFmt], [t('วัน/เดือน/ปีเกิด', 'Date of birth'), thai_date($app['birth_date']) . ($age !== null ? ' (' . $age . t(' ปี', ' yrs') . ')' : '')],
                 [t('เพศ', 'Gender'), pf_gender((string)($app['gender'] ?? ''))], [t('สัญชาติ', 'Nationality'), $app['nationality'] ?? ''],
@@ -347,6 +348,7 @@ function render_print_page_foreign(array $app, string $back): void
                 [t('วัดที่จำพรรษา', 'Temple address'), trim(($app['monk_temple_addr'] ?? '') . ' ' . ($app['monk_temple_province'] ?? '')), true],
             ] : [],
             ($isMonk && $mx) ? [[t('วุฒิทางธรรม/นิกาย', 'Dhamma / Pali level'), implode(' · ', $mx), true]] : [],
+            $isMonk ? monk_extra_rows($app) : [],
             [
                 [t('วันเกิด', 'Date of birth'), $ymd($app['birth_date'])], [t('สถานที่เกิด', 'Place of birth'), trim(trim((string)$app['birth_place']) . ' ' . trim((string)$app['birth_country']))],
                 [t('สัญชาติ', 'Nationality'), $app['nationality']], [t('ศาสนา', 'Religion'), $app['religion']],
