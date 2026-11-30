@@ -81,6 +81,12 @@ html[data-palette="orange"] { --brand-50:255 247 237; --brand-100:255 237 213; -
   .rail-wrap.open ~ .rail-backdrop { display:block; position:fixed; inset:0; background:rgba(2,6,23,.45); z-index:45; }
   .app-main { padding:0 1rem 1rem; }
 }
+.rail-pop { position:fixed; z-index:80; display:flex; flex-direction:column; gap:.1rem; padding:.45rem; border-radius:2rem; background:var(--ui-shell); box-shadow:0 24px 60px -14px rgba(0,0,0,.4), 0 0 0 1px rgba(0,0,0,.05); overflow-x:hidden; overflow-y:auto; scrollbar-width:none; }
+.rail-pop::-webkit-scrollbar { display:none; } .rail-pop > * { flex:none; }
+.rail-pop .t { display:inline !important; } .rail-pop .rail-i { width:auto; height:2.85rem; justify-content:flex-start; padding:0 .95rem; flex:none; }
+.rail-pop .rail-grp { display:block; }
+@media (prefers-reduced-motion:reduce) { .rail-pop { display:none; } }
+@media print { .rail-pop { display:none !important; } }
 .app-foot { background:rgb(var(--brand-800)); color:#f6e9f0; border-radius:2rem; padding:1.5rem 1.75rem; margin-top:1rem; }
 .app-foot a { color:inherit; }
 @media (max-width:1023px) { .app-foot { border-radius:0; margin-top:0; } }

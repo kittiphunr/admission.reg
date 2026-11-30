@@ -6,12 +6,59 @@
   if (bd) bd.addEventListener('click', function () { openDrawer(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (wrap && wrap.classList.contains('open')) { openDrawer(false); if (burger) burger.focus(); } var d = document.querySelector('.tb-user[open]'); if (d) { d.open = false; d.querySelector('summary').focus(); } } });
   document.addEventListener('click', function (e) { var d = document.querySelector('.tb-user[open]'); if (d && !d.contains(e.target)) d.open = false; });
-  function center() { var a = document.querySelector('.rail-nav .rail-i.active'), n = document.querySelector('.rail-nav'); if (a && n && n.scrollHeight > n.clientHeight) n.scrollTop = a.offsetTop - n.clientHeight / 2 + a.offsetHeight / 2; }
-  center();
+  function center(smooth) {
+    var act = document.querySelector('.rail-nav .rail-i.active'); if (!act) return;
+    var reduce = (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || h.classList.contains('a11y-nomotion');
+    [document.querySelector('.rail-nav'), wrap].forEach(function (box) {
+      if (!box || box.scrollHeight <= box.clientHeight + 1) return;
+      var ar = act.getBoundingClientRect(), br = box.getBoundingClientRect();
+      box.scrollTo({ top: Math.max(0, box.scrollTop + (ar.top - br.top) - (box.clientHeight - ar.height) / 2), behavior: (smooth && !reduce) ? 'smooth' : 'auto' });
+    });
+  }
+  /* ไม่แสดง tooltip ของเบราว์เซอร์ซ้ำกับป้ายข้อความที่เห็นอยู่แล้ว (แสดงเฉพาะตอนเมนูย่อเหลือไอคอน) */
+  function titles() {
+    [].forEach.call(document.querySelectorAll('.rail-i[title],.rail-i[data-title]'), function (a) {
+      var t = a.querySelector('.t'); if (!t || a.classList.contains('rail-toggle')) return;
+      var shown = getComputedStyle(t).display !== 'none';
+      if (shown && a.hasAttribute('title')) { a.dataset.title = a.getAttribute('title'); a.removeAttribute('title'); }
+      else if (!shown && a.dataset.title && !a.hasAttribute('title')) a.setAttribute('title', a.dataset.title);
+    });
+  }
+  center(false); titles();
+  if (wrap) new MutationObserver(function () { titles(); if (wrap.classList.contains('open')) center(false); }).observe(wrap, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(function () { titles(); setTimeout(function () { center(true); }, 230); }).observe(h, { attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('resize', titles);
+  /* ชี้แคปซูลเมนู (จอกว้างตอนเมนูย่อ): แคปซูลขยายเป็นแผงแสดงชื่อ — สำเนาลอยสร้างด้วย Anime.js เหมือนระบบเงินเดือน */
+  var nav = document.querySelector('.rail .rail-nav'), pop = null, popTok = 0;
+  function wide() { return window.matchMedia && matchMedia('(min-width:1024px)').matches; }
+  function still() { return (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || h.classList.contains('a11y-nomotion'); }
+  function closePop(now) {
+    if (!pop) return; var el = pop, src = nav; pop = null;
+    var A = window.anime;
+    if (now || !A || !A.animate) { el.remove(); return; }
+    A.animate(el, { width: src.getBoundingClientRect().width, duration: 240, ease: 'inOutQuad', onComplete: function () { el.remove(); } });
+    A.animate(el.querySelectorAll('.t'), { opacity: 0, duration: 120, ease: 'linear' });
+  }
+  function openPop() {
+    var A = window.anime;
+    if (!nav || !wide() || h.classList.contains('rail-open') || pop || still() || !A || !A.animate) return;
+    var r = nav.getBoundingClientRect(), cl = nav.cloneNode(true);
+    cl.classList.add('rail-pop'); cl.classList.remove('rail-card'); cl.removeAttribute('aria-label');
+    cl.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;overflow-y:auto';
+    cl.scrollTop = nav.scrollTop; cl.setAttribute('role', 'presentation');
+    [].forEach.call(cl.querySelectorAll('a'), function (a) { a.removeAttribute('title'); a.setAttribute('tabindex', '-1'); });
+    document.body.appendChild(cl); pop = cl; popTok++;
+    var labels = cl.querySelectorAll('.t'); [].forEach.call(labels, function (n) { n.style.opacity = '0'; });
+    A.animate(cl, { width: [r.width, Math.max(248, r.width)], duration: 380, ease: 'outBack(1.2)' });
+    A.animate(labels, { opacity: [0, 1], translateX: [-8, 0], duration: 320, delay: A.stagger(14, { start: 90 }), ease: 'outCubic' });
+    cl.addEventListener('mouseleave', function () { if (pop === cl) closePop(false); });
+  }
+  if (nav) { nav.addEventListener('mouseenter', openPop); window.addEventListener('scroll', function () { closePop(true); }, { passive: true }); }
   if (tg) {
-    function set(on) { h.classList.toggle('rail-open', on); tg.setAttribute('aria-pressed', String(on)); var t = tg.querySelector('.t'); if (t) t.textContent = on ? (h.lang === 'en' ? 'Collapse menu' : 'ย่อเมนู') : (h.lang === 'en' ? 'Expand menu' : 'ขยายเมนู'); center(); }
+    function set(on) { h.classList.toggle('rail-open', on); tg.setAttribute('aria-pressed', String(on)); var l = on ? (h.lang === 'en' ? 'Collapse menu' : 'ย่อเมนู') : (h.lang === 'en' ? 'Expand menu' : 'ขยายเมนู'); tg.title = l; tg.setAttribute('aria-label', l); var t = tg.querySelector('.t'); if (t) t.textContent = l; center(); }
     var on = false; try { on = localStorage.getItem('adm-rail') === 'open'; } catch (e) { }
     set(on);
+    tg.addEventListener('click', function () { closePop(true); });
     tg.addEventListener('click', function () { var n = !h.classList.contains('rail-open'); set(n); try { localStorage.setItem('adm-rail', n ? 'open' : 'closed'); } catch (e) { } });
   }
 })();
