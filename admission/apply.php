@@ -246,10 +246,17 @@ $text = fn(string $id, string $name, string $val, string $extra = '') => '<input
 $gradShow = $fg ? $f['grad_year'] : (isset($gyBE) ? $gyBE : ($f['grad_year'] !== '' ? (string)((int)$f['grad_year'] + 543) : ''));
 $isMonkNow = is_monk_prefix($f['prefix']); $isNoviceNow = is_novice_prefix($f['prefix']);
 $ordNow = is_post() && isset($ord) ? $ord : ($isNoviceNow ? 'novice' : ($isMonkNow ? 'monk' : ($f['prefix'] !== '' ? 'lay' : '')));
+$sec = fn(int $n, string $th, string $en, string $sth = '', string $sen = '') => '<header class="fsec-h"><span class="fsec-no" aria-hidden="true">' . $n . '</span><div><h3>' . e(t("ส่วนที่ $n · $th", "Part $n · $en")) . '</h3>' . ($sth !== '' ? '<p>' . e(t($sth, $sen)) . '</p>' : '') . '</div></header>';
+$subh = fn(string $label, string $after = '') => '<h4 class="fsub-h">' . e($label) . $after . '</h4>';
+$toc = [[1, t('สถานภาพ', 'Status')], [2, t('ข้อมูลส่วนบุคคล', 'Personal')], [3, t('ติดต่อ', 'Contact')], [4, t('ที่อยู่', 'Address')], [5, t('ครอบครัว', 'Family')], [6, t('การศึกษา', 'Education')], [7, t('เอกสาร', 'Documents')], [8, t('ยืนยัน', 'Confirm')]];
 ?>
 <div class="max-w-5xl mx-auto px-4 py-8">
   <h2 class="text-2xl font-bold text-maroon"><?= e(t('ใบสมัครเข้าศึกษา ปีการศึกษา ๒๕๗๐', 'Application for admission — academic year 2027 (B.E. 2570)')) ?></h2>
-  <p class="text-muted mb-4"><?= e(t('บันทึกร่างไว้ก่อนได้ ยังไม่ต้องกรอกให้ครบ เมื่อพร้อมแล้วจึงกด “ส่งใบสมัคร”', 'You can save a draft first without completing everything. When you are ready, press "Submit application".')) ?></p>
+  <p class="text-muted mb-3"><?= e(t('บันทึกร่างไว้ก่อนได้ ยังไม่ต้องกรอกให้ครบ เมื่อพร้อมแล้วจึงกด “ส่งใบสมัคร”', 'You can save a draft first without completing everything. When you are ready, press "Submit application".')) ?></p>
+  <div class="form-meta">
+    <nav class="form-toc" aria-label="<?= e(t('สารบัญแบบฟอร์ม', 'Form sections')) ?>"><?php foreach ($toc as [$tn, $tl]): ?><a href="#sec-<?= $tn ?>" data-toc="<?= $tn ?>"><span><?= $tn ?></span><?= e($tl) ?></a><?php endforeach; ?></nav>
+    <p class="req-legend"><b class="text-[#B3261E]" aria-hidden="true">*</b> <?= e(t('= จำเป็นต้องกรอก', '= required')) ?></p>
+  </div>
 
   <?php if ($app['status'] === 'revision'): ?>
     <div class="mb-5 rounded-xl border-l-8 border-[#1F5E8C] bg-[#E8F1F8] p-4">
@@ -265,9 +272,11 @@ $ordNow = is_post() && isset($ord) ? $ord : ($isNoviceNow ? 'novice' : ($isMonkN
   <form method="post" enctype="multipart/form-data" class="space-y-6" data-lock novalidate data-fields>
     <?= csrf_field() ?>
 
-    <section class="<?= CARD_CLS ?>" data-anim id="ordination-card">
-      <h3 class="text-lg font-bold text-maroon mb-1"><?= e(t('ขั้นที่ ๑ · สถานภาพของท่าน', 'Step 1 · Your status')) ?></h3>
-      <p class="text-sm text-muted mb-3"><?= e(t('เลือกให้ตรงกับสมณเพศของท่านก่อน แบบฟอร์มด้านล่างจะปรับให้ตรงกับสถานภาพที่เลือก (ใช้ได้ทั้งผู้สมัครสัญชาติไทยและต่างชาติ)', 'Choose your status first. The form below adapts to it (for both Thai and international applicants).')) ?></p>
+    <section class="<?= CARD_CLS ?>" data-anim id="sec-1">
+      <?= $sec(1, 'สถานภาพและประเภทผู้สมัคร', 'Status and type of applicant', 'เลือกสถานภาพก่อน แล้วจึงเลือกประเภทผู้สมัคร', 'Choose your status first, then your type of applicant') ?>
+      <?= $subh(t('1.1 สถานภาพ (สมณเพศ)', '1.1 Status')) ?>
+      <div id="ordination-card">
+      <p class="text-sm text-muted mb-3"><?= e(t('เลือกให้ตรงกับสมณเพศของท่าน แบบฟอร์มด้านล่างจะปรับตามที่เลือก (ใช้ได้ทั้งผู้สมัครสัญชาติไทยและต่างชาติ)', 'Choose the one that matches you; the form below adapts to it (for Thai and international applicants).')) ?></p>
       <div class="grid sm:grid-cols-3 gap-3" role="radiogroup" aria-label="<?= e(t('สถานภาพ', 'Status')) ?>">
         <?php foreach ([['lay', t('คฤหัสถ์ (ฆราวาส)', 'Layperson'), t('ผู้ที่ไม่ได้บวช ใช้คำนำหน้า นาย / นาง / นางสาว', 'Not ordained'), 'user'], ['novice', t('สามเณร', 'Novice (Samanera)'), t('ต้องมีผู้ปกครองให้ความยินยอม ไม่ต้องกรอกพรรษา', 'Needs a guardian\'s consent; no years as a monk'), 'heart'], ['monk', t('พระภิกษุ', 'Monk (Bhikkhu)'), t('กรอกฉายา วัดที่สังกัด พรรษา และพระอุปัชฌาย์', 'Monastic name, temple, years (vassa) and preceptor'), 'award']] as [$ov, $ol, $od, $oi]): ?>
         <label class="flex items-start gap-3 rounded-xl border-2 p-4 cursor-pointer has-[:checked]:border-[#B0006A] has-[:checked]:bg-[#FDF6FA] border-line">
@@ -277,10 +286,8 @@ $ordNow = is_post() && isset($ord) ? $ord : ($isNoviceNow ? 'novice' : ($isMonkN
         <?php endforeach; ?>
       </div>
       <?= $err('ordination') ?>
-    </section>
-
-    <section class="<?= CARD_CLS ?>" data-anim>
-      <h3 class="text-lg font-bold text-maroon mb-3"><?= e(t('ประเภทผู้สมัคร', 'Type of applicant')) ?></h3>
+      </div>
+      <?= $subh(t('1.2 ประเภทผู้สมัคร', '1.2 Type of applicant')) ?>
       <div class="grid sm:grid-cols-2 gap-3" role="radiogroup" aria-label="<?= e(t('ประเภทผู้สมัคร', 'Type of applicant')) ?>">
         <label class="flex items-start gap-3 rounded-xl border-2 p-4 cursor-pointer has-[:checked]:border-[#B0006A] has-[:checked]:bg-[#FDF6FA] border-line">
           <input type="radio" name="applicant_type" value="thai" class="mt-1 h-5 w-5" <?= !$fg ? 'checked' : '' ?>>
@@ -293,8 +300,9 @@ $ordNow = is_post() && isset($ord) ? $ord : ($isNoviceNow ? 'novice' : ($isMonkN
       </div>
     </section>
 
-    <section class="<?= CARD_CLS ?>" data-anim>
-      <h3 class="text-lg font-bold text-maroon mb-4"><?= e(t('1. ข้อมูลส่วนบุคคล', '1. Personal information')) ?></h3>
+    <section class="<?= CARD_CLS ?>" data-anim id="sec-2">
+      <?= $sec(2, 'ข้อมูลส่วนบุคคล', 'Personal information', 'กรอกให้ตรงกับบัตรประชาชนหรือหนังสือเดินทาง', 'Enter exactly as on your ID card or passport') ?>
+      <?= $subh(t('2.1 ชื่อและข้อมูลระบุตัวตน', '2.1 Name and identity')) ?>
 
       <div data-for="thai">
         <div class="grid sm:grid-cols-3 gap-4">
@@ -401,7 +409,8 @@ $ordNow = is_post() && isset($ord) ? $ord : ($isNoviceNow ? 'novice' : ($isMonkN
         <div><?= $labelOf('religion', 'ศาสนา', 'Religion') ?><input class="<?= INPUT_CLS ?>" id="religion" name="religion" list="dl-rel" value="<?= e($f['religion']) ?>"><?= $err('religion') ?></div>
       </div>
 
-      <div class="grid sm:grid-cols-3 gap-4 mt-4">
+      <?= $subh(t('2.2 ข้อมูลสุขภาพและความต้องการพิเศษ', '2.2 Health and special needs')) ?>
+      <div class="grid sm:grid-cols-3 gap-4">
         <div><?= $labelOf('blood_type', 'กรุ๊ปเลือด', 'Blood group') ?><select class="<?= INPUT_CLS ?>" id="blood_type" name="blood_type"><?= option_html('blood', $f['blood_type']) ?></select><?= $err('blood_type') ?></div>
         <div><?= $labelOf('special_needs', 'ความต้องการพิเศษ (ถ้ามี)', 'Special needs (if any)', false) ?><select class="<?= INPUT_CLS ?>" id="special_needs" name="special_needs"><?= option_html('special', $f['special_needs']) ?></select><?= $err('special_needs') ?></div>
         <div class="sm:col-span-2"><?= $labelOf('special_needs_note', 'รายละเอียดสิ่งอำนวยความสะดวกที่ต้องการ', 'Support you need (e.g. large-print exam paper, front seat)', false) ?><?= $text('special_needs_note', 'special_needs_note', $f['special_needs_note'], 'maxlength="255"') ?><?= $err('special_needs_note') ?></div>
@@ -428,8 +437,8 @@ $ordNow = is_post() && isset($ord) ? $ord : ($isNoviceNow ? 'novice' : ($isMonkN
       </div>
     </section>
 
-    <section class="<?= CARD_CLS ?>" data-anim>
-      <h3 class="text-lg font-bold text-maroon mb-4"><?= e(t('2. ข้อมูลติดต่อ', '2. Contact details')) ?></h3>
+    <section class="<?= CARD_CLS ?>" data-anim id="sec-3">
+      <?= $sec(3, 'ข้อมูลติดต่อ', 'Contact details', 'ใช้สำหรับแจ้งผลและติดต่อกลับ', 'Used to send results and contact you') ?>
       <div class="grid sm:grid-cols-2 gap-4">
         <div><label class="font-semibold" for="phone-num"><?= e(t('โทรศัพท์มือถือ', 'Mobile phone')) ?> <?= $req ?></label>
           <?= widget_phone('phone', $f['phone']) ?><?= $err('phone') ?></div>
@@ -441,12 +450,12 @@ $ordNow = is_post() && isset($ord) ? $ord : ($isNoviceNow ? 'novice' : ($isMonkN
       </div>
     </section>
 
-    <section class="<?= CARD_CLS ?>" data-anim>
-      <h3 class="text-lg font-bold text-maroon mb-1"><?= e(t('3. ที่อยู่', '3. Address')) ?></h3>
+    <section class="<?= CARD_CLS ?>" data-anim id="sec-4">
+      <?= $sec(4, 'ที่อยู่', 'Address') ?>
       <div data-for="thai">
-        <h4 class="font-bold mt-3 mb-2"><?= e(t('ที่อยู่ตามทะเบียนบ้าน', 'Registered (house registration) address')) ?> <?= $req ?></h4>
+        <?= $subh(t('4.1 ที่อยู่ตามทะเบียนบ้าน', '4.1 Registered (house registration) address'), ' ' . $req) ?>
         <?= widget_address('reg', array_combine(ADDR_PARTS, array_map(fn($pt) => $f["reg_$pt"], ADDR_PARTS)), $errors) ?>
-        <h4 class="font-bold mt-6 mb-2"><?= e(t('ที่อยู่ปัจจุบัน (ที่ติดต่อได้)', 'Current address (where we can reach you)')) ?> <?= $req ?></h4>
+        <?= $subh(t('4.2 ที่อยู่ปัจจุบัน (ที่ติดต่อได้)', '4.2 Current address (where we can reach you)'), ' ' . $req) ?>
         <?= widget_address('cur', array_combine(ADDR_PARTS, array_map(fn($pt) => $fg ? '' : $f["cur_$pt"], ADDR_PARTS)), $errors, 'reg', $curSame) ?>
       </div>
       <div data-for="foreign" hidden>
@@ -464,15 +473,16 @@ $ordNow = is_post() && isset($ord) ? $ord : ($isNoviceNow ? 'novice' : ($isMonkN
       </div>
     </section>
 
-    <section class="<?= CARD_CLS ?>" data-anim>
-      <h3 class="text-lg font-bold text-maroon mb-4"><?= e(t('4. ข้อมูลครอบครัวและผู้ติดต่อ', '4. Family and contact person')) ?></h3>
+    <section class="<?= CARD_CLS ?>" data-anim id="sec-5">
+      <?= $sec(5, 'ข้อมูลครอบครัวและผู้ติดต่อ', 'Family and contact person') ?>
+      <?= $subh(t('5.1 บิดาและมารดา', '5.1 Parents')) ?>
       <div class="grid sm:grid-cols-2 gap-4">
         <div><?= $labelOf('father_name', 'ชื่อ-นามสกุลบิดา', "Father's full name") ?><?= $text('father_name', 'father_name', $f['father_name']) ?><?= $err('father_name') ?></div>
         <div><?= $labelOf('mother_name', 'ชื่อ-นามสกุลมารดา', "Mother's full name") ?><?= $text('mother_name', 'mother_name', $f['mother_name']) ?><?= $err('mother_name') ?></div>
       </div>
       <p class="text-sm text-muted mt-2"><?= e(t('ถ้าไม่ทราบหรือท่านถึงแก่กรรม ให้ระบุเครื่องหมาย “-” ในช่องชื่อ', 'If unknown or deceased, enter "-" in the name field.')) ?></p>
       <div class="mt-5 rounded-xl border border-line bg-cream p-4">
-        <b class="text-maroon"><?= e(t('ผู้ปกครองหรือบุคคลที่สามารถติดต่อได้', 'Guardian or contact person')) ?></b>
+        <b class="text-maroon"><?= e(t('5.2 ผู้ปกครองหรือบุคคลที่สามารถติดต่อได้', '5.2 Guardian or contact person')) ?></b>
         <p class="text-sm text-muted"><?= e(t('บุคคลที่มหาวิทยาลัยติดต่อได้เมื่อไม่สามารถติดต่อท่านได้ หรือในกรณีฉุกเฉิน (อาจเป็นบิดา มารดา ผู้ปกครอง ญาติ ครู หรือเจ้าอาวาส)', 'Someone the university can reach if we cannot contact you, or in an emergency (a parent, guardian, relative, teacher or abbot).')) ?></p>
         <datalist id="dl-contact"><?php foreach ([t('บิดา', 'Father'), t('มารดา', 'Mother'), t('ผู้ปกครอง', 'Guardian'), t('ญาติ', 'Relative'), t('คู่สมรส', 'Spouse'), t('ครู/อาจารย์', 'Teacher'), t('เจ้าอาวาส/พระอุปัชฌาย์', 'Abbot / preceptor'), t('เพื่อน', 'Friend')] as $cv): ?><option value="<?= e($cv) ?>"><?php endforeach; ?></datalist>
         <div class="grid sm:grid-cols-2 gap-4 mt-3">
@@ -485,8 +495,9 @@ $ordNow = is_post() && isset($ord) ? $ord : ($isNoviceNow ? 'novice' : ($isMonkN
       </div>
     </section>
 
-    <section class="<?= CARD_CLS ?>" data-anim>
-      <h3 class="text-lg font-bold text-maroon mb-4"><?= e(t('5. การศึกษาและสาขาที่สมัคร', '5. Education and programme')) ?></h3>
+    <section class="<?= CARD_CLS ?>" data-anim id="sec-6">
+      <?= $sec(6, 'การศึกษาและสาขาที่สมัคร', 'Education and programme') ?>
+      <?= $subh(t('6.1 ประวัติการศึกษา', '6.1 Education')) ?>
       <div data-for="thai" class="grid sm:grid-cols-3 gap-4">
         <div class="sm:col-span-2"><?= $labelOf('school', 'สถานศึกษาเดิม', 'Previous school') ?><?= $text('school', 'school', $fg ? '' : $f['school']) ?><?= $err('school') ?></div>
         <div><?= $labelOf('gpa', 'เกรดเฉลี่ยสะสม', 'Cumulative GPA') ?><input class="<?= INPUT_CLS ?>" id="gpa" name="gpa" inputmode="decimal" value="<?= e($f['gpa']) ?>" placeholder="<?= e(t('เช่น 3.25', 'e.g. 3.25')) ?>"><?= $err('gpa') ?></div>
@@ -509,7 +520,8 @@ $ordNow = is_post() && isset($ord) ? $ord : ($isNoviceNow ? 'novice' : ($isMonkN
           <div class="sm:col-span-2"><?= $labelOf('sponsor_name', 'ชื่อผู้สนับสนุน/ผู้ให้ทุน', 'Name of sponsor / scholarship provider', false) ?><?= $text('sponsor_name', 'sponsor_name', $f['sponsor_name'], 'maxlength="190"') ?><?= $err('sponsor_name') ?></div>
         </div>
       </div>
-      <div class="mt-4"><label class="font-semibold" for="program_id"><?= e(t('สาขาวิชาที่สมัคร', 'Programme applied for')) ?> <?= $req ?></label>
+      <?= $subh(t('6.2 สาขาวิชาที่สมัคร', '6.2 Programme applied for')) ?>
+      <div><label class="font-semibold" for="program_id"><?= e(t('สาขาวิชาที่สมัคร', 'Programme applied for')) ?> <?= $req ?></label>
         <select class="<?= INPUT_CLS ?>" id="program_id" name="program_id">
           <option value=""><?= e(t('— เลือก —', '— Select —')) ?></option>
           <?php foreach ($programs as $p): ?>
@@ -526,12 +538,8 @@ $ordNow = is_post() && isset($ord) ? $ord : ($isNoviceNow ? 'novice' : ($isMonkN
     </section>
 
     <?php foreach (['thai', 'foreign'] as $dt): ?>
-    <section class="<?= CARD_CLS ?>" data-for="<?= $dt ?>" <?= ($dt === 'foreign') !== $fg ? 'hidden' : '' ?> data-anim>
-      <div class="flex items-center gap-3 mb-1">
-        <div class="grid place-items-center w-11 h-11 rounded-xl text-white text-xl" style="background:#8B0057" aria-hidden="true"><?= icon('file-text') ?></div>
-        <div><h3 class="text-xl font-extrabold" style="color:#8B0057"><?= e(t('6. เอกสารพื้นฐานที่ควรเตรียม', '6. Documents to prepare')) ?><?= $dt === 'foreign' ? e(t(' (ผู้สมัครต่างชาติ)', ' (international applicants)')) : '' ?></h3>
-          <p class="text-sm text-muted"><?= e(t('จัดเตรียมเอกสารให้ครบถ้วน อ่านได้ชัดเจน และมีข้อมูลตรงกันทุกฉบับ · ไฟล์ละไม่เกิน ', 'Prepare complete, legible documents whose details match each other · up to ')) . (int)cfg('upload.max_mb', 5) . t(' MB · หากเคยแนบแล้ว ไม่ต้องแนบซ้ำ เว้นแต่ต้องการเปลี่ยนไฟล์', ' MB per file · if you have already attached a file you do not need to attach it again unless you want to replace it') ?></p></div>
-      </div>
+    <section class="<?= CARD_CLS ?>" data-for="<?= $dt ?>" <?= ($dt === 'foreign') !== $fg ? 'hidden' : '' ?> data-anim id="sec-7-<?= $dt ?>" data-sec="7">
+      <?= $sec(7, 'เอกสารพื้นฐานที่ควรเตรียม' . ($dt === 'foreign' ? ' (ผู้สมัครต่างชาติ)' : ''), 'Documents to prepare' . ($dt === 'foreign' ? ' (international applicants)' : ''), 'เอกสารรายการที่ 1–' . ($dt === 'foreign' ? '9' : '8') . ' · จัดเตรียมให้ครบถ้วน อ่านได้ชัดเจน และมีข้อมูลตรงกันทุกฉบับ · ไฟล์ละไม่เกิน ' . cfg('upload.max_mb', 5) . ' MB · หากเคยแนบแล้ว ไม่ต้องแนบซ้ำ เว้นแต่ต้องการเปลี่ยนไฟล์', 'Items 1–' . ($dt === 'foreign' ? '9' : '8') . ' · prepare complete, legible documents that match each other · max ' . cfg('upload.max_mb', 5) . ' MB per file · no need to re-attach files you already uploaded') ?>
       <div class="grid md:grid-cols-2 gap-4 mt-4">
         <?php foreach ($docSets[$dt] as $i => $d): $tone = doc_tone($i); $key = $d['key']; $has = $d['col'] && !empty($app[$d['col']]);
               $reqNow = doc_required($d, $f['prefix'], $nameChanged, $f['in_thailand'] === '1'); $fid = $dt . '-' . $key; ?>
@@ -566,11 +574,9 @@ $ordNow = is_post() && isset($ord) ? $ord : ($isNoviceNow ? 'novice' : ($isMonkN
     </section>
     <?php endforeach; ?>
 
-    <section class="<?= CARD_CLS ?>" data-anim>
-      <div class="flex items-center gap-3 mb-1">
-        <div class="grid place-items-center w-11 h-11 rounded-xl text-white text-xl" style="background:#A67F1F" aria-hidden="true"><?= icon('check') ?></div>
-        <div><h3 class="text-xl font-extrabold" style="color:#A67F1F"><?= e(t('ตรวจสอบก่อนยื่นสมัคร', 'Check before you apply')) ?></h3><p class="text-sm text-muted"><?= e(t('ตรวจรายการสำคัญอีกครั้งก่อนส่งใบสมัครให้เจ้าหน้าที่ (ติ๊กทุกข้อก่อนกด “ส่งใบสมัคร”)', 'Check these key points once more before sending your application (tick every item before pressing "Submit application")')) ?></p></div>
-      </div>
+    <section class="<?= CARD_CLS ?>" data-anim id="sec-8">
+      <?= $sec(8, 'ตรวจสอบก่อนยื่นสมัครและยืนยัน', 'Check before you apply and confirm', 'ตรวจรายการสำคัญอีกครั้งก่อนส่งใบสมัครให้เจ้าหน้าที่ (ติ๊กทุกข้อก่อนกด “ส่งใบสมัคร”)', 'Check the key points once more before sending (tick every box before pressing “Submit”)') ?>
+      <?= $subh(t('8.1 รายการตรวจสอบก่อนยื่น', '8.1 Pre-submission checklist')) ?>
       <div class="grid md:grid-cols-2 gap-3 mt-4">
         <?php foreach (['chk1' => [t('ชื่อ–นามสกุลและเลขประจำตัวประชาชนถูกต้องตรงกันทุกเอกสาร', 'My name and national ID number are correct and match every document'), 'My name and passport number are correct and match every document'],
                         'chk2' => [t('เลือกหลักสูตรและระดับการศึกษาตรงตามความประสงค์ของผู้สมัคร', 'I have chosen the programme and level I intend to apply for'), null],
@@ -584,16 +590,14 @@ $ordNow = is_post() && isset($ord) ? $ord : ($isNoviceNow ? 'novice' : ($isMonkN
         <?php endforeach; ?>
       </div>
       <?= $err('checklist') ?>
-    </section>
-
-    <section class="<?= CARD_CLS ?>" data-anim>
+      <?= $subh(t('8.2 การยินยอมเกี่ยวกับข้อมูลส่วนบุคคล (PDPA)', '8.2 Personal data consent (PDPA)')) ?>
       <label class="flex gap-3 items-start">
         <input type="checkbox" name="consent" value="1" class="mt-1.5 h-5 w-5 accent-[#B0006A]" <?= !empty($_POST['consent']) ? 'checked' : '' ?>>
         <span><?= e(t('ข้าพเจ้ายินยอมให้มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย วิทยาเขตแพร่ เก็บรวบรวม ใช้ และเปิดเผยข้อมูลส่วนบุคคลของข้าพเจ้าเพื่อการรับสมัครและคัดเลือกนิสิต ตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. ๒๕๖๒ และข้าพเจ้ารับรองว่าข้อมูลที่กรอกเป็นความจริงทุกประการ',
             'I consent to Mahachulalongkornrajavidyalaya University, Phrae Campus collecting, using and disclosing my personal data for admission and selection in accordance with the Personal Data Protection Act B.E. 2562 (2019), and I certify that all the information I have given is true.')) ?></span>
       </label>
       <?= $err('consent') ?>
-      <div class="mt-5 flex flex-wrap gap-3">
+      <div class="mt-6 pt-5 border-t border-line flex flex-wrap gap-3">
         <button type="submit" name="action" value="save" class="<?= BTN2_CLS ?>"><?= icon('save') ?> <?= e(t('บันทึกร่าง', 'Save draft')) ?></button>
         <button type="submit" name="action" value="submit" class="<?= BTN_CLS ?>"
                 data-confirm="<?= e(t('ยืนยันการส่งใบสมัคร?', 'Submit your application?')) ?>" data-confirm-text="<?= e(t('โปรดตรวจสอบข้อมูลให้ถูกต้อง หลังส่งแล้วจะแก้ไขเองไม่ได้ (เว้นแต่เจ้าหน้าที่แจ้งให้แก้ไข)', 'Please make sure everything is correct. After submitting you cannot edit it yourself (unless the staff ask for a correction).')) ?>" data-confirm-yes="<?= e(t('ส่งใบสมัคร', 'Submit application')) ?>"><?= icon('send') ?> <?= e(t('ส่งใบสมัคร', 'Submit application')) ?></button>
