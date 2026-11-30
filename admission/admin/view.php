@@ -78,7 +78,8 @@ $row = fn($k, $v) => '<dt class="text-muted">' . e($k) . '</dt><dd class="font-s
         <?php if (!empty($app['contact_name'])): ?><?= $row('ผู้ปกครอง/ผู้ติดต่อ', e($app['contact_name'] . ' (' . $app['contact_relation'] . ') · ' . $app['contact_phone'] . ($app['contact_email'] !== '' ? ' · ' . $app['contact_email'] : ''))) ?><?php endif; ?>
         <?= $row('บิดา / มารดา', e(($app['father_name'] ?? '') . ' / ' . ($app['mother_name'] ?? '') . (!empty($app['parent_phone']) ? ' · โทร ' . $app['parent_phone'] : ''))) ?>
         <?= $row('สถานศึกษา', e($app['school'])) ?>
-        <?php if (!$fgn): ?><?= $row('GPA', e(number_format((float)$app['gpa'], 2))) ?><?php endif; ?>
+        <?php if (!$fgn): ?><?= $row('GPA', e(number_format((float)$app['gpa'], 2))) ?><?= $row('วุฒิที่จบ / ปีที่จบ (พ.ศ.)', e(option_label('edu_level', (string)($app['prev_edu_level'] ?? '')) . ' · ' . (($app['grad_year'] ?? '') !== '' ? (int)$app['grad_year'] + 543 : '-'))) ?><?php endif; ?>
+        <?php foreach (special_needs_rows($app) as $sr): ?><?= $row($sr[0], e($sr[1])) ?><?php endforeach; ?>
         <?= $row('เคยเปลี่ยนชื่อ/นามสกุล', $app['name_changed'] ? 'ใช่' : '<span class="text-muted font-normal">ไม่</span>') ?>
         <?= $row('สาขา', e($app['program_name'] . ' (' . $app['faculty'] . ')')) ?>
         <?= $row('ส่งเมื่อ', e(thai_date($app['submitted_at'], true))) ?>

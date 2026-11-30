@@ -164,3 +164,7 @@ html[data-theme="dark"] main [style*="color:#B3261E"], html[data-theme="dark"] m
 html[data-theme="dark"] main [style*="color:#C9922B"], html[data-theme="dark"] main [style*="color: #C9922B"] { color:#edd6ab !important; }
 html[data-theme="dark"] main [style*="color:#D35A9F"], html[data-theme="dark"] main [style*="color: #D35A9F"] { color:#eaaed0 !important; }
 html[data-theme="dark"] .fee-add { background:transparent !important; color:rgb(var(--brand-300)) !important; border-color:rgb(var(--brand-400)) !important; }
+
+/* ผู้เยี่ยมชม/ผู้สมัคร: เมนูอยู่บนแถบบนทั้งหมด — แถบซ้ายใช้เป็นลิ้นชักบนมือถือเท่านั้น */
+@media (min-width:1024px) { .rail-wrap.rail-m, .rail-wrap.rail-m ~ .rail-backdrop { display:none; } }
+@media (min-width:1024px) and (max-width:1279px) { .tb-brand-t, .tb-user-t, .tb-chev { display:none; } .tb-brand { padding-right:.3rem; } .tb-user > summary { padding:.3rem; } .tb-nav a { padding:.5rem .6rem; } .topbar { gap:.5rem; } .tb-tools { gap:.4rem; } }

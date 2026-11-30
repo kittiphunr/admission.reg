@@ -24,7 +24,7 @@ $type = $app['applicant_type'] === 'foreign' ? 'foreign' : 'thai';
 $PLAIN = ['prefix', 'first_name', 'last_name', 'name_en_first', 'name_en_last', 'gender', 'birth_date', 'nationality', 'ethnicity', 'religion', 'monk_name', 'monk_temple', 'monk_vassa', 'monk_ordain_date', 'monk_preceptor', 'monk_stay', 'monk_stay_note', 'monk_travel', 'monk_consent_name', 'monk_consent_phone', 'lay_first_name', 'lay_last_name', 'monk_temple_province', 'monk_temple_addr', 'naktham', 'parian', 'nikaya',
           'line_id', 'blood_type', 'chronic_disease', 'father_name', 'mother_name', 'school', 'contact_name', 'contact_relation', 'contact_email',
           'birth_country', 'birth_place', 'passport_expiry', 'visa_type', 'visa_no', 'visa_expiry', 'home_line', 'home_city', 'home_postal', 'home_country',
-          'prev_edu_level', 'prev_country', 'grad_year', 'grade_text', 'english_test', 'english_score', 'thai_level', 'funding', 'sponsor_name'];
+          'prev_edu_level', 'prev_country', 'grad_year', 'grade_text', 'english_test', 'english_score', 'thai_level', 'funding', 'sponsor_name', 'special_needs', 'special_needs_note'];
 $f = [];
 foreach ($PLAIN as $k) $f[$k] = $app[$k] === null ? '' : (string)$app[$k];
 if ($app['applicant_type'] !== 'foreign') foreach (['nationality' => 'ไทย', 'ethnicity' => 'ไทย', 'religion' => 'พุทธ'] as $k => $d) if ($f[$k] === '') $f[$k] = $d;   // ค่าเริ่มต้นที่พบบ่อย แก้ไขได้
@@ -54,7 +54,10 @@ if (is_post()) {
         if ($f['in_thailand'] !== '1') { foreach (ADDR_PARTS as $pt) $f["cur_$pt"] = ''; if ($f['in_thailand'] !== '0') $f['in_thailand'] = ''; $f['visa_type'] = $f['visa_no'] = $f['visa_expiry'] = ''; }
     } else {
         if ($curSame) foreach (ADDR_PARTS as $pt) $f["cur_$pt"] = $f["reg_$pt"];   // ใช้ที่อยู่เดียวกับทะเบียนบ้าน
-        foreach (['birth_country', 'birth_place', 'passport_expiry', 'visa_type', 'visa_no', 'visa_expiry', 'home_line', 'home_city', 'home_postal', 'home_country', 'prev_edu_level', 'prev_country', 'grad_year', 'grade_text', 'english_test', 'english_score', 'thai_level', 'funding', 'sponsor_name', 'passport_no'] as $k) $f[$k] = '';
+        foreach (['birth_country', 'birth_place', 'passport_expiry', 'visa_type', 'visa_no', 'visa_expiry', 'home_line', 'home_city', 'home_postal', 'home_country', 'prev_country', 'grade_text', 'english_test', 'english_score', 'thai_level', 'funding', 'sponsor_name', 'passport_no'] as $k) $f[$k] = '';
+        $f['prev_edu_level'] = post('prev_edu_level_t'); $gyBE = post('grad_year_t'); $f['grad_year'] = '';   // ผู้สมัครไทยกรอกปีที่จบเป็น พ.ศ. เก็บในฐานข้อมูลเป็น ค.ศ.
+        if ($gyBE !== '') { if (!preg_match('/^\d{4}$/', $gyBE) || (int)$gyBE < 2493 || (int)$gyBE > (int)date('Y') + 544) $errors['grad_year_t'] = t('ปีที่จบ (พ.ศ.) ไม่ถูกต้อง', 'The graduation year is not valid'); else $f['grad_year'] = (string)((int)$gyBE - 543); }
+        if (!option_valid('edu_level', $f['prev_edu_level'])) $errors['prev_edu_level_t'] = t('ตัวเลือกไม่ถูกต้อง', 'Invalid choice');
         $f['in_thailand'] = '0';
     }
     $isMonk = is_monk_prefix($f['prefix']); $isNovice = is_novice_prefix($f['prefix']);
@@ -82,10 +85,10 @@ if (is_post()) {
         if ($f[$k] !== '' && !preg_match($nameRe, $f[$k])) $errors[$pk] = t($l . ' ต้องเป็นตัวอักษรภาษาอังกฤษ (ตามหนังสือเดินทาง)', $l . ' must use English letters only (as in your passport)');
     if (!option_valid('blood', $f['blood_type'])) $errors['blood_type'] = t('ตัวเลือกไม่ถูกต้อง', 'Invalid choice');
     if ($f['gender'] !== '' && !in_array($f['gender'], ['ชาย', 'หญิง'], true)) $errors['gender'] = t('ตัวเลือกไม่ถูกต้อง', 'Invalid choice');
-    foreach (['first_name' => 100, 'last_name' => 100, 'monk_name' => 100, 'monk_temple' => 190, 'monk_preceptor' => 190, 'lay_first_name' => 100, 'lay_last_name' => 100, 'monk_temple_province' => 100, 'monk_temple_addr' => 255, 'monk_stay_note' => 255, 'monk_consent_name' => 190, 'nationality' => 80, 'ethnicity' => 60, 'religion' => 60, 'line_id' => 60, 'chronic_disease' => 255, 'father_name' => 190, 'mother_name' => 190, 'school' => 190, 'contact_name' => 190, 'contact_relation' => 60, 'birth_place' => 100, 'home_line' => 200, 'home_city' => 100, 'home_postal' => 20, 'sponsor_name' => 190, 'english_score' => 30, 'grade_text' => 40] as $k => $max)
+    foreach (['first_name' => 100, 'last_name' => 100, 'monk_name' => 100, 'monk_temple' => 190, 'monk_preceptor' => 190, 'lay_first_name' => 100, 'lay_last_name' => 100, 'monk_temple_province' => 100, 'monk_temple_addr' => 255, 'monk_stay_note' => 255, 'special_needs_note' => 255, 'monk_consent_name' => 190, 'nationality' => 80, 'ethnicity' => 60, 'religion' => 60, 'line_id' => 60, 'chronic_disease' => 255, 'father_name' => 190, 'mother_name' => 190, 'school' => 190, 'contact_name' => 190, 'contact_relation' => 60, 'birth_place' => 100, 'home_line' => 200, 'home_city' => 100, 'home_postal' => 20, 'sponsor_name' => 190, 'english_score' => 30, 'grade_text' => 40] as $k => $max)
         if (mb_strlen($f[$k]) > $max) $errors[$k === 'first_name' && $fg ? 'f_given' : ($k === 'last_name' && $fg ? 'f_family' : ($k === 'school' && $fg ? 'school_f' : ($k === 'nationality' && $fg ? 'nationality_f' : $k)))] = t("ยาวเกินไป (ไม่เกิน $max ตัวอักษร)", "Too long (maximum $max characters)");
     if ($f['line_id'] !== '' && !preg_match('/^[A-Za-z0-9._@+-]{2,60}$/', $f['line_id'])) $errors['line_id'] = t('LINE ID ใช้ได้เฉพาะ A-Z 0-9 . _ - @', 'LINE / WhatsApp ID may only use A-Z 0-9 . _ - @ +');
-    foreach (['naktham', 'parian', 'nikaya', 'monk_stay', 'monk_travel'] as $og) if (!option_valid($og, $f[$og])) $errors[$og] = t('ตัวเลือกไม่ถูกต้อง', 'Invalid choice');
+    foreach (['naktham' => 'naktham', 'parian' => 'parian', 'nikaya' => 'nikaya', 'monk_stay' => 'monk_stay', 'monk_travel' => 'monk_travel', 'special_needs' => 'special'] as $og => $grp) if (!option_valid($grp, $f[$og])) $errors[$og] = t('ตัวเลือกไม่ถูกต้อง', 'Invalid choice');
     if ($f['monk_ordain_date'] !== '' && (!($to = strtotime($f['monk_ordain_date'])) || $to > time() || $to < strtotime('1930-01-01') || ($f['birth_date'] !== '' && strtotime($f['birth_date']) && $to < strtotime($f['birth_date'])))) $errors['monk_ordain_date'] = t('วันที่บรรพชา/อุปสมบทไม่ถูกต้อง (ต้องไม่อยู่ในอนาคตและไม่ก่อนวันเกิด)', 'The ordination date is not valid (it cannot be in the future or before your date of birth)');
     if ($f['monk_vassa'] !== '' && (!ctype_digit($f['monk_vassa']) || (int)$f['monk_vassa'] > 99)) $errors['monk_vassa'] = t('พรรษาต้องเป็นตัวเลข 0–99', 'Years as a monk (vassa) must be a number from 0 to 99');
     if ($f['contact_email'] !== '' && !filter_var($f['contact_email'], FILTER_VALIDATE_EMAIL)) $errors['contact_email'] = t('รูปแบบอีเมลไม่ถูกต้อง', 'The e-mail address is not valid');
@@ -131,6 +134,7 @@ if (is_post()) {
             'contact_phone' => [t('เบอร์โทรผู้ติดต่อ', 'phone number of the contact person'), 'contact_phone'],
             'school' => [t('สถานศึกษาเดิม', 'previous school'), $fg ? 'school_f' : 'school'], 'program_id' => [t('สาขาวิชา', 'programme'), 'program_id'],
         ];
+        if (!$fg) $need += ['prev_edu_level' => [t('ระดับการศึกษาที่จบ', 'level of education completed'), 'prev_edu_level_t'], 'grad_year' => [t('ปีที่จบการศึกษา (พ.ศ.)', 'graduation year'), 'grad_year_t']];
         if (!$fg) $need += ['first_name' => [t('ชื่อ', 'first name'), 'first_name'], 'last_name' => [t('นามสกุล', 'last name'), 'last_name'], 'name_en_first' => [t('ชื่อภาษาอังกฤษ', 'first name (English)'), 'name_en_first'], 'name_en_last' => [t('นามสกุลภาษาอังกฤษ', 'last name (English)'), 'name_en_last'],
             'national_id' => [t('เลขบัตรประชาชน', 'national ID number'), 'national_id'], 'nationality' => [t('สัญชาติ', 'nationality'), 'nationality'], 'ethnicity' => [t('เชื้อชาติ', 'ethnicity'), 'ethnicity'], 'gpa' => [t('เกรดเฉลี่ย', 'GPA'), 'gpa']];
         else $need += ['first_name' => ['Given name', 'f_given'], 'last_name' => ['Family name', 'f_family'], 'nationality' => ['nationality', 'nationality_f'], 'birth_country' => ['country of birth', 'birth_country'], 'passport_no' => ['passport number', 'passport_no'], 'passport_expiry' => ['passport expiry date', 'passport_expiry'],
@@ -180,7 +184,8 @@ if (is_post()) {
         $curAddr = []; foreach (ADDR_PARTS as $pt) $curAddr[$pt] = $f["cur_$pt"];
         $cols = ['applicant_type' => $type];   // คอลัมน์ที่บันทึก (ชื่อคอลัมน์ => ค่า)
         foreach (['name_en_first', 'name_en_last', 'gender', 'nationality', 'ethnicity', 'religion', 'monk_name', 'monk_temple', 'monk_preceptor', 'lay_first_name', 'lay_last_name', 'monk_temple_province', 'monk_temple_addr', 'monk_stay', 'monk_stay_note', 'monk_travel', 'naktham', 'parian', 'nikaya', 'line_id', 'blood_type', 'chronic_disease', 'father_name', 'mother_name', 'contact_name', 'contact_relation', 'contact_phone', 'contact_email',
-                  'birth_country', 'birth_place', 'visa_type', 'visa_no', 'home_line', 'home_city', 'home_postal', 'home_country', 'prev_edu_level', 'prev_country', 'grad_year', 'grade_text', 'english_test', 'english_score', 'thai_level', 'funding', 'sponsor_name'] as $k) $cols[$k] = $f[$k];
+                  'birth_country', 'birth_place', 'visa_type', 'visa_no', 'home_line', 'home_city', 'home_postal', 'home_country', 'prev_edu_level', 'prev_country', 'grad_year', 'grade_text', 'english_test', 'english_score', 'thai_level', 'funding', 'sponsor_name', 'special_needs', 'special_needs_note'] as $k) $cols[$k] = $f[$k];
+        if ($f['special_needs'] === '' || $f['special_needs'] === 'None') $cols['special_needs_note'] = '';
         $cols['monk_vassa'] = $isMonk && !$isNovice && $f['monk_vassa'] !== '' ? (int)$f['monk_vassa'] : null;
         $cols['monk_ordain_date'] = $isMonk && $f['monk_ordain_date'] !== '' ? $f['monk_ordain_date'] : null;
         $cols['monk_consent_name'] = $isNovice ? $f['monk_consent_name'] : ''; $cols['monk_consent_phone'] = $isNovice ? $f['monk_consent_phone'] : '';
@@ -229,6 +234,7 @@ $fg = $type === 'foreign';
 $docSets = ['thai' => application_docs('thai'), 'foreign' => application_docs('foreign')];
 $labelOf = fn(string $for, string $th, string $en, bool $r = true) => '<label class="font-semibold" for="' . e($for) . '">' . e(t($th, $en)) . ($r ? ' ' . $req : '') . '</label>';
 $text = fn(string $id, string $name, string $val, string $extra = '') => '<input class="' . INPUT_CLS . '" id="' . e($id) . '" name="' . e($name) . '" value="' . e($val) . '" ' . $extra . '>';
+$gradShow = $fg ? $f['grad_year'] : (isset($gyBE) ? $gyBE : ($f['grad_year'] !== '' ? (string)((int)$f['grad_year'] + 543) : ''));
 $isMonkNow = is_monk_prefix($f['prefix']); $isNoviceNow = is_novice_prefix($f['prefix']);
 ?>
 <div class="max-w-5xl mx-auto px-4 py-8">
@@ -368,6 +374,8 @@ $isMonkNow = is_monk_prefix($f['prefix']); $isNoviceNow = is_novice_prefix($f['p
 
       <div class="grid sm:grid-cols-3 gap-4 mt-4">
         <div><?= $labelOf('blood_type', 'กรุ๊ปเลือด', 'Blood group') ?><select class="<?= INPUT_CLS ?>" id="blood_type" name="blood_type"><?= option_html('blood', $f['blood_type']) ?></select><?= $err('blood_type') ?></div>
+        <div><?= $labelOf('special_needs', 'ความต้องการพิเศษ (ถ้ามี)', 'Special needs (if any)', false) ?><select class="<?= INPUT_CLS ?>" id="special_needs" name="special_needs"><?= option_html('special', $f['special_needs']) ?></select><?= $err('special_needs') ?></div>
+        <div class="sm:col-span-2"><?= $labelOf('special_needs_note', 'รายละเอียดสิ่งอำนวยความสะดวกที่ต้องการ', 'Support you need (e.g. large-print exam paper, front seat)', false) ?><?= $text('special_needs_note', 'special_needs_note', $f['special_needs_note'], 'maxlength="255"') ?><?= $err('special_needs_note') ?></div>
         <div class="sm:col-span-2"><?= $labelOf('chronic_disease', 'โรคประจำตัว', 'Chronic illness / medical condition') ?><?= $text('chronic_disease', 'chronic_disease', $f['chronic_disease'], 'maxlength="255" placeholder="' . e(t('ถ้าไม่มีให้ระบุ “ไม่มี”', 'Enter "None" if you have none')) . '"') ?><p class="text-sm text-muted mt-1"><?= e(t('ใช้เพื่อการดูแลนิสิตเมื่อเจ็บป่วยหรือกรณีฉุกเฉินเท่านั้น (เป็นข้อมูลสุขภาพ — ระบบเปิดให้เฉพาะเจ้าหน้าที่ที่เกี่ยวข้อง)', 'Used only to look after you if you become ill or in an emergency (health data — visible only to authorised staff).')) ?></p><?= $err('chronic_disease') ?></div>
       </div>
 
@@ -453,6 +461,8 @@ $isMonkNow = is_monk_prefix($f['prefix']); $isNoviceNow = is_novice_prefix($f['p
       <div data-for="thai" class="grid sm:grid-cols-3 gap-4">
         <div class="sm:col-span-2"><?= $labelOf('school', 'สถานศึกษาเดิม', 'Previous school') ?><?= $text('school', 'school', $fg ? '' : $f['school']) ?><?= $err('school') ?></div>
         <div><?= $labelOf('gpa', 'เกรดเฉลี่ยสะสม', 'Cumulative GPA') ?><input class="<?= INPUT_CLS ?>" id="gpa" name="gpa" inputmode="decimal" value="<?= e($f['gpa']) ?>" placeholder="<?= e(t('เช่น 3.25', 'e.g. 3.25')) ?>"><?= $err('gpa') ?></div>
+        <div class="sm:col-span-2"><?= $labelOf('prev_edu_level_t', 'ระดับการศึกษาที่จบ (วุฒิ)', 'Level of education completed') ?><select class="<?= INPUT_CLS ?>" id="prev_edu_level_t" name="prev_edu_level_t"><?= option_html('edu_level', $fg ? '' : $f['prev_edu_level']) ?></select><?= $err('prev_edu_level_t') ?></div>
+        <div><?= $labelOf('grad_year_t', 'ปีที่จบการศึกษา (พ.ศ.)', 'Graduation year (B.E.)') ?><?= $text('grad_year_t', 'grad_year_t', $fg ? '' : $gradShow, 'inputmode="numeric" maxlength="4" placeholder="' . ((int)date('Y') + 543) . '"') ?><?= $err('grad_year_t') ?></div>
       </div>
       <div data-for="foreign" hidden>
         <div class="grid sm:grid-cols-2 gap-4">
