@@ -64,24 +64,25 @@ $grpOn = function (array $g) use ($isOn) { foreach ($g[1] as $m) if ($isOn($m)) 
 $userName = $isAdminArea ? ($ad['name'] ?? '') : ($u['full_name'] ?? '');
 ?>
 <div class="app-shell">
-  <header class="topbar">
+  <header class="topbar<?= $isAdminArea ? '' : ' tb-long' ?>">
     <?php if ($hasRail): ?><button type="button" class="tb-burger" id="rail-burger" aria-label="<?= e($L('เมนู', 'Menu')) ?>" aria-controls="rail-wrap" aria-expanded="false"><?= $ic('menu', '1.5rem') ?></button><?php endif; ?>
-    <a class="tb-brand" href="<?= e(href($isAdminArea && $ad ? 'admin/index.php' : 'index.php')) ?>">
+    <a class="tb-brand" aria-label="<?= e($L('ระบบรับสมัครนิสิต ๒๕๗๐ มจร. วิทยาเขตแพร่', 'Student Admissions 2027, MCU Phrae Campus')) ?>" href="<?= e(href($isAdminArea && $ad ? 'admin/index.php' : 'index.php')) ?>">
       <span class="tb-logo"><img src="<?= e(href('assets/logo-crest.png')) ?>" alt="" width="32" height="32"></span>
       <span class="tb-brand-t"><b><?= e($L('ระบบรับสมัครนิสิต ๒๕๗๐', 'Student Admissions 2027')) ?></b><small><?= e($L('มจร. วิทยาเขตแพร่', 'MCU Phrae Campus')) ?></small></span>
     </a>
     <nav class="tb-nav" aria-label="<?= e($L('เมนูหลัก', 'Main menu')) ?>">
       <?php foreach ($groups as $g): $on = $grpOn($g); ?>
-        <a href="<?= e(href($g[1][0][1])) ?>" class="<?= $on ? 'active' : '' ?>"<?= $on ? ' aria-current="page"' : '' ?>><?= e($signed || count($g[1]) > 1 ? $g[0] : $g[1][0][0]) ?></a>
+        <a href="<?= e(href($g[1][0][1])) ?>" class="<?= $on ? 'active' : '' ?>"<?= $on ? ' aria-current="page"' : '' ?>><?php if (!$isAdminArea): ?><?= icon($g[1][0][2], '1.15rem') ?><?php endif; ?><span><?= e($signed || count($g[1]) > 1 ? $g[0] : $g[1][0][0]) ?></span></a>
       <?php endforeach; ?>
     </nav>
     <div class="tb-tools">
+      <button type="button" class="tb-pill tb-search" data-search-open aria-haspopup="dialog" aria-expanded="false" aria-label="<?= e($L('ค้นหา', 'Search')) ?>" title="<?= e($L('ค้นหา (Ctrl K หรือ /)', 'Search (Ctrl K or /)')) ?>"><?= icon('search', '1.25rem') ?><span class="tb-search-t"><?= e($L('ค้นหา', 'Search')) ?></span><kbd data-kbd aria-hidden="true">Ctrl K</kbd></button>
       <button type="button" id="theme-btn" class="tb-pill" aria-pressed="false" aria-label="<?= e($L('สลับโหมดกลางวัน/กลางคืน', 'Switch day / night mode')) ?>" title="<?= e($L('โหมดกลางวัน/กลางคืน', 'Day / night mode')) ?>"><span class="ti-moon"><?= icon('moon', '1.25rem') ?></span><span class="ti-sun"><?= icon('sun', '1.25rem') ?></span></button>
       <button type="button" id="a11y-btn" class="tb-pill" aria-label="<?= e($L('ช่วยการมองเห็น', 'Visual assistance')) ?>" aria-expanded="false" aria-controls="a11y-panel"><?= icon('eye', '1.25rem') ?><span class="tb-pill-t"><?= e($L('ช่วยการมองเห็น', 'Visual assistance')) ?></span></button>
       <?php if (!$isAdminArea): ?><span class="tb-lang" role="group" aria-label="<?= e(t('ภาษา', 'Language')) ?>">
         <a href="<?= e(lang_url('th')) ?>" lang="th" hreflang="th" class="<?= lang() === 'th' ? 'on' : '' ?>"<?= lang() === 'th' ? ' aria-current="true"' : '' ?>>ไทย</a><a href="<?= e(lang_url('en')) ?>" lang="en" hreflang="en" class="<?= lang() === 'en' ? 'on' : '' ?>"<?= lang() === 'en' ? ' aria-current="true"' : '' ?>>EN</a></span><?php endif; ?>
       <?php if ($signed): ?>
-      <details class="tb-user"><summary><span class="tb-av" aria-hidden="true"><?= icon('user', '1.1rem') ?></span><span class="tb-user-t"><b><?= e($userName) ?></b><small><?= e($isAdminArea ? 'เจ้าหน้าที่' : t('ผู้สมัคร', 'Applicant')) ?></small></span><?= icon('chevron-down', '1rem', 'tb-chev') ?></summary>
+      <details class="tb-user"><summary aria-label="<?= e($userName . ' · ' . ($isAdminArea ? 'เจ้าหน้าที่' : t('ผู้สมัคร', 'Applicant'))) ?>"><span class="tb-av" aria-hidden="true"><?= icon('user', '1.1rem') ?></span><span class="tb-user-t"><b><?= e($userName) ?></b><small><?= e($isAdminArea ? 'เจ้าหน้าที่' : t('ผู้สมัคร', 'Applicant')) ?></small></span><?= icon('chevron-down', '1rem', 'tb-chev') ?></summary>
         <div class="tb-menu">
           <?php if ($isAdminArea): ?><a href="<?= e(href('admin/staff.php')) ?>">จัดการเจ้าหน้าที่</a><?php endif; ?>
           <form method="post" action="<?= e(href($isAdminArea ? 'admin/logout.php' : 'logout.php')) ?>"><?= csrf_field() ?>
@@ -140,6 +141,7 @@ $userName = $isAdminArea ? ($ad['name'] ?? '') : ($u['full_name'] ?? '');
             <?php endforeach; ?>
           <?php endforeach; ?>
         </nav>
+        <?php if (!$isAdminArea): ?><div class="rail-card rail-langs" role="group" aria-label="<?= e(t('ภาษา', 'Language')) ?>"><a href="<?= e(lang_url('th')) ?>" lang="th" hreflang="th" class="<?= lang() === 'th' ? 'on' : '' ?>"<?= lang() === 'th' ? ' aria-current="true"' : '' ?>>ไทย</a><a href="<?= e(lang_url('en')) ?>" lang="en" hreflang="en" class="<?= lang() === 'en' ? 'on' : '' ?>"<?= lang() === 'en' ? ' aria-current="true"' : '' ?>>English</a></div><?php endif; ?>
         <?php if ($isAdminArea): ?><div class="rail-card rail-foot"><button type="button" class="rail-i rail-toggle" id="rail-toggle" aria-pressed="false" title="<?= e($L('ขยาย/ย่อเมนู', 'Expand / collapse menu')) ?>"><?= $ic('chevron-right') ?><span class="t"><?= e($L('ย่อเมนู', 'Collapse menu')) ?></span></button></div><?php endif; ?>
       </aside>
     </div>

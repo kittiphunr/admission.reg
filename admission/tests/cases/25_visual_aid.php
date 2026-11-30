@@ -43,4 +43,15 @@ return function (Suite $s) {
         $t->has('แผงในโหมดมืด', $c->get('/assets/css/a11y.css')->body, 'html[data-theme="dark"] #a11y-panel');
         $t->ok('ไอคอนดวงอาทิตย์/ดวงจันทร์ใช้ icon()', str_contains(icon('sun'), '<circle') && str_contains(icon('moon'), '<path'));
     });
+    $s->test('ค้นหาด่วน (Ctrl/Cmd K) + แถบบนแบบแคปซูลยาวของผู้เยี่ยมชม/ผู้สมัคร', function (T $t) {
+        require_once __DIR__ . '/../lib/unit_boot.php'; $c = $t->client();
+        foreach (['/index.php?lang=th', '/index.php?lang=en', '/login.php'] as $u) { $b = $c->get($u)->body;
+            $t->has("$u: แถบบนแบบยาว", $b, 'class="topbar tb-long"'); $t->has("$u: ปุ่มค้นหา", $b, 'data-search-open'); $t->has("$u: กล่องค้นหา (dialog)", $b, 'id="qs"'); $t->has("$u: ช่องค้นหามีป้าย", $b, 'id="qs-q"');
+            $t->ok("$u: ไม่มีแถบเมนูซ้ายบนจอกว้าง (ลิ้นชักมือถือเท่านั้น)", str_contains($b, 'rail-wrap rail-m')); }
+        $t->has('สคริปต์ค้นหาโหลดได้', $c->get('/assets/js/search.js')->body, "e.key === 'k'"); $t->has('มีทางลัด /', $c->get('/assets/js/search.js')->body, "e.key === '/'");
+        $a = $t->admin(); $ab = $a->get('/admin/stats.php')->body; $t->has('หลังบ้านใช้แถบเมนูซ้ายตามเดิม', $ab, 'class="rail-wrap"'); $t->ok('หลังบ้านไม่ใช้แถบยาว', !str_contains($ab, 'tb-long')); $t->has('หลังบ้านมีกล่องค้นหาใบสมัคร', $ab, 'data-staff="1"');
+        $t->status('ผู้ไม่ได้ล็อกอินเรียกค้นหาใบสมัครไม่ได้', $c->get('/admin/search.php?q=a'), 302);
+        $r = $a->get('/admin/search.php?q=%25'); $t->status('ค้นหาใบสมัครคืน JSON', $r, 200); $t->has('เป็น JSON', (string)$r->header('content-type'), 'application/json'); $t->ok('มีฟิลด์ items', is_array(json_decode($r->body, true)['items'] ?? null));
+        $t->ok('ไม่รับคำค้นยาวเกินไป', json_decode($a->get('/admin/search.php?q=' . rawurlencode(str_repeat('ก', 61)))->body, true)['items'] === []);
+    });
 };
