@@ -18,6 +18,8 @@ $navItem = function (string $path, string $label, array $also = []) use ($script
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= e($pageTitle ?? $L('ระบบรับสมัครนิสิต', 'Student Admission System')) ?> | <?= e($L('รับสมัครนิสิต ๒๕๗๐ มจร.แพร่', 'Admissions 2027 · MCU Phrae Campus')) ?></title>
 <link rel="icon" type="image/png" href="<?= e(href('assets/favicon.png')) ?>">
+<link rel="stylesheet" href="<?= e(href('assets/css/a11y.css')) ?>">
+<script src="<?= e(href('assets/js/a11y-early.js')) ?>"></script>
 <script src="https://cdn.tailwindcss.com/3.4.16"></script>
 <script>
 tailwind.config = { theme: { extend: {
@@ -35,12 +37,10 @@ tailwind.config = { theme: { extend: {
 </style>
 </head>
 <body class="bg-cream text-ink font-sans leading-relaxed min-h-screen flex flex-col">
+<a href="#main" class="a11y-skip"><?= e($L('ข้ามไปยังเนื้อหาหลัก', 'Skip to main content')) ?></a>
 <div class="bg-maroon-dk text-white text-sm">
   <div class="max-w-6xl mx-auto px-4 flex flex-wrap items-center justify-end gap-x-3 min-h-10">
-    <span><?= e($L('ขนาดอักษร:', 'Text size:')) ?></span>
-    <button type="button" data-fs="16" class="px-2 rounded hover:bg-white/20" aria-label="<?= e($L('ขนาดปกติ', 'Normal size')) ?>">A</button>
-    <button type="button" data-fs="19" class="px-2 rounded hover:bg-white/20 text-lg" aria-label="<?= e($L('ขนาดใหญ่', 'Large')) ?>">A</button>
-    <button type="button" data-fs="22" class="px-2 rounded hover:bg-white/20 text-xl" aria-label="<?= e($L('ขนาดใหญ่พิเศษ', 'Extra large')) ?>">A</button>
+    <button type="button" id="a11y-btn" aria-expanded="false" aria-controls="a11y-panel"><?= icon('eye') ?> <?= e($L('ช่วยการมองเห็น', 'Visual assistance')) ?></button>
     <?php if (!$isAdminArea): ?><span class="opacity-40">|</span>
       <label class="flex items-center gap-1"><?= e(t('มาสคอต', 'Mascot')) ?>
         <select id="mascotSelect" class="rounded border border-white/40 bg-maroon-dk px-1 py-0.5 text-white" aria-label="<?= e(t('เลือกมาสคอตประจำเว็บไซต์', 'Choose a website mascot')) ?>">
@@ -54,13 +54,39 @@ tailwind.config = { theme: { extend: {
       </span><?php endif; ?>
     <span class="opacity-40">|</span>
     <?php if ($isAdminArea && current_admin()): ?>
-      <span>เจ้าหน้าที่: <?= e(current_admin()['name']) ?></span>
+      <span>เจ้าหน้าที่: <a href="<?= e(href('admin/staff.php')) ?>" class="underline hover:text-saffron" title="จัดการเจ้าหน้าที่"><?= e(current_admin()['name']) ?></a></span>
       <form method="post" action="<?= e(href('admin/logout.php')) ?>" class="inline-flex"><?= csrf_field() ?>
         <button type="submit" data-confirm="ต้องการออกจากระบบหรือไม่?" class="ml-2 underline font-semibold hover:text-saffron inline-flex items-center min-h-[24px] px-1">ออกจากระบบ</button></form>
     <?php elseif ($u): ?>
       <span><?= icon('user') ?> <?= e($u['full_name']) ?></span>
     <?php endif; ?>
   </div>
+</div>
+<div id="a11y-panel" role="dialog" aria-labelledby="a11y-title" hidden>
+  <button type="button" class="a11y-close" data-close aria-label="<?= e($L('ปิดแผงช่วยการมองเห็น', 'Close visual assistance panel')) ?>"><?= icon('x') ?></button>
+  <h2 id="a11y-title"><?= e($L('ช่วยการมองเห็น', 'Visual assistance')) ?></h2>
+  <fieldset><legend><?= e($L('ขนาดตัวอักษร', 'Text size')) ?></legend>
+    <div class="a11y-row">
+      <button type="button" data-size="down" data-say="<?= e($L('ลดขนาดตัวอักษรแล้ว', 'Text size decreased')) ?>" aria-label="<?= e($L('ลดขนาดตัวอักษร', 'Decrease text size')) ?>">A−</button>
+      <span data-size-now aria-live="polite">100%</span>
+      <button type="button" data-size="up" data-say="<?= e($L('เพิ่มขนาดตัวอักษรแล้ว', 'Text size increased')) ?>" aria-label="<?= e($L('เพิ่มขนาดตัวอักษร', 'Increase text size')) ?>">A+</button>
+      <button type="button" data-size="reset" data-say="<?= e($L('ขนาดตัวอักษรกลับเป็นปกติ', 'Text size reset')) ?>"><?= e($L('ปกติ', 'Normal')) ?></button>
+    </div></fieldset>
+  <fieldset><legend><?= e($L('สีและความคมชัด', 'Colour and contrast')) ?></legend>
+    <div class="a11y-row">
+      <button type="button" data-contrast="" aria-pressed="true" data-say="<?= e($L('ใช้สีปกติ', 'Normal colours')) ?>"><?= e($L('สีปกติ', 'Normal')) ?></button>
+      <button type="button" data-contrast="dark" aria-pressed="false" data-say="<?= e($L('ใช้โหมดพื้นดำ ตัวอักษรเหลืองขาว', 'High contrast dark mode on')) ?>"><?= e($L('พื้นดำ ตัวเหลือง/ขาว', 'Dark, high contrast')) ?></button>
+      <button type="button" data-contrast="light" aria-pressed="false" data-say="<?= e($L('ใช้โหมดพื้นขาว ตัวอักษรดำ', 'High contrast light mode on')) ?>"><?= e($L('พื้นขาว ตัวดำ', 'Light, high contrast')) ?></button>
+    </div></fieldset>
+  <fieldset><legend><?= e($L('การอ่าน', 'Reading')) ?></legend>
+    <div class="a11y-row" style="flex-direction:column;align-items:stretch">
+      <label class="a11y-opt"><input type="checkbox" data-opt="space"> <?= e($L('เพิ่มระยะบรรทัดและตัวอักษร', 'Increase line and letter spacing')) ?></label>
+      <label class="a11y-opt"><input type="checkbox" data-opt="links"> <?= e($L('ขีดเส้นใต้ลิงก์ทั้งหมด', 'Underline all links')) ?></label>
+      <label class="a11y-opt"><input type="checkbox" data-opt="nomotion"> <?= e($L('ปิดแอนิเมชันและมาสคอต', 'Stop animations and mascot')) ?></label>
+    </div></fieldset>
+  <div class="a11y-row" style="margin-top:.75rem"><button type="button" data-reset data-say="<?= e($L('ล้างการตั้งค่าทั้งหมดแล้ว', 'All settings reset')) ?>"><?= e($L('ล้างการตั้งค่าทั้งหมด', 'Reset all')) ?></button></div>
+  <p class="a11y-note"><?= e($L('การตั้งค่าจำไว้ในเบราว์เซอร์นี้เท่านั้น · ซูมหน้าจอด้วยเบราว์เซอร์ได้ถึง 200% · ใช้ Tab และ Esc ได้', 'Settings are kept in this browser only. You can also zoom to 200% in the browser. Use Tab and Esc.')) ?> <a href="<?= e(href('accessibility.php')) ?>" class="underline"><?= e($L('คำแถลงการเข้าถึงเว็บไซต์', 'Accessibility statement')) ?></a></p>
+  <p class="sr-only" role="status" data-live></p>
 </div>
 <header class="bg-white border-b-4 border-saffron">
   <div class="max-w-6xl mx-auto px-4 py-3 flex items-center gap-4">
@@ -112,4 +138,4 @@ tailwind.config = { theme: { extend: {
 <?php if ($isAdminArea && current_admin() && bk_is_stale() && basename($script) !== 'backups.php'): $bkAge = bk_age_hours(); ?>
 <div class="bg-[#FDECEA] border-b border-[#F3B8B3]"><div class="max-w-6xl mx-auto px-4 py-3"><?= icon('life-buoy') ?> <?= $bkAge === null ? 'ยังไม่เคยมีการสำรองข้อมูล' : 'ไม่มีการสำรองข้อมูลสำเร็จมาแล้ว ' . (int)$bkAge . ' ชั่วโมง' ?> — <a class="underline font-bold text-maroon" href="<?= e(href('admin/backups.php')) ?>">ตั้งค่า/สำรองข้อมูลตอนนี้</a></div></div>
 <?php endif; ?>
-<main class="flex-1">
+<main id="main" tabindex="-1" class="flex-1 outline-none">

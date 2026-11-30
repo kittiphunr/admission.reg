@@ -81,6 +81,12 @@ CREATE TABLE IF NOT EXISTS applications (
   parian VARCHAR(30) NOT NULL DEFAULT '',
   nikaya VARCHAR(30) NOT NULL DEFAULT '',
   doc_abbot VARCHAR(190) NULL,
+  monk_stay VARCHAR(20) NOT NULL DEFAULT '',
+  monk_stay_note VARCHAR(255) NOT NULL DEFAULT '',
+  monk_travel VARCHAR(20) NOT NULL DEFAULT '',
+  monk_consent_name VARCHAR(190) NOT NULL DEFAULT '',
+  monk_consent_phone VARCHAR(30) NOT NULL DEFAULT '',
+  doc_guardian VARCHAR(190) NULL,
   line_id VARCHAR(60) NOT NULL DEFAULT '',
   blood_type VARCHAR(10) NOT NULL DEFAULT '',        -- A / B / AB / O / Unknown
   chronic_disease VARCHAR(255) NOT NULL DEFAULT '',  -- โรคประจำตัว (ไม่มี = “ไม่มี”/“None”)

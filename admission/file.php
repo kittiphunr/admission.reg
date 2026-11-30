@@ -13,7 +13,7 @@ $allowed = $app && (current_admin() || ($u && (int)$app['user_id'] === (int)$u['
 if (!$allowed) { http_response_code(404); exit('ไม่พบไฟล์'); }
 
 $fileName = null;
-$appDocCols = ['photo' => 'doc_photo', 'idcard' => 'doc_idcard', 'transcript' => 'doc_transcript', 'housereg' => 'doc_housereg', 'qualification' => 'doc_qualification', 'monk' => 'doc_monk', 'namechange' => 'doc_namechange', 'passport' => 'doc_passport', 'visa' => 'doc_visa', 'financial' => 'doc_financial', 'english' => 'doc_english', 'abbot' => 'doc_abbot'];
+$appDocCols = ['photo' => 'doc_photo', 'idcard' => 'doc_idcard', 'transcript' => 'doc_transcript', 'housereg' => 'doc_housereg', 'qualification' => 'doc_qualification', 'monk' => 'doc_monk', 'namechange' => 'doc_namechange', 'passport' => 'doc_passport', 'visa' => 'doc_visa', 'financial' => 'doc_financial', 'english' => 'doc_english', 'abbot' => 'doc_abbot', 'guardian' => 'doc_guardian'];
 if (isset($appDocCols[$t])) {
     $fileName = $app[$appDocCols[$t]] ?? null;
 } elseif ($t === 'slip') {

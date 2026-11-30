@@ -1,0 +1,36 @@
+<?php
+/** @group 25. เครื่องมือช่วยการมองเห็น (แถบ/แผง ขนาดอักษร ความคมชัดสูง) + หน้าคำแถลงการเข้าถึง */
+return function (Suite $s) {
+    $s->test('ทุกหน้า: ลิงก์ข้ามบล็อก, main#main, ปุ่ม+แผงช่วยการมองเห็น, ไฟล์ CSS/JS โหลดได้', function (T $t) {
+        require_once __DIR__ . '/../lib/unit_boot.php'; $c = $t->client();
+        foreach (['/index.php?lang=th' => 'ไทย', '/index.php?lang=en' => 'EN', '/login.php?lang=en' => 'login EN', '/about.php' => 'about', '/accessibility.php' => 'a11y'] as $u => $n) {
+            $r = $c->get($u); $t->status("เปิดได้ $n", $r, 200); $b = $r->body;
+            $t->ok("$n: ลิงก์ข้ามไปเนื้อหาหลักเป็นลิงก์แรกของ body", (bool)preg_match('~<body[^>]*>\s*<a href="#main" class="a11y-skip"~u', $b));
+            $t->ok("$n: มี main id=main", str_contains($b, '<main id="main"')); $t->ok("$n: มีปุ่มเปิดแผงที่มี aria-expanded/aria-controls", str_contains($b, 'id="a11y-btn"') && str_contains($b, 'aria-expanded="false"') && str_contains($b, 'aria-controls="a11y-panel"'));
+            $t->ok("$n: แผงเป็น dialog มีชื่อและซ่อนไว้", (bool)preg_match('~id="a11y-panel" role="dialog" aria-labelledby="a11y-title" hidden~', $b));
+            $t->ok("$n: ไม่มีปุ่มขนาดอักษรแบบเก่า data-fs", !str_contains($b, 'data-fs='));
+            $t->ok("$n: สคริปต์เริ่มต้นอยู่ก่อน Tailwind (กันหน้ากะพริบ)", strpos($b, 'a11y-early.js') !== false && strpos($b, 'a11y-early.js') < strpos($b, 'cdn.tailwindcss.com'));
+        }
+        foreach (['/assets/css/a11y.css' => 'html[data-contrast="dark"]', '/assets/js/a11y.js' => 'adm-a11y', '/assets/js/a11y-early.js' => 'data-contrast'] as $u => $need) { $r = $c->get($u); $t->status("โหลด $u", $r, 200); $t->has("$u มีเนื้อหาที่คาด", $r->body, $need); }
+        $t->has('motion.js ปิดเมื่อตั้งปิดการเคลื่อนไหว', $c->get('/assets/js/motion.js')->body, 'a11y-nomotion');
+        $a = $t->admin()->get('/admin/stats.php'); $t->has('หลังบ้านมีแผงช่วยการมองเห็น (ภาษาไทย)', $a->body, 'id="a11y-panel"'); $t->has('หลังบ้าน: ข้ามไปยังเนื้อหาหลัก', $a->text(), 'ข้ามไปยังเนื้อหาหลัก');
+    });
+
+    $s->test('แผงช่วยการมองเห็น: ข้อความสองภาษา + ตัวควบคุมครบ', function (T $t) {
+        require_once __DIR__ . '/../lib/unit_boot.php'; $c = $t->client();
+        $th = $c->get('/index.php?lang=th')->text(); foreach (['ช่วยการมองเห็น', 'ขนาดตัวอักษร', 'สีและความคมชัด', 'เพิ่มระยะบรรทัดและตัวอักษร', 'ขีดเส้นใต้ลิงก์ทั้งหมด', 'ปิดแอนิเมชันและมาสคอต', 'ล้างการตั้งค่าทั้งหมด'] as $x) $t->has("ไทยมี $x", $th, $x);
+        $en = $c->get('/index.php?lang=en'); $ex = $en->text(); foreach (['Visual assistance', 'Text size', 'Colour and contrast', 'Increase line and letter spacing', 'Underline all links', 'Stop animations and mascot', 'Reset all', 'Skip to main content'] as $x) $t->has("EN มี $x", $ex, $x);
+        foreach (['data-size="up"', 'data-size="down"', 'data-size="reset"', 'data-contrast="dark"', 'data-contrast="light"', 'data-opt="space"', 'data-opt="links"', 'data-opt="nomotion"', 'data-reset', 'role="status" data-live'] as $x) $t->has("มีตัวควบคุม $x", $en->body, $x);
+        $t->ok('ปุ่มไอคอน/สัญลักษณ์มี aria-label', substr_count($en->body, 'aria-label="Decrease text size"') === 1 && substr_count($en->body, 'aria-label="Close visual assistance panel"') === 1);
+    });
+
+    $s->test('หน้า accessibility.php: คำแถลงตรงตามจริง (ไม่อ้างการรับรอง) + ช่องทางติดต่อ ไทย/อังกฤษ', function (T $t) {
+        require_once __DIR__ . '/../lib/unit_boot.php'; $c = $t->client();
+        $th = $c->get('/accessibility.php?lang=th')->text(); foreach (['เครื่องมือช่วยการมองเห็น', 'ข้อจำกัดที่ทราบ', 'ยังไม่ได้ผ่านการรับรองจากหน่วยงานภายนอก', 'PDF/PNG เป็นภาพ', 'ต้องการความช่วยเหลือในการสมัคร', 'ข้ามไปยังเนื้อหาหลัก'] as $x) $t->has("ไทยมี $x", $th, $x);
+        $r = $c->get('/accessibility.php?lang=en'); $ex = $r->text(); foreach (['Visual assistance tools', 'Known limitations', 'has not been certified by an external body', 'images and cannot be read by screen readers', 'Need help applying'] as $x) $t->has("EN มี $x", $ex, $x);
+        $main = preg_match('~<main\b.*?</main>~su', $r->body, $m) ? preg_replace('~<(style|script)\b.*?</\1>|<[^>]*>~su', ' ', $m[0]) : '';
+        $t->ok('เนื้อหาหน้าอังกฤษไม่มีอักษรไทย', !preg_match('/\p{Thai}/u', $main));
+        $t->ok('ไม่อ้างว่าผ่านการรับรอง/สอดคล้องครบ', !preg_match('/certified by DGA|fully compliant|ได้รับการรับรองจาก/u', $r->body . $th));
+        $t->has('มีลิงก์ไปคำแถลงจากแผง', $c->get('/index.php')->body, 'accessibility.php');
+    });
+};

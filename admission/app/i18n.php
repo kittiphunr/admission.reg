@@ -126,6 +126,8 @@ function prefix_options(string $type = 'thai'): array
 }
 function monk_prefixes(): array { return ['พระ', 'สามเณร', 'Venerable', 'Novice']; }
 function is_monk_prefix(string $p): bool { return in_array($p, monk_prefixes(), true); }
+/** สามเณร (ไม่มีพรรษา · ใช้ผู้ปกครองให้ความยินยอม) */
+function is_novice_prefix(string $p): bool { return in_array($p, ['สามเณร', 'Novice'], true); }
 /** ชื่อเต็มสำหรับแสดง: ไทยต่อคำนำหน้าติดชื่อ, อังกฤษเว้นวรรค */
 function full_name(string $prefix, string $first, string $last): string
 {

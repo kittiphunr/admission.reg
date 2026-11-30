@@ -376,6 +376,16 @@ function application_docs(string $type = 'thai'): array
         $D('namechange', 8, 'doc_namechange', 'namechange', $any, 'JPG/PNG/PDF', 'เอกสารกรณีเปลี่ยนชื่อ', 'Name-change document', 'กรณีเปลี่ยนชื่อหรือนามสกุล ให้แนบหลักฐานทางราชการประกอบการสมัคร', 'If you changed your first name or surname, attach the official document', 'จำเป็นเมื่อเคยเปลี่ยนชื่อ/นามสกุล', 'Required if your name has changed'),
     ];
 }
+/** แถวข้อมูลที่พักการเดินทางและผู้ปกครอง (สามเณร) สำหรับเอกสารพิมพ์/หน้าตรวจ: [[ป้าย, ค่า, เต็มแถว?]] ว่างถ้าไม่มีข้อมูล */
+function monk_extra_rows(array $app): array
+{
+    $stay = trim(option_label('monk_stay', (string)($app['monk_stay'] ?? '')) . (($app['monk_stay_note'] ?? '') !== '' ? ' — ' . $app['monk_stay_note'] : ''));
+    $rows = [];
+    if ($stay !== '') $rows[] = [t('ที่พักระหว่างศึกษา', 'Accommodation'), $stay, true];
+    if (($app['monk_travel'] ?? '') !== '') $rows[] = [t('การเดินทาง', 'Travel'), option_label('monk_travel', (string)$app['monk_travel'])];
+    if (is_novice_prefix((string)($app['prefix'] ?? '')) && ($app['monk_consent_name'] ?? '') !== '') $rows[] = [t('ผู้ปกครองที่ให้ความยินยอม', 'Consenting guardian'), trim($app['monk_consent_name'] . ' · ' . ($app['monk_consent_phone'] ?? ''), ' ·')];
+    return $rows;
+}
 function doc_label(array $d): string { return lang() === 'en' ? ($d['label_en'] ?? $d['label']) : $d['label']; }
 function doc_desc(array $d): string { return lang() === 'en' ? ($d['desc_en'] ?? $d['desc']) : $d['desc']; }
 function doc_tag(array $d): string { return lang() === 'en' ? ($d['tag_en'] ?? ($d['tag'] ?? '')) : ($d['tag'] ?? ''); }
@@ -397,6 +407,7 @@ function app_doc_links(array $app): array
     $out = [];
     foreach (application_docs(($app['applicant_type'] ?? 'thai') === 'foreign' ? 'foreign' : 'thai') as $d) if ($d['col'] && !empty($app[$d['col']])) $out[] = [doc_label($d), $d['key']];
     if (!empty($app['doc_abbot'])) $out[] = [t('หนังสือรับรอง/อนุญาตจากเจ้าอาวาส', 'Abbot\'s letter'), 'abbot'];
+    if (!empty($app['doc_guardian'])) $out[] = [t('หนังสือยินยอมจากผู้ปกครอง (สามเณร)', 'Guardian\'s consent letter (novice)'), 'guardian'];
     return $out;
 }
 
@@ -443,6 +454,8 @@ function icon(string $name, string $size = '1.1em', string $class = ''): string
     'search' => '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
     'send' => '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
     'settings' => '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+    'eye' => '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+    'info' => '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
     'plus' => '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
     'trash-2' => '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>',
     'user' => '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',

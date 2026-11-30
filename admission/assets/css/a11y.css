@@ -1,0 +1,40 @@
+/* เครื่องมือช่วยการมองเห็น (ปรับผ่านปุ่ม "ช่วยการมองเห็น" ที่แถบบนสุด) — ค่าเก็บในเบราว์เซอร์ผู้ใช้เท่านั้น */
+.a11y-skip{position:absolute;left:8px;top:-80px;z-index:10000;background:#fff;color:#7E004B;font-weight:700;padding:10px 16px;border:3px solid #C99D21;border-radius:8px;text-decoration:underline}
+.a11y-skip:focus{top:8px}
+#a11y-btn{display:inline-flex;align-items:center;gap:.35rem;min-height:44px;padding:0 .75rem;border-radius:.5rem;border:1px solid rgba(255,255,255,.6);font-weight:600}
+#a11y-btn:hover{background:rgba(255,255,255,.2)}
+#a11y-panel{position:fixed;z-index:9999;right:12px;top:52px;width:min(22rem,calc(100vw - 24px));max-height:calc(100vh - 64px);overflow:auto;background:#fff;color:#2A2024;border:3px solid #7E004B;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.35);padding:1rem;font-size:16px;line-height:1.5}
+#a11y-panel[hidden]{display:none}
+#a11y-panel h2{font-size:1.1rem;font-weight:700;color:#7E004B;margin:0 0 .5rem;padding-right:3rem}
+#a11y-panel fieldset{border:0;margin:.75rem 0 0;padding:0}
+#a11y-panel legend{font-weight:700;margin-bottom:.35rem}
+#a11y-panel .a11y-row{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+#a11y-panel button,#a11y-panel label.a11y-opt{min-height:44px;min-width:44px;padding:.4rem .75rem;border:2px solid #B0006A;border-radius:.5rem;background:#fff;color:#7E004B;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.5rem}
+#a11y-panel button:hover,#a11y-panel label.a11y-opt:hover{background:#FDF6F9}
+#a11y-panel button:disabled{opacity:.45;cursor:not-allowed}
+#a11y-panel button[aria-pressed="true"]{background:#7E004B;color:#fff}
+#a11y-panel input[type=checkbox]{width:1.25rem;height:1.25rem}
+#a11y-panel .a11y-close{position:absolute;right:.5rem;top:.5rem}
+#a11y-panel .a11y-note{font-size:.85rem;color:#6B5F63;margin:.75rem 0 0}
+#a11y-panel [data-size-now]{min-width:3.5rem;text-align:center;font-weight:700}
+#a11y-panel :focus-visible,#a11y-btn:focus-visible,.a11y-skip:focus-visible{outline:3px solid #C99D21;outline-offset:2px}
+html.a11y-space body,html.a11y-space body *{line-height:1.9!important;letter-spacing:.04em!important;word-spacing:.12em!important}
+html.a11y-links a{text-decoration:underline!important;text-underline-offset:3px}
+html.a11y-nomotion *,html.a11y-nomotion *::before,html.a11y-nomotion *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+html.a11y-nomotion #mascot-host{display:none!important}
+body{overflow-wrap:anywhere}
+[class*="flex"]>*{min-width:0}
+@media screen{
+html[data-contrast="dark"] body,html[data-contrast="dark"] body *:not(img):not(svg):not(path):not(canvas){background-color:#000!important;background-image:none!important;color:#fff!important;border-color:#fff!important;box-shadow:none!important;text-shadow:none!important}
+html[data-contrast="dark"] a,html[data-contrast="dark"] a *{color:#ff0!important}
+html[data-contrast="dark"] button,html[data-contrast="dark"] input,html[data-contrast="dark"] select,html[data-contrast="dark"] textarea{border:2px solid #fff!important}
+html[data-contrast="dark"] :focus-visible{outline:4px solid #0ff!important;outline-offset:2px!important}
+html[data-contrast="dark"] #a11y-panel button[aria-pressed="true"]{background:#ff0!important;color:#000!important}
+html[data-contrast="light"] body,html[data-contrast="light"] body *:not(img):not(svg):not(path):not(canvas){background-color:#fff!important;background-image:none!important;color:#000!important;border-color:#000!important;box-shadow:none!important;text-shadow:none!important}
+html[data-contrast="light"] a,html[data-contrast="light"] a *{color:#0000b3!important;text-decoration:underline!important}
+html[data-contrast="light"] button,html[data-contrast="light"] input,html[data-contrast="light"] select,html[data-contrast="light"] textarea{border:2px solid #000!important}
+html[data-contrast="light"] :focus-visible{outline:4px solid #c2410c!important;outline-offset:2px!important}
+html[data-contrast="light"] #a11y-panel button[aria-pressed="true"]{background:#000!important;color:#fff!important}
+}
+@media (forced-colors:active){html[data-contrast] body *{background-image:none!important}}
+@media print{#a11y-panel,#a11y-btn,.a11y-skip{display:none!important}}
