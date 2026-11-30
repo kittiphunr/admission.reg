@@ -60,3 +60,17 @@ html[data-contrast="light"] #a11y-panel button[aria-pressed="true"]{background:#
 @media (pointer:coarse){#a11y-panel .dp-opt,#a11y-panel .a11y-reset{min-height:2.75rem}#a11y-panel .a11y-tg{min-height:2.75rem}#a11y-panel .a11y-close{width:2.75rem;height:2.75rem}}
 html[data-contrast="dark"] #a11y-panel .dp-opt[aria-pressed="true"],html[data-contrast="dark"] #a11y-panel .dp-pair[aria-pressed="true"]{outline:3px solid #ff0!important}
 html[data-contrast="dark"] #a11y-panel .a11y-sw::after,html[data-contrast="light"] #a11y-panel .a11y-sw::after{background:#888!important}
+/* แผงช่วยการมองเห็นในโหมดกลางคืน */
+html[data-theme="dark"] #a11y-panel{background:#111a2e;color:#e2e8f0;border-color:#26344f}
+html[data-theme="dark"] #a11y-panel h2{color:#e2e8f0}
+html[data-theme="dark"] #a11y-panel legend,html[data-theme="dark"] #a11y-panel .a11y-note{color:#9fb0c6}
+html[data-theme="dark"] #a11y-panel .dp-opt,html[data-theme="dark"] #a11y-panel .a11y-reset{background:#0d1626;border-color:#33425f;color:#e2e8f0}
+html[data-theme="dark"] #a11y-panel .dp-opt:hover,html[data-theme="dark"] #a11y-panel .a11y-reset:hover{background:#1b2a47}
+html[data-theme="dark"] #a11y-panel .a11y-tg{background:#0d1626;border-color:#26344f;color:#e2e8f0}
+html[data-theme="dark"] #a11y-panel .a11y-sw{background:#475569}
+html[data-theme="dark"] #a11y-panel .dp-pair:hover{background:#1b2a47}
+html[data-theme="dark"] #a11y-panel .dp-pair[aria-pressed="true"]{background:rgb(var(--brand-900)/.6)}
+html[data-theme="dark"] #a11y-panel .a11y-sel{background:#0d1626;color:#e2e8f0;border-color:#33425f}
+html[data-theme="dark"] #a11y-panel .a11y-close{background:#1b2a47;color:#e2e8f0}
+html[data-theme="dark"] #a11y-panel [data-size-now],html[data-theme="dark"] #a11y-panel .dp-palname{color:rgb(var(--brand-300))}
+html[data-theme="dark"] #a11y-panel .dp-opt[aria-pressed="true"]{background:rgb(var(--brand-700));border-color:rgb(var(--brand-300));color:#fff}

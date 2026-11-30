@@ -72,6 +72,7 @@ $userName = $isAdminArea ? ($ad['name'] ?? '') : ($u['full_name'] ?? '');
       <?php endforeach; ?>
     </nav>
     <div class="tb-tools">
+      <button type="button" id="theme-btn" class="tb-pill" aria-pressed="false" aria-label="<?= e($L('สลับโหมดกลางวัน/กลางคืน', 'Switch day / night mode')) ?>" title="<?= e($L('โหมดกลางวัน/กลางคืน', 'Day / night mode')) ?>"><span class="ti-moon"><?= icon('moon', '1.25rem') ?></span><span class="ti-sun"><?= icon('sun', '1.25rem') ?></span></button>
       <button type="button" id="a11y-btn" class="tb-pill" aria-label="<?= e($L('ช่วยการมองเห็น', 'Visual assistance')) ?>" aria-expanded="false" aria-controls="a11y-panel"><?= icon('eye', '1.25rem') ?><span class="tb-pill-t"><?= e($L('ช่วยการมองเห็น', 'Visual assistance')) ?></span></button>
       <?php if (!$isAdminArea): ?><span class="tb-lang" role="group" aria-label="<?= e(t('ภาษา', 'Language')) ?>">
         <a href="<?= e(lang_url('th')) ?>" lang="th" hreflang="th" class="<?= lang() === 'th' ? 'on' : '' ?>"<?= lang() === 'th' ? ' aria-current="true"' : '' ?>>ไทย</a><a href="<?= e(lang_url('en')) ?>" lang="en" hreflang="en" class="<?= lang() === 'en' ? 'on' : '' ?>"<?= lang() === 'en' ? ' aria-current="true"' : '' ?>>EN</a></span><?php endif; ?>
@@ -95,6 +96,12 @@ $userName = $isAdminArea ? ($ad['name'] ?? '') : ($u['full_name'] ?? '');
       <span data-size-now aria-live="polite">100%</span>
       <button type="button" class="dp-opt" data-size="up" data-say="<?= e($L('เพิ่มขนาดตัวอักษรแล้ว', 'Text size increased')) ?>" aria-label="<?= e($L('เพิ่มขนาดตัวอักษร', 'Increase text size')) ?>">A+</button>
       <button type="button" class="dp-opt" data-size="reset" data-say="<?= e($L('ขนาดตัวอักษรกลับเป็นปกติ', 'Text size reset')) ?>"><?= e($L('ปกติ', 'Normal')) ?></button>
+    </div></fieldset>
+  <fieldset><legend><?= e($L('โหมดกลางวัน/กลางคืน', 'Day / night mode')) ?></legend>
+    <div class="a11y-row">
+      <button type="button" class="dp-opt" data-theme="light" aria-pressed="true" data-say="<?= e($L('ใช้โหมดกลางวัน', 'Day mode on')) ?>"><?= icon('sun', '1rem') ?> <?= e($L('กลางวัน', 'Day')) ?></button>
+      <button type="button" class="dp-opt" data-theme="dark" aria-pressed="false" data-say="<?= e($L('ใช้โหมดกลางคืน', 'Night mode on')) ?>"><?= icon('moon', '1rem') ?> <?= e($L('กลางคืน', 'Night')) ?></button>
+      <button type="button" class="dp-opt" data-theme="auto" aria-pressed="false" data-say="<?= e($L('โหมดสีตามอุปกรณ์', 'Following the device setting')) ?>"><?= e($L('ตามเครื่อง', 'Auto')) ?></button>
     </div></fieldset>
   <fieldset><legend><?= e($L('สีและความคมชัด', 'Colour and contrast')) ?></legend>
     <div class="a11y-row">

@@ -33,4 +33,14 @@ return function (Suite $s) {
         $t->ok('ไม่อ้างว่าผ่านการรับรอง/สอดคล้องครบ', !preg_match('/certified by DGA|fully compliant|ได้รับการรับรองจาก/u', $r->body . $th));
         $t->has('มีลิงก์ไปคำแถลงจากแผง', $c->get('/index.php')->body, 'accessibility.php');
     });
+    $s->test('โหมดกลางวัน/กลางคืน: ปุ่มบนแถบ + ตัวเลือกในแผง + สคริปต์ตั้งค่าก่อนวาดหน้า + CSS โหมดมืด', function (T $t) {
+        require_once __DIR__ . '/../lib/unit_boot.php'; $c = $t->client();
+        foreach (['/index.php?lang=th', '/index.php?lang=en', '/login.php'] as $u) { $b = $c->get($u)->body;
+            $t->has("$u: ปุ่มสลับโหมด", $b, 'id="theme-btn"'); $t->has("$u: ตัวเลือกกลางวัน", $b, 'data-theme="light"'); $t->has("$u: ตัวเลือกกลางคืน", $b, 'data-theme="dark"'); $t->has("$u: ตัวเลือกตามเครื่อง", $b, 'data-theme="auto"'); }
+        $t->has('ปุ่มสลับโหมดมีชื่อ (ไทย)', $c->get('/index.php?lang=th')->body, 'aria-label="สลับโหมดกลางวัน/กลางคืน"'); $t->has('ปุ่มสลับโหมดมีชื่อ (EN)', $c->get('/index.php?lang=en')->body, 'aria-label="Switch day / night mode"');
+        $e = $c->get('/assets/js/a11y-early.js')->body; $t->has('สคริปต์เริ่มต้นตั้ง data-theme', $e, "data-theme"); $t->has('รองรับตามเครื่อง', $e, 'prefers-color-scheme');
+        $css = $c->get('/assets/css/app.css')->body; $t->has('มี CSS โหมดมืด', $css, 'html[data-theme="dark"]'); $t->has('โหมดมืดมีตัวแปรสีของแถบ/การ์ด', $css, '--ui-card:#111a2e');
+        $t->has('แผงในโหมดมืด', $c->get('/assets/css/a11y.css')->body, 'html[data-theme="dark"] #a11y-panel');
+        $t->ok('ไอคอนดวงอาทิตย์/ดวงจันทร์ใช้ icon()', str_contains(icon('sun'), '<circle') && str_contains(icon('moon'), '<path'));
+    });
 };
