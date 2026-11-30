@@ -168,3 +168,42 @@ html[data-theme="dark"] .fee-add { background:transparent !important; color:rgb(
 /* ผู้เยี่ยมชม/ผู้สมัคร: เมนูอยู่บนแถบบนทั้งหมด — แถบซ้ายใช้เป็นลิ้นชักบนมือถือเท่านั้น */
 @media (min-width:1024px) { .rail-wrap.rail-m, .rail-wrap.rail-m ~ .rail-backdrop { display:none; } }
 @media (min-width:1024px) and (max-width:1279px) { .tb-brand-t, .tb-user-t, .tb-chev { display:none; } .tb-brand { padding-right:.3rem; } .tb-user > summary { padding:.3rem; } .tb-nav a { padding:.5rem .6rem; } .topbar { gap:.5rem; } .tb-tools { gap:.4rem; } }
+
+/* ---------- ผู้เยี่ยมชม/ผู้สมัคร: แถบบนเป็นแคปซูลยาวแถบเดียว (โลโก้ · เมนูพร้อมไอคอน · ค้นหา · เครื่องมือ) ---------- */
+.topbar.tb-long { background:var(--ui-pill); border-radius:999px; padding:.4rem .55rem; gap:.5rem; margin:.6rem .75rem; box-shadow:0 8px 28px -12px rgba(15,23,42,.25); }
+@media (min-width:1024px) { .topbar.tb-long { padding:.4rem .6rem; margin:0 0 1.1rem; position:static; background:var(--ui-pill); } }
+.tb-long .tb-brand { background:transparent; padding:.1rem .8rem .1rem .1rem; }
+.tb-long .tb-nav { background:transparent; padding:0; gap:.2rem; margin:0 auto; }
+.tb-long .tb-nav a { display:inline-flex; align-items:center; gap:.45rem; padding:.55rem 1rem; font-weight:600; color:var(--ui-ink); }
+.tb-long .tb-nav a svg { flex:none; opacity:.8; } .tb-long .tb-nav a.active svg { opacity:1; }
+.tb-long .tb-nav a:hover { background:rgb(var(--brand-50)); color:rgb(var(--brand-800)); } .tb-long .tb-nav a.active { background:var(--ui-active); color:var(--ui-active-ink); }
+.tb-long .tb-pill, .tb-long .tb-lang, .tb-long .tb-user > summary { background:rgb(var(--brand-50)); } .tb-long .tb-pill:hover, .tb-long .tb-user > summary:hover { background:rgb(var(--brand-100)); }
+.tb-long .tb-lang a { color:var(--ui-mute); } .tb-long .tb-lang a.on { background:var(--ui-active); color:var(--ui-active-ink); }
+.tb-search { gap:.55rem; } .tb-search-t { display:none; } @media (min-width:1480px) { .tb-search-t { display:inline; } }
+kbd { font:inherit; font-size:.68rem; padding:.05rem .45rem; border-radius:.5rem; background:var(--ui-hover); color:#52525b; border:1px solid var(--ui-line); } .tb-search kbd { display:none; } @media (min-width:1480px) { .tb-search kbd { display:inline; } }
+html[data-theme="dark"] kbd { color:var(--ui-mute); }
+@media (min-width:1024px) and (max-width:1479px) { .tb-long .tb-nav a { padding:.5rem .7rem; font-size:.88rem; gap:.35rem; } }
+@media (min-width:1024px) and (max-width:1279px) { .tb-long .tb-nav a svg { display:none; } .tb-long .tb-nav a { padding:.5rem .6rem; } }
+@media (max-width:1023px) { .tb-long .tb-tools { gap:.35rem; } .tb-long .tb-lang { display:none; } }
+/* ค้นหาด่วน (Ctrl/Cmd K) — หน้าตาเดียวกับระบบเงินเดือน */
+.qs { position:fixed; inset:0; z-index:9000; display:grid; justify-items:center; align-items:start; padding:12vh 1rem 1rem; } .qs[hidden] { display:none; }
+.qs-bd { position:absolute; inset:0; background:rgba(2,6,23,.5); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); }
+.qs-box { position:relative; width:100%; max-width:38rem; border-radius:1.6rem; background:var(--ui-shell); color:var(--ui-ink); box-shadow:0 30px 80px -20px rgba(0,0,0,.55); border:1px solid var(--ui-line); overflow:hidden; }
+.qs-in { display:flex; align-items:center; gap:.7rem; padding:.9rem 1.1rem; border-bottom:1px solid var(--ui-line); color:var(--ui-mute); } .qs-in input { flex:1; background:transparent; border:0; outline:0; font-size:1rem; color:var(--ui-ink); min-width:0; min-height:2.75rem; }
+.qs-in:focus-within { box-shadow:0 0 0 4px rgb(var(--acc) / .38) inset; }
+.qs-res { max-height:min(55vh,26rem); overflow-y:auto; padding:.4rem; }
+.qs-g { font-size:.72rem; letter-spacing:.04em; color:var(--ui-mute); padding:.55rem .8rem .25rem; }
+.qs-i { display:flex; align-items:center; gap:.75rem; padding:.55rem .8rem; border-radius:1rem; color:var(--ui-ink); text-decoration:none; min-height:2.75rem; } .qs-i.on { background:var(--ui-hover); box-shadow:inset 3px 0 0 rgb(var(--acc)); }
+.qs-av { flex:none; width:2.1rem; height:2.1rem; border-radius:50%; display:grid; place-items:center; font-weight:700; font-size:.85rem; background:rgb(var(--brand-100)); color:rgb(var(--brand-800)); } .qs-av.pg { background:var(--ui-hover); color:var(--ui-mute); }
+.qs-tx b { display:block; font-size:.92rem; font-weight:600; } .qs-tx small { color:var(--ui-mute); font-size:.78rem; }
+.qs-none { padding:1.4rem; text-align:center; color:var(--ui-mute); font-size:.9rem; }
+.qs-ft { display:flex; flex-wrap:wrap; gap:.4rem 1rem; padding:.55rem 1.1rem; border-top:1px solid var(--ui-line); font-size:.74rem; color:var(--ui-mute); }
+html[data-theme="dark"] .qs-av { background:rgb(var(--brand-900) / .6); color:rgb(var(--brand-200)); } html[data-theme="dark"] .qs-av.pg { background:var(--ui-hover); color:var(--ui-mute); }
+html[data-theme="dark"] .qs-box { background:#0b1220; }
+@media print { .qs, .tb-search { display:none !important; } }
+.tb-long .tb-nav { flex-wrap:nowrap; min-width:0; } .tb-long .tb-brand { flex:none; } .tb-long .tb-tools { flex:none; }
+@media (min-width:1024px) and (max-width:1479px) { .tb-long .tb-brand-t { display:none; } .tb-long .tb-brand { padding-right:.4rem; } }
+.tb-long .tb-user-t, .tb-long .tb-chev, .tb-long .tb-pill-t { display:none; } .tb-long .tb-user > summary { padding:.3rem; }
+
+.qs-in input:focus { outline:0; border:0; box-shadow:none; background:transparent; } .qs-in input::-webkit-search-cancel-button { filter:grayscale(1); }
+.rail-langs { flex-direction:row; gap:.3rem; flex:none; } .rail-langs a { flex:1; min-height:2.75rem; display:flex; align-items:center; justify-content:center; border-radius:999px; font-weight:600; color:var(--ui-mute); text-decoration:none; } .rail-langs a.on { background:var(--ui-active); color:var(--ui-active-ink); }
