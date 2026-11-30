@@ -29,6 +29,28 @@
   new MutationObserver(function () { titles(); setTimeout(function () { center(true); }, 230); }).observe(h, { attributes: true, attributeFilter: ['class'] });
   window.addEventListener('resize', titles);
   /* ชี้แคปซูลเมนู (จอกว้างตอนเมนูย่อ): แคปซูลขยายเป็นแผงแสดงชื่อ — สำเนาลอยสร้างด้วย Anime.js เหมือนระบบเงินเดือน */
+
+  /* เมนูแบบดรอปดาวน์บนแถบบน (หลังบ้าน) + เงาของแถบเมื่อเลื่อนหน้า */
+  var bar = document.querySelector('.topbar.tb-long');
+  function stuck() { if (bar) bar.classList.toggle('is-stuck', (window.scrollY || document.documentElement.scrollTop) > 8); }
+  window.addEventListener('scroll', stuck, { passive: true }); stuck();
+  var dds = [].slice.call(document.querySelectorAll('.tb-dd'));
+  function closeDD(except, focusBtn) { dds.forEach(function (d) { if (d === except) return; var b = d.querySelector('.tb-dd-btn'), m = d.querySelector('.tb-dd-menu'); if (!m.hidden) { m.hidden = true; b.setAttribute('aria-expanded', 'false'); if (focusBtn) b.focus(); } }); }
+  dds.forEach(function (d) {
+    var b = d.querySelector('.tb-dd-btn'), m = d.querySelector('.tb-dd-menu'), links = [].slice.call(m.querySelectorAll('a'));
+    function open(focusFirst) { closeDD(d); m.hidden = false; b.setAttribute('aria-expanded', 'true'); if (focusFirst && links[0]) links[0].focus(); }
+    b.addEventListener('click', function () { if (m.hidden) open(false); else closeDD(null); });
+    b.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown') { e.preventDefault(); open(true); } });
+    m.addEventListener('keydown', function (e) {
+      var i = links.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); links[(i + 1) % links.length].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); links[(i - 1 + links.length) % links.length].focus(); }
+      else if (e.key === 'Escape') { e.preventDefault(); closeDD(null, true); }
+      else if (e.key === 'Tab') { setTimeout(function () { if (!d.contains(document.activeElement)) closeDD(null); }, 0); }
+    });
+  });
+  document.addEventListener('click', function (e) { if (!e.target.closest('.tb-dd')) closeDD(null); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDD(null); });
   var nav = document.querySelector('.rail .rail-nav'), pop = null, popTok = 0;
   function wide() { return window.matchMedia && matchMedia('(min-width:1024px)').matches; }
   function still() { return (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || h.classList.contains('a11y-nomotion'); }

@@ -240,3 +240,26 @@ main input[type="checkbox"]:focus-visible, main input[type="radio"]:focus-visibl
 main input[type="checkbox"]:disabled, main input[type="radio"]:disabled { opacity:.45; cursor:not-allowed; }
 html[data-theme="dark"] main input[type="checkbox"], html[data-theme="dark"] main input[type="radio"] { background:#0d1626; border-color:#4b5d7d; } html[data-theme="dark"] main input[type="checkbox"]:checked, html[data-theme="dark"] main input[type="radio"]:checked { background:rgb(var(--brand-600)); border-color:rgb(var(--brand-400)); }
 @media (forced-colors:active) { main input[type="checkbox"]:checked::after, main input[type="radio"]:checked::after { background:CanvasText; } }
+
+/* ---------- แถบบนแบบแคปซูลยาวทั้งเว็บ (ไม่มีแถบเมนูข้าง) · ตรึงตำแหน่งเมื่อเลื่อนหน้า ---------- */
+.topbar.tb-long { position:sticky; top:.6rem; z-index:60; background:color-mix(in srgb, var(--ui-pill) 92%, transparent); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); transition:box-shadow .2s; }
+@media (min-width:1024px) { .topbar.tb-long { position:sticky; top:.75rem; } }
+.topbar.tb-long.is-stuck { box-shadow:0 12px 34px -12px rgba(15,23,42,.38); }
+html[data-theme="dark"] .topbar.tb-long.is-stuck { box-shadow:0 12px 34px -12px rgba(0,0,0,.8); }
+.tb-long .tb-dd { position:relative; }
+.tb-long .tb-dd-btn { display:inline-flex; align-items:center; gap:.45rem; padding:.55rem .95rem; border-radius:999px; font-size:.92rem; font-weight:600; color:var(--ui-ink); white-space:nowrap; min-height:2.5rem; cursor:pointer; transition:.15s; }
+.tb-long .tb-dd-btn:hover, .tb-long .tb-dd-btn[aria-expanded="true"] { background:rgb(var(--brand-50)); color:rgb(var(--brand-800)); }
+.tb-long .tb-dd-btn.active { background:var(--ui-active); color:var(--ui-active-ink); box-shadow:0 0 0 3px rgb(var(--acc) / .4), 0 6px 16px -6px rgb(var(--brand-700) / .55); }
+.tb-dd-chev { transition:transform .15s; } .tb-dd-btn[aria-expanded="true"] .tb-dd-chev { transform:rotate(180deg); }
+.tb-dd-menu { position:absolute; left:0; top:calc(100% + .7rem); min-width:16rem; background:var(--ui-card); border:1px solid var(--ui-line); border-radius:1.4rem; padding:.45rem; box-shadow:0 22px 50px -14px rgba(15,23,42,.35); z-index:70; display:grid; gap:.2rem; }
+.tb-dd-menu[hidden] { display:none; }
+.tb-dd-i { display:flex; align-items:center; gap:.7rem; min-height:2.75rem; padding:.45rem .8rem; border-radius:999px; color:var(--ui-ink); text-decoration:none; font-size:.92rem; white-space:nowrap; } .tb-dd-i svg { flex:none; color:rgb(var(--brand-700)); }
+.tb-dd-i:hover, .tb-dd-i:focus-visible { background:rgb(var(--brand-50)); } .tb-dd-i.active { background:var(--ui-active); color:var(--ui-active-ink); font-weight:600; } .tb-dd-i.active svg { color:inherit; }
+html[data-theme="dark"] .tb-dd-i svg { color:rgb(var(--brand-300)); } html[data-theme="dark"] .tb-dd-i:hover { background:#1b2a47; } html[data-theme="dark"] .tb-dd-i.active svg { color:inherit; }
+/* มือถือ: เมนูเป็นแผงลอยใต้แถบบน (ไม่ใช่ลิ้นชักข้าง) */
+@media (max-width:1023px) {
+  .rail-wrap { inset:auto; left:.75rem; right:.75rem; top:4.7rem; width:auto; max-width:none; max-height:calc(100vh - 6rem); transform:translateY(-10px); opacity:0; visibility:hidden; transition:opacity .15s, transform .15s, visibility .15s; border-radius:1.6rem; padding:.6rem; background:var(--ui-card); border:1px solid var(--ui-line); box-shadow:0 24px 60px -16px rgba(15,23,42,.45); z-index:80; overflow:auto; }
+  .rail-wrap.open { transform:none; opacity:1; visibility:visible; }
+  .rail { height:auto; }
+  .rail-wrap.open ~ .rail-backdrop { z-index:70; background:rgba(2,6,23,.35); }
+}

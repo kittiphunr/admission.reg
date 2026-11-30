@@ -8,7 +8,7 @@
   function still() { return (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || document.documentElement.classList.contains('a11y-nomotion'); }
   function pages() {
     var seen = {}, out = [];
-    [].slice.call(document.querySelectorAll('.rail-nav a.rail-i[href], .tb-nav a[href]')).forEach(function (a) {
+    [].slice.call(document.querySelectorAll('.rail-nav a.rail-i[href], .tb-nav a[href], .tb-dd-menu a[href]')).forEach(function (a) {
       var t = (a.dataset.title || a.getAttribute('title') || a.textContent || '').trim().replace(/\s+/g, ' '), u = a.getAttribute('href'), sv = a.querySelector('svg');
       if (t && !seen[u]) { seen[u] = 1; out.push({ t: t, u: u, svg: sv ? sv.outerHTML : '' }); }
     });
