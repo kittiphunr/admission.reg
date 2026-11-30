@@ -69,7 +69,7 @@ function about_html(bool $inline = true): string
     $stack = array_filter(['PHP ' . implode('.', array_slice(explode('.', PHP_VERSION), 0, 2)), $db, 'JavaScript · HTML5 · CSS3', 'Tailwind CSS', 'SweetAlert2', 'AES-256-GCM']);
     $name = $en ? ($dev['name_en'] ?? '') : (($dev['name_th'] ?? '') . (empty($dev['name_en']) ? '' : ' (' . $dev['name_en'] . ')'));
     $ini = strtoupper(implode('', array_map(fn($w) => mb_substr($w, 0, 1), array_slice(preg_split('/\s+/', trim((string)($dev['name_en'] ?? 'KR'))) ?: ['K'], 0, 2))));
-    $photoRel = (string)($dev['photo'] ?? ''); $photoFile = __DIR__ . '/' . $photoRel;
+    $photoRel = (string)($dev['photo'] ?? ''); $photoFile = APP_ROOT . '/' . $photoRel;
     $hasPhoto = $photoRel !== '' && is_file($photoFile) && filesize($photoFile) > 0 && filesize($photoFile) < 400000;
     $rel = $photoRel;
     $fallback = '<span class="ab-av" aria-hidden="true">' . e($ini) . '</span>';

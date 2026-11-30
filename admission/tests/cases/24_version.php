@@ -29,6 +29,7 @@ return function (Suite $s) {
         $j = json_decode($r->body, true); $t->ok('มีฟิลด์ html', is_array($j) && !empty($j['html'])); $h = (string)($j['html'] ?? ''); $x = trim(preg_replace('/\s+/', ' ', strip_tags($h)));
         foreach ([$v['version'], 'ผู้พัฒนา', $dev['name_th'], $dev['role'], $dev['email'], $dev['tel'], 'เครดิตและสัญญาอนุญาต', 'Sarabun', 'เทคโนโลยีที่ใช้'] as $n) $t->has("ไทยมี $n", $x, $n);
         $t->has('อีเมลเป็นลิงก์ mailto', $h, 'mailto:' . $dev['email']); $t->ok('ลิงก์ภายนอกมี rel=noopener', substr_count($h, 'target="_blank"') === substr_count($h, 'rel="noopener noreferrer"') && substr_count($h, 'target="_blank"') >= 5);
+        $t->ok('มีรูปผู้พัฒนา (ฝังเป็น data URI) เมื่อมีไฟล์ assets/img/developer.jpg', !is_file(APP_ROOT . '/assets/img/developer.jpg') || str_contains($h, 'src="data:image/jpeg;base64,'));
         $t->ok('รายการเครดิตเลื่อนได้ด้วยแป้นพิมพ์ (tabindex)', str_contains($h, 'class="ab-credits" tabindex="0"'));
         $en = json_decode($c->get('/about.php?lang=en')->body, true)['html'] ?? ''; $ex = trim(preg_replace('/\s+/', ' ', strip_tags($en)));
         foreach (['Developer', $dev['name_en'], $dev['role_en'], $dev['org_en'], 'Credits and licences', 'Technology'] as $n) $t->has("EN มี $n", $ex, $n);
