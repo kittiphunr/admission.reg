@@ -207,3 +207,22 @@ html[data-theme="dark"] .qs-box { background:#0b1220; }
 
 .qs-in input:focus { outline:0; border:0; box-shadow:none; background:transparent; } .qs-in input::-webkit-search-cancel-button { filter:grayscale(1); }
 .rail-langs { flex-direction:row; gap:.3rem; flex:none; } .rail-langs a { flex:1; min-height:2.75rem; display:flex; align-items:center; justify-content:center; border-radius:999px; font-weight:600; color:var(--ui-mute); text-decoration:none; } .rail-langs a.on { background:var(--ui-active); color:var(--ui-active-ink); }
+
+/* ปรับกล่องค้นหาให้สวยขึ้น: ช่องค้นหาแบบแคปซูล ไอคอนหน้ารายการ แถวที่เลือกเป็นแคปซูลสีธีม ป้ายคีย์ลัดใช้ฟอนต์ไทย */
+.qs kbd, .tb-search kbd { font-family:Sarabun, system-ui, sans-serif !important; font-size:.72rem; line-height:1.3; padding:.12rem .5rem; border-radius:.55rem; background:var(--ui-card); color:var(--ui-mute); border:1px solid var(--ui-line); box-shadow:0 1px 0 var(--ui-line); display:inline-flex; align-items:center; justify-content:center; min-width:1.6rem; }
+.qs kbd svg { display:block; } .qs-up { transform:rotate(180deg); }
+.qs { padding-top:10vh; }
+.qs-box { max-width:40rem; background:var(--ui-card); border-radius:1.75rem; border:1px solid var(--ui-line); box-shadow:0 36px 90px -24px rgba(0,0,0,.6); }
+.qs-in { margin:.75rem .75rem .35rem; padding:.2rem .35rem .2rem 1rem; border:1.5px solid var(--ui-line); border-radius:999px; background:var(--ui-hover); box-shadow:none; border-bottom:1.5px solid var(--ui-line); transition:.15s; }
+.qs-in:focus-within { border-color:rgb(var(--brand-500)); background:var(--ui-card); box-shadow:0 0 0 4px rgb(var(--acc) / .35); }
+.qs-in svg { color:rgb(var(--brand-700)); flex:none; } .qs-in input { font-size:1.02rem; padding:.35rem 0; } .qs-in input::placeholder { color:var(--ui-mute); opacity:.85; }
+.qs-res { padding:.35rem .75rem .6rem; scrollbar-width:thin; scrollbar-color:var(--ui-line) transparent; }
+.qs-g { padding:.7rem .6rem .3rem; font-size:.74rem; font-weight:600; letter-spacing:.03em; }
+.qs-i { gap:.85rem; padding:.45rem .6rem; border-radius:999px; transition:background .12s; } .qs-i.on { background:rgb(var(--brand-50)); box-shadow:inset 0 0 0 1.5px rgb(var(--brand-200)); }
+.qs-av { width:2.35rem; height:2.35rem; } .qs-av.pg { background:rgb(var(--brand-50)); color:rgb(var(--brand-700)); } .qs-i.on .qs-av { background:rgb(var(--brand-700)); color:#fff; }
+.qs-av svg { width:1.15rem; height:1.15rem; }
+.qs-tx { flex:1; min-width:0; } .qs-tx b { font-weight:600; }
+.qs-go { width:1.5rem; height:1.5rem; border-radius:50%; flex:none; opacity:0; background:rgb(var(--brand-700)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center/.9rem no-repeat; transition:opacity .12s; } .qs-i.on .qs-go { opacity:1; }
+.qs-ft { padding:.65rem 1.2rem; background:var(--ui-hover); border-top:1px solid var(--ui-line); gap:.45rem 1.1rem; }
+.qs-ft span { display:inline-flex; align-items:center; gap:.3rem; }
+html[data-theme="dark"] .qs-box { background:#0f1829; } html[data-theme="dark"] .qs-i.on { background:rgb(var(--brand-900) / .55); box-shadow:inset 0 0 0 1.5px rgb(var(--brand-700)); } html[data-theme="dark"] .qs-av.pg { background:var(--ui-hover); color:rgb(var(--brand-300)); } html[data-theme="dark"] .qs-in svg { color:rgb(var(--brand-300)); }
