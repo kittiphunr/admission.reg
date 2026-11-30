@@ -72,7 +72,7 @@ $userName = $isAdminArea ? ($ad['name'] ?? '') : ($u['full_name'] ?? '');
       <?php endforeach; ?>
     </nav>
     <div class="tb-tools">
-      <button type="button" id="a11y-btn" class="tb-pill" aria-expanded="false" aria-controls="a11y-panel"><?= icon('eye', '1.25rem') ?><span class="tb-pill-t"><?= e($L('ช่วยการมองเห็น', 'Visual assistance')) ?></span></button>
+      <button type="button" id="a11y-btn" class="tb-pill" aria-label="<?= e($L('ช่วยการมองเห็น', 'Visual assistance')) ?>" aria-expanded="false" aria-controls="a11y-panel"><?= icon('eye', '1.25rem') ?><span class="tb-pill-t"><?= e($L('ช่วยการมองเห็น', 'Visual assistance')) ?></span></button>
       <?php if (!$isAdminArea): ?><span class="tb-lang" role="group" aria-label="<?= e(t('ภาษา', 'Language')) ?>">
         <a href="<?= e(lang_url('th')) ?>" lang="th" hreflang="th" class="<?= lang() === 'th' ? 'on' : '' ?>"<?= lang() === 'th' ? ' aria-current="true"' : '' ?>>ไทย</a><a href="<?= e(lang_url('en')) ?>" lang="en" hreflang="en" class="<?= lang() === 'en' ? 'on' : '' ?>"<?= lang() === 'en' ? ' aria-current="true"' : '' ?>>EN</a></span><?php endif; ?>
       <?php if ($signed): ?>

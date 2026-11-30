@@ -38,7 +38,7 @@ html[data-palette="orange"] { --brand-50:255 247 237; --brand-100:255 237 213; -
 .tb-brand-t b { display:block; font-size:.95rem; line-height:1.1; } .tb-brand-t small { display:block; font-size:.72rem; color:var(--ui-mute); }
 @media (max-width:640px) { .tb-brand-t small { display:none; } .tb-brand { padding-right:.8rem; } }
 @media (max-width:520px) { .tb-brand-t { display:none; } }
-.tb-nav { display:none; margin:0 auto; gap:.15rem; background:var(--ui-pill); border-radius:999px; padding:.35rem; flex-wrap:wrap; }
+.tb-nav { display:none; margin:0 auto; gap:.5rem; background:var(--ui-pill); border-radius:999px; padding:.4rem .5rem; flex-wrap:wrap; }
 @media (min-width:1024px) { .tb-nav { display:flex; } }
 .tb-nav a { padding:.55rem 1.05rem; border-radius:999px; font-size:.92rem; color:var(--ui-mute); text-decoration:none; transition:.15s; white-space:nowrap; min-height:2.5rem; display:inline-flex; align-items:center; } .tb-nav a:hover { color:var(--ui-ink); background:var(--ui-hover); }
 .tb-nav a.active { background:var(--ui-active); color:var(--ui-active-ink); box-shadow:0 0 0 3px rgb(var(--acc) / .4), 0 6px 16px -6px rgb(var(--brand-700) / .55); }
@@ -102,3 +102,5 @@ html[data-palette="orange"] { --brand-50:255 247 237; --brand-100:255 237 213; -
 .ab-list { margin:0; padding-left:1.15rem; display:grid; gap:.3rem; } .ab-list li { list-style:disc; } .ab-credits { font-size:.8rem; max-height:11rem; overflow-y:auto; } .ab-credits a { color:rgb(var(--brand-700)); text-decoration:underline; } .ab-note { font-size:.78rem; color:var(--ui-mute); margin-bottom:.5rem; }
 .ab-label { margin:.9rem 0 .4rem; font-size:.75rem; font-weight:700; letter-spacing:.04em; color:var(--ui-mute); } .ab-chips { display:flex; flex-wrap:wrap; gap:.4rem; } .ab-chip { padding:.15rem .65rem; border-radius:999px; font-size:.75rem; font-weight:600; background:rgb(var(--brand-50)); color:rgb(var(--brand-800)); border:1px solid rgb(var(--brand-200)); }
 .ab-av { width:88px; height:88px; border-radius:999px; flex:none; display:grid; place-items:center; font-size:1.7rem; font-weight:700; color:rgb(var(--brand-800)); background:rgb(var(--brand-100)); border:3px solid rgb(var(--brand-200)); }
+/* แถบบนจอ 1024–1479px: ให้เมนูอยู่บรรทัดเดียว */
+@media (min-width:1024px) and (max-width:1479px) { .tb-nav { gap:.3rem; padding:.35rem .45rem; flex-wrap:nowrap; } .tb-nav a { padding:.5rem .75rem; font-size:.88rem; } .tb-brand-t small, .tb-pill-t { display:none; } .tb-brand { padding-right:.8rem; } }
