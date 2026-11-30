@@ -151,7 +151,7 @@ final class T
             [7, 'รัฐศาสตร์', 'ปริญญาโท', 'คณะสังคมศาสตร์', 'Political Science', 'Graduate School'], [8, 'พระพุทธศาสนา', 'ปริญญาเอก', 'คณะพุทธศาสตร์', 'Buddhism', 'Graduate School']];
         $up = $p->prepare('UPDATE programs SET name=?, level=?, faculty=?, name_en=?, faculty_en=?, sort_order=? WHERE id=?'); foreach ($seed as [$pid, $nm, $lv, $fc, $ne, $fe]) $up->execute(['สาขาวิชา' . $nm, $lv, $fc, $ne, $fe, $pid, $pid]);
         $p->exec("UPDATE programs SET results_published_at=NULL, report_open=NULL, report_close=NULL, report_note=NULL, seats=NULL, active=1, name=IF(id=1,'สาขาวิชาพระพุทธศาสนา',name)");
-        $p->exec('UPDATE admin_users SET failed_logins=0, locked_until=NULL');
+        $p->exec("DELETE FROM admin_users WHERE username<>'staff'"); $p->exec('UPDATE admin_users SET failed_logins=0, locked_until=NULL');
         $this->env->resetConfig();
         $this->rmtree($this->env->storage('uploads')); @mkdir($this->env->storage('uploads'), 0750, true);
         $this->rmtree($this->env->tmp . '/backups'); @mkdir($this->env->tmp . '/backups', 0777, true);

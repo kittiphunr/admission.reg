@@ -1,7 +1,7 @@
 /* เอฟเฟกต์เลื่อนเข้าจอแบบนุ่ม ด้วย Anime.js (Julian Garnier, MIT) — ใช้กับองค์ประกอบที่ใส่ data-anim
  * ปิดอัตโนมัติเมื่อผู้ใช้ตั้งค่า "ลดการเคลื่อนไหว" หรือไม่มี Anime.js (หน้าแสดงผลปกติทันที ไม่ซ่อนเนื้อหา) */
 (function () {
-  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var reduce = (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || document.documentElement.classList.contains('a11y-nomotion');
   function run() {
     var A = window.anime, els = [].slice.call(document.querySelectorAll('[data-anim]'));
     if (!els.length || reduce || !A || !A.animate || !('IntersectionObserver' in window)) return;

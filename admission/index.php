@@ -9,7 +9,7 @@ require __DIR__ . '/partials/header.php';
 <section class="bg-gradient-to-br from-maroon to-maroon-dk text-white relative overflow-hidden">
   <div class="absolute -right-20 -top-20 w-[360px] h-[360px] rounded-full border-[48px] border-saffron/15"></div>
   <div class="max-w-6xl mx-auto px-4 py-12 pb-16 relative">
-    <span class="inline-block bg-saffron text-maroon-dk font-bold rounded-full px-4 py-0.5 text-sm"><?= e($open ? t('เปิดรับสมัครแล้ว', 'Applications are open') : t('ยังไม่อยู่ในช่วงรับสมัคร', 'Applications are not open at the moment')) ?></span>
+    <span class="inline-block bg-saffron text-ink font-bold rounded-full px-4 py-0.5 text-sm"><?= e($open ? t('เปิดรับสมัครแล้ว', 'Applications are open') : t('ยังไม่อยู่ในช่วงรับสมัคร', 'Applications are not open at the moment')) ?></span>
     <h2 class="text-3xl md:text-4xl font-extrabold leading-[1.5] md:leading-[1.45] mt-4"><?php if (is_en()): ?>Your first step towards<br>an education of wisdom and virtue<?php else: ?>ก้าวแรกสู่การศึกษา<br>ที่สร้างปัญญาและคุณธรรม<?php endif; ?></h2>
     <p class="mt-4 max-w-xl opacity-95 leading-relaxed"><?= e(t('สมัครเรียนออนไลน์ ติดตามสถานะได้ตลอด ๒๔ ชั่วโมง และรับแจ้งผลทางอีเมล โดยไม่ต้องเดินทางมายื่นเอกสาร', 'Apply online, track your status around the clock and receive your results by e-mail, with no need to travel to submit documents.')) ?></p>
     <p class="mt-2 text-sm opacity-90 leading-relaxed"><?= e(t('ช่วงรับสมัคร: ', 'Application period: ')) ?><?= e(thai_date(cfg('cycle.open'))) ?> – <?= e(thai_date(cfg('cycle.close'))) ?></p>

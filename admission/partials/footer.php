@@ -14,6 +14,12 @@
     <?php if ($cp = contact_person()): ?><p><?= icon('user') ?> <b>ผู้รับผิดชอบการรับสมัคร:</b> <?= e($cp['name']) ?><?= $cp['phone'] !== '' ? ' · โทร. ' . e($cp['phone']) : '' ?><?= $cp['email'] !== '' ? ' · ' . e($cp['email']) : '' ?></p><?php endif; ?>
     <p class="opacity-80">ข้อมูลส่วนบุคคลของท่านได้รับการคุ้มครองตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. ๒๕๖๒</p>
     <?php endif; ?>
+    <?php $F = fn(string $th, string $en): string => !empty($isAdminArea) ? $th : t($th, $en); $yr = is_en() && empty($isAdminArea) ? date('Y') : (string)((int)date('Y') + 543); ?>
+    <p class="pt-2 mt-2 border-t border-white/25 flex flex-wrap items-center gap-x-4 gap-y-1">
+      <a href="<?= e(href('accessibility.php')) ?>" class="underline font-semibold inline-flex items-center min-h-[24px]"><?= icon('eye') ?>&nbsp;<?= e($F('ช่วยเหลือการเข้าถึง', 'Accessibility help')) ?></a>
+      <a href="<?= e(href('about.php')) ?>" class="underline font-semibold inline-flex items-center min-h-[24px]"><?= icon('info') ?>&nbsp;<?= e($F('เกี่ยวกับระบบ', 'About')) ?> · <?= e(!empty($isAdminArea) ? app_version()['label'] : app_version_label()) ?></a>
+      <span class="opacity-90">© <?= e($yr) ?> <?= e(is_en() && empty($isAdminArea) ? (cfg('contact.office_en') ?: 'Mahachulalongkornrajavidyalaya University, Phrae Campus') : 'มหาวิทยาลัยมหาจุฬาลงกรณราชวิทยาลัย วิทยาเขตแพร่') ?> <?= e($F('สงวนลิขสิทธิ์', 'All rights reserved')) ?></span>
+    </p>
   </div>
 </footer>
 <?php if (empty($isAdminArea)): ?>
@@ -23,15 +29,11 @@
 <?php if (!empty($needQr)) echo qr_scripts(), "\n"; ?>
 <script src="<?= e(href('assets/vendor/animejs/anime.umd.min.js')) ?>" defer></script>
 <script src="<?= e(href('assets/js/motion.js')) ?>" defer></script>
+<script src="<?= e(href('assets/js/a11y.js')) ?>" defer></script>
 <script>
 (function(){
   var NAVY='#B0006A';
-  // ขนาดอักษร (จำไว้ในเบราว์เซอร์)
-  var root=document.documentElement;
-  function setFs(v){root.style.setProperty('--fs',v+'px');try{localStorage.setItem('adm-fs',v)}catch(e){}}
-  try{var s=localStorage.getItem('adm-fs');if(s)setFs(s)}catch(e){}
   document.addEventListener('click',function(e){
-    var b=e.target.closest('[data-fs]'); if(b){setFs(b.dataset.fs);return}
     // กล่องยืนยัน SweetAlert ก่อนส่งฟอร์ม
     var c=e.target.closest('[data-confirm]');
     if(c){

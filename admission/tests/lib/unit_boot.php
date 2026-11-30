@@ -10,5 +10,5 @@ if (!defined('UNIT_BOOTED')) {
         foreach (explode('.', $path) as $k) { if (!is_array($v) || !array_key_exists($k, $v)) return $default; $v = $v[$k]; }
         return $v;
     }
-    foreach (['db', 'i18n', 'helpers', 'form_widgets', 'fees', 'options', 'promo', 'auth', 'mailer', 'mail_templates', 'migrate', 'notify', 'backup'] as $f) require_once APP_ROOT . "/app/$f.php";
+    foreach (['db', 'i18n', 'helpers', 'form_widgets', 'fees', 'options', 'promo', 'version', 'auth', 'mailer', 'mail_templates', 'migrate', 'notify', 'backup'] as $f) require_once APP_ROOT . "/app/$f.php";
 }

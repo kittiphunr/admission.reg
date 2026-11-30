@@ -6,5 +6,7 @@ admission/storage/install.lock
 admission/storage/install_code.txt
 admission/storage/backups/
 admission/storage/promo/
+admission/deploy/dist/
+admission/version.json
 admission/storage/mail-attempts.json
 admission/storage/dns-check.json

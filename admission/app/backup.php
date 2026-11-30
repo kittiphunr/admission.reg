@@ -566,7 +566,7 @@ function bk_run(array $opt = []): array
         bk_log("เริ่มสำรอง $id (" . $opt['source'] . ')');
 
         $zlib = function_exists('gzopen'); $gz = $zlib ? '.gz' : '';
-        $mf = ['id' => $id, 'created_at' => date('c'), 'source' => $opt['source'], 'php' => PHP_VERSION, 'database' => cfg('db.name'), 'encrypted' => false, 'artifacts' => [], 'tables' => [], 'files' => ['count' => 0, 'bytes' => 0, 'included' => false]];
+        $mf = ['id' => $id, 'created_at' => date('c'), 'source' => $opt['source'], 'php' => PHP_VERSION, 'app_version' => app_version()['version'], 'app_build' => app_version()['build'], 'database' => cfg('db.name'), 'encrypted' => false, 'artifacts' => [], 'tables' => [], 'files' => ['count' => 0, 'bytes' => 0, 'included' => false]];
 
         // 1) ฐานข้อมูล
         $d = bk_dump_db("$dir/db.sql$gz");

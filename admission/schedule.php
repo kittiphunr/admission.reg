@@ -28,7 +28,7 @@ require __DIR__ . '/partials/header.php';
     <?php foreach ($byDate as $d => $list): $past = $d < $today; ?>
       <section class="<?= $past ? 'opacity-70' : '' ?>">
         <h3 class="font-bold text-lg text-maroon-dk flex items-center gap-2"><?= icon('calendar') ?> <?= e(thai_date_long($d)) ?>
-          <?php if ($d === $today): ?><span class="rounded-full bg-saffron text-maroon-dk text-xs font-bold px-3 py-0.5"><?= e(t('วันนี้', 'Today')) ?></span><?php elseif ($past): ?><span class="text-xs text-muted"><?= e(t('(ผ่านไปแล้ว)', '(past)')) ?></span><?php endif; ?></h3>
+          <?php if ($d === $today): ?><span class="rounded-full bg-saffron text-ink text-xs font-bold px-3 py-0.5"><?= e(t('วันนี้', 'Today')) ?></span><?php elseif ($past): ?><span class="text-xs text-muted"><?= e(t('(ผ่านไปแล้ว)', '(past)')) ?></span><?php endif; ?></h3>
         <div class="mt-2 grid gap-3">
           <?php foreach ($list as $s): ?>
             <div class="<?= CARD_CLS ?> !p-4 flex flex-wrap gap-x-6 gap-y-1 items-start">
