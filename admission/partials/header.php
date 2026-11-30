@@ -160,9 +160,9 @@ $userName = $isAdminArea ? ($ad['name'] ?? '') : ($u['full_name'] ?? '');
   <?php endif; ?>
     <div class="app-main-col">
 <?php if ($isAdminArea && current_admin() && basename($script) !== 'migrate.php' && ($pend = schema_pending())): ?>
-<div class="bg-[#FFF5DB] border-b border-[#F0D9A0]"><div class="max-w-6xl mx-auto px-4 py-3"><?= icon('alert-triangle') ?> ฐานข้อมูลยังไม่ได้อัปเดตสำหรับฟีเจอร์ใหม่ (<?= count($pend) ?> รายการ) — <a class="underline font-bold text-maroon" href="<?= e(href('admin/migrate.php')) ?>">อัปเดตตอนนี้</a></div></div>
+<div class="app-alert app-alert-warn" role="status"><div class="app-alert-in"><?= icon('alert-triangle') ?> ฐานข้อมูลยังไม่ได้อัปเดตสำหรับฟีเจอร์ใหม่ (<?= count($pend) ?> รายการ) — <a class="underline font-bold text-maroon" href="<?= e(href('admin/migrate.php')) ?>">อัปเดตตอนนี้</a></div></div>
 <?php endif; ?>
 <?php if ($isAdminArea && current_admin() && bk_is_stale() && basename($script) !== 'backups.php'): $bkAge = bk_age_hours(); ?>
-<div class="bg-[#FDECEA] border-b border-[#F3B8B3]"><div class="max-w-6xl mx-auto px-4 py-3"><?= icon('life-buoy') ?> <?= $bkAge === null ? 'ยังไม่เคยมีการสำรองข้อมูล' : 'ไม่มีการสำรองข้อมูลสำเร็จมาแล้ว ' . (int)$bkAge . ' ชั่วโมง' ?> — <a class="underline font-bold text-maroon" href="<?= e(href('admin/backups.php')) ?>">ตั้งค่า/สำรองข้อมูลตอนนี้</a></div></div>
+<div class="app-alert app-alert-danger" role="status"><div class="app-alert-in"><?= icon('life-buoy') ?> <?= $bkAge === null ? 'ยังไม่เคยมีการสำรองข้อมูล' : 'ไม่มีการสำรองข้อมูลสำเร็จมาแล้ว ' . (int)$bkAge . ' ชั่วโมง' ?> — <a class="underline font-bold text-maroon" href="<?= e(href('admin/backups.php')) ?>">ตั้งค่า/สำรองข้อมูลตอนนี้</a></div></div>
 <?php endif; ?>
 <main id="main" tabindex="-1" class="flex-1 outline-none">

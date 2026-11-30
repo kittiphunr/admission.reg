@@ -102,7 +102,7 @@ $row = fn($k, $v) => '<dt class="text-muted">' . e($k) . '</dt><dd class="font-s
       <h3 class="font-bold text-maroon mb-2">เปลี่ยนสถานะ / แจ้งผู้สมัคร</h3>
       <form method="post" class="space-y-3" data-lock>
         <?= csrf_field() ?><input type="hidden" name="id" value="<?= $app['id'] ?>">
-        <select name="status" class="<?= INPUT_CLS ?>">
+        <select name="status" aria-label="สถานะใบสมัคร" class="<?= INPUT_CLS ?>">
           <?php foreach (['pending', 'approved', 'revision', 'rejected'] as $s): ?>
             <option value="<?= $s ?>" <?= $app['status'] === $s ? 'selected' : '' ?>><?= e(STATUS_LABELS[$s]) ?></option><?php endforeach; ?>
         </select>
