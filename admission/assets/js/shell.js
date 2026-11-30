@@ -69,6 +69,18 @@
       }
     });
   });
+
+  /* สารบัญแบบฟอร์ม: เลื่อนไปยังส่วนที่เลือก (ส่วนเอกสารมี 2 แบบตามประเภทผู้สมัคร จึงหาอันที่แสดงอยู่) และไฮไลต์ส่วนที่กำลังอ่าน */
+  var tocLinks = [].slice.call(document.querySelectorAll('.form-toc a[data-toc]'));
+  if (tocLinks.length) {
+    function secEl(n) { var e = document.getElementById('sec-' + n); if (e) return e; return [].slice.call(document.querySelectorAll('[data-sec="' + n + '"]')).filter(function (x) { return !x.hidden; })[0] || null; }
+    tocLinks.forEach(function (a) { a.addEventListener('click', function (e) { var t = secEl(a.dataset.toc); if (!t) return; e.preventDefault(); var still = (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || h.classList.contains('a11y-nomotion'); t.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }); var hd = t.querySelector('h3'); if (hd) { hd.setAttribute('tabindex', '-1'); hd.focus({ preventScroll: true }); } }); });
+    if ('IntersectionObserver' in window) {
+      var cur = null;
+      var io = new IntersectionObserver(function (list) { list.forEach(function (en) { if (en.isIntersecting) cur = en.target; }); if (!cur) return; var n = (cur.id || '').replace(/^sec-(\d+).*$/, '$1') || cur.dataset.sec; tocLinks.forEach(function (a) { if (a.dataset.toc === n) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); }, { rootMargin: '-25% 0px -60% 0px' });
+      [].forEach.call(document.querySelectorAll('section[id^="sec-"]'), function (x) { io.observe(x); });
+    }
+  }
   var nav = document.querySelector('.rail .rail-nav'), pop = null, popTok = 0;
   function wide() { return window.matchMedia && matchMedia('(min-width:1024px)').matches; }
   function still() { return (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || h.classList.contains('a11y-nomotion'); }
