@@ -8,7 +8,7 @@
   function apply(){
     h.style.setProperty('--fs',st.fs+'px');
     if(st.palette)h.setAttribute('data-palette',st.palette);else h.removeAttribute('data-palette');
-    var ps=panel.querySelector('[data-palette]');if(ps)ps.value=st.palette||'';
+    [].forEach.call(panel.querySelectorAll('[data-pal]'),function(b){var on=(b.dataset.pal||'')===(st.palette||'');b.setAttribute('aria-pressed',String(on));if(on){var n=panel.querySelector('[data-palname]');if(n)n.textContent=b.getAttribute('aria-label')}});
     if(st.contrast)h.setAttribute('data-contrast',st.contrast);else h.removeAttribute('data-contrast');
     h.classList.toggle('a11y-space',!!st.space);h.classList.toggle('a11y-links',!!st.links);h.classList.toggle('a11y-nomotion',!!st.nomotion);
     [].forEach.call(panel.querySelectorAll('[data-contrast]'),function(b){b.setAttribute('aria-pressed',String((b.dataset.contrast||'')===st.contrast))});
@@ -28,11 +28,12 @@
     var b=e.target.closest('button');if(!b)return;
     if(b.dataset.size==='up'){step(1)}else if(b.dataset.size==='down'){step(-1)}else if(b.dataset.size==='reset'){st.fs=16}
     else if(b.hasAttribute('data-contrast')){st.contrast=b.dataset.contrast||''}
+    else if(b.hasAttribute('data-pal')){st.palette=b.dataset.pal||''}
     else if(b.hasAttribute('data-reset')){st={fs:16,contrast:'',space:0,links:0,nomotion:0,palette:''}}
     else if(b.hasAttribute('data-close')){close();return}
     else return;
     save();apply();say(b.getAttribute('data-say')||'');
   });
-  panel.addEventListener('change',function(e){var i=e.target;if(i.hasAttribute&&i.hasAttribute('data-palette')){st.palette=i.value;save();apply();return}if(i.dataset&&i.dataset.opt){st[i.dataset.opt]=i.checked?1:0;save();apply()}});
+  panel.addEventListener('change',function(e){var i=e.target;if(i.dataset&&i.dataset.opt){st[i.dataset.opt]=i.checked?1:0;save();apply()}});
   apply();
 })();

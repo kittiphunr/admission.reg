@@ -87,36 +87,33 @@ $userName = $isAdminArea ? ($ad['name'] ?? '') : ($u['full_name'] ?? '');
     </div>
   </header>
 <div id="a11y-panel" role="dialog" aria-labelledby="a11y-title" hidden>
-  <button type="button" class="a11y-close" data-close aria-label="<?= e($L('ปิดแผงช่วยการมองเห็น', 'Close visual assistance panel')) ?>"><?= icon('x') ?></button>
+  <button type="button" class="a11y-close" data-close aria-label="<?= e($L('ปิดแผงช่วยการมองเห็น', 'Close visual assistance panel')) ?>"><?= icon('x', '1.1rem') ?></button>
   <h2 id="a11y-title"><?= e($L('ช่วยการมองเห็น', 'Visual assistance')) ?></h2>
   <fieldset><legend><?= e($L('ขนาดตัวอักษร', 'Text size')) ?></legend>
-    <div class="a11y-row">
-      <button type="button" data-size="down" data-say="<?= e($L('ลดขนาดตัวอักษรแล้ว', 'Text size decreased')) ?>" aria-label="<?= e($L('ลดขนาดตัวอักษร', 'Decrease text size')) ?>">A−</button>
+    <div class="a11y-size">
+      <button type="button" class="dp-opt" data-size="down" data-say="<?= e($L('ลดขนาดตัวอักษรแล้ว', 'Text size decreased')) ?>" aria-label="<?= e($L('ลดขนาดตัวอักษร', 'Decrease text size')) ?>">A−</button>
       <span data-size-now aria-live="polite">100%</span>
-      <button type="button" data-size="up" data-say="<?= e($L('เพิ่มขนาดตัวอักษรแล้ว', 'Text size increased')) ?>" aria-label="<?= e($L('เพิ่มขนาดตัวอักษร', 'Increase text size')) ?>">A+</button>
-      <button type="button" data-size="reset" data-say="<?= e($L('ขนาดตัวอักษรกลับเป็นปกติ', 'Text size reset')) ?>"><?= e($L('ปกติ', 'Normal')) ?></button>
+      <button type="button" class="dp-opt" data-size="up" data-say="<?= e($L('เพิ่มขนาดตัวอักษรแล้ว', 'Text size increased')) ?>" aria-label="<?= e($L('เพิ่มขนาดตัวอักษร', 'Increase text size')) ?>">A+</button>
+      <button type="button" class="dp-opt" data-size="reset" data-say="<?= e($L('ขนาดตัวอักษรกลับเป็นปกติ', 'Text size reset')) ?>"><?= e($L('ปกติ', 'Normal')) ?></button>
     </div></fieldset>
   <fieldset><legend><?= e($L('สีและความคมชัด', 'Colour and contrast')) ?></legend>
     <div class="a11y-row">
-      <button type="button" data-contrast="" aria-pressed="true" data-say="<?= e($L('ใช้สีปกติ', 'Normal colours')) ?>"><?= e($L('สีปกติ', 'Normal')) ?></button>
-      <button type="button" data-contrast="dark" aria-pressed="false" data-say="<?= e($L('ใช้โหมดพื้นดำ ตัวอักษรเหลืองขาว', 'High contrast dark mode on')) ?>"><?= e($L('พื้นดำ ตัวเหลือง/ขาว', 'Dark, high contrast')) ?></button>
-      <button type="button" data-contrast="light" aria-pressed="false" data-say="<?= e($L('ใช้โหมดพื้นขาว ตัวอักษรดำ', 'High contrast light mode on')) ?>"><?= e($L('พื้นขาว ตัวดำ', 'Light, high contrast')) ?></button>
+      <button type="button" class="dp-opt" data-contrast="" aria-pressed="true" data-say="<?= e($L('ใช้สีปกติ', 'Normal colours')) ?>"><?= e($L('สีปกติ', 'Normal')) ?></button>
+      <button type="button" class="dp-opt" data-contrast="dark" aria-pressed="false" data-say="<?= e($L('ใช้โหมดพื้นดำ ตัวอักษรเหลืองขาว', 'High contrast dark mode on')) ?>"><?= e($L('พื้นดำ ตัวเหลือง/ขาว', 'Dark, high contrast')) ?></button>
+      <button type="button" class="dp-opt" data-contrast="light" aria-pressed="false" data-say="<?= e($L('ใช้โหมดพื้นขาว ตัวอักษรดำ', 'High contrast light mode on')) ?>"><?= e($L('พื้นขาว ตัวดำ', 'Light, high contrast')) ?></button>
     </div></fieldset>
-  <fieldset><legend><?= e($L('ชุดสีของเว็บไซต์', 'Site colour theme')) ?></legend>
-    <div class="a11y-row"><label class="sr-only" for="a11y-palette"><?= e($L('ชุดสีของเว็บไซต์', 'Site colour theme')) ?></label>
-      <select id="a11y-palette" data-palette class="a11y-sel">
-        <option value=""><?= e($L('ชมพูเบอร์รี (ค่าเริ่มต้น)', 'Berry pink (default)')) ?></option><option value="green"><?= e($L('เขียว', 'Green')) ?></option><option value="teal"><?= e($L('เขียวน้ำทะเล', 'Teal')) ?></option><option value="blue"><?= e($L('น้ำเงิน', 'Blue')) ?></option><option value="violet"><?= e($L('ม่วง', 'Violet')) ?></option><option value="orange"><?= e($L('ส้ม', 'Orange')) ?></option>
-      </select></div></fieldset>
+  <fieldset><legend><?= e($L('ชุดสีของเว็บไซต์', 'Site colour theme')) ?> <b class="dp-palname" data-palname></b></legend>
+    <div class="dp-pals"><button type="button" class="dp-pair" data-pal="" aria-pressed="false" title="<?= e($L('ชมพูเบอร์รี (ค่าเริ่มต้น)', 'Berry pink (default)')) ?>" aria-label="<?= e($L('ชมพูเบอร์รี (ค่าเริ่มต้น)', 'Berry pink (default)')) ?>"><i style="background:rgb(176 0 106)"></i></button><button type="button" class="dp-pair" data-pal="green" aria-pressed="false" title="<?= e($L('เขียว', 'Green')) ?>" aria-label="<?= e($L('เขียว', 'Green')) ?>"><i style="background:rgb(4 120 87)"></i></button><button type="button" class="dp-pair" data-pal="teal" aria-pressed="false" title="<?= e($L('เขียวน้ำทะเล', 'Teal')) ?>" aria-label="<?= e($L('เขียวน้ำทะเล', 'Teal')) ?>"><i style="background:rgb(15 118 110)"></i></button><button type="button" class="dp-pair" data-pal="blue" aria-pressed="false" title="<?= e($L('น้ำเงิน', 'Blue')) ?>" aria-label="<?= e($L('น้ำเงิน', 'Blue')) ?>"><i style="background:rgb(29 78 216)"></i></button><button type="button" class="dp-pair" data-pal="violet" aria-pressed="false" title="<?= e($L('ม่วง', 'Violet')) ?>" aria-label="<?= e($L('ม่วง', 'Violet')) ?>"><i style="background:rgb(109 40 217)"></i></button><button type="button" class="dp-pair" data-pal="orange" aria-pressed="false" title="<?= e($L('ส้ม', 'Orange')) ?>" aria-label="<?= e($L('ส้ม', 'Orange')) ?>"><i style="background:rgb(194 65 12)"></i></button></div></fieldset>
   <fieldset><legend><?= e($L('การอ่าน', 'Reading')) ?></legend>
-    <div class="a11y-row" style="flex-direction:column;align-items:stretch">
-      <label class="a11y-opt"><input type="checkbox" data-opt="space"> <?= e($L('เพิ่มระยะบรรทัดและตัวอักษร', 'Increase line and letter spacing')) ?></label>
-      <label class="a11y-opt"><input type="checkbox" data-opt="links"> <?= e($L('ขีดเส้นใต้ลิงก์ทั้งหมด', 'Underline all links')) ?></label>
-      <label class="a11y-opt"><input type="checkbox" data-opt="nomotion"> <?= e($L('ปิดแอนิเมชันและมาสคอต', 'Stop animations and mascot')) ?></label>
+    <div class="a11y-row col">
+      <label class="a11y-tg"><span><?= e($L('เพิ่มระยะบรรทัดและตัวอักษร', 'Increase line and letter spacing')) ?></span><input type="checkbox" data-opt="space"><span class="a11y-sw" aria-hidden="true"></span></label>
+      <label class="a11y-tg"><span><?= e($L('ขีดเส้นใต้ลิงก์ทั้งหมด', 'Underline all links')) ?></span><input type="checkbox" data-opt="links"><span class="a11y-sw" aria-hidden="true"></span></label>
+      <label class="a11y-tg"><span><?= e($L('ปิดแอนิเมชันและมาสคอต', 'Stop animations and mascot')) ?></span><input type="checkbox" data-opt="nomotion"><span class="a11y-sw" aria-hidden="true"></span></label>
     </div></fieldset>
   <?php if (!$isAdminArea): ?><fieldset><legend><?= e(t('มาสคอต', 'Mascot')) ?></legend>
-    <div class="a11y-row"><label class="sr-only" for="mascotSelect"><?= e(t('เลือกมาสคอตประจำเว็บไซต์', 'Choose a website mascot')) ?></label>
-      <select id="mascotSelect" class="a11y-sel"><option value="off"><?= e(t('ปิด', 'Off')) ?></option><option value="fox"><?= e(t('จิ้งจอก', 'Fox')) ?></option><option value="cat"><?= e(t('แมว', 'Cat')) ?></option><option value="otter"><?= e(t('นากน้ำ', 'Otter')) ?></option><option value="panda"><?= e(t('แพนด้า', 'Panda')) ?></option><option value="penguin"><?= e(t('เพนกวิน', 'Penguin')) ?></option><option value="bunny"><?= e(t('กระต่าย', 'Bunny')) ?></option></select></div></fieldset><?php endif; ?>
-  <div class="a11y-row" style="margin-top:.75rem"><button type="button" data-reset data-say="<?= e($L('ล้างการตั้งค่าทั้งหมดแล้ว', 'All settings reset')) ?>"><?= e($L('ล้างการตั้งค่าทั้งหมด', 'Reset all')) ?></button></div>
+    <label class="sr-only" for="mascotSelect"><?= e(t('เลือกมาสคอตประจำเว็บไซต์', 'Choose a website mascot')) ?></label>
+    <select id="mascotSelect" class="a11y-sel"><option value="off"><?= e(t('ปิด', 'Off')) ?></option><option value="fox"><?= e(t('จิ้งจอก', 'Fox')) ?></option><option value="cat"><?= e(t('แมว', 'Cat')) ?></option><option value="otter"><?= e(t('นากน้ำ', 'Otter')) ?></option><option value="panda"><?= e(t('แพนด้า', 'Panda')) ?></option><option value="penguin"><?= e(t('เพนกวิน', 'Penguin')) ?></option><option value="bunny"><?= e(t('กระต่าย', 'Bunny')) ?></option></select></fieldset><?php endif; ?>
+  <button type="button" class="a11y-reset" data-reset data-say="<?= e($L('ล้างการตั้งค่าทั้งหมดแล้ว', 'All settings reset')) ?>"><?= e($L('ล้างการตั้งค่าทั้งหมด', 'Reset all')) ?></button>
   <p class="a11y-note"><?= e($L('การตั้งค่าจำไว้ในเบราว์เซอร์นี้เท่านั้น · ซูมหน้าจอด้วยเบราว์เซอร์ได้ถึง 200% · ใช้ Tab และ Esc ได้', 'Settings are kept in this browser only. You can also zoom to 200% in the browser. Use Tab and Esc.')) ?> <a href="<?= e(href('accessibility.php')) ?>" class="underline"><?= e($L('คำแถลงการเข้าถึงเว็บไซต์', 'Accessibility statement')) ?></a></p>
   <p class="sr-only" role="status" data-live></p>
 </div>
