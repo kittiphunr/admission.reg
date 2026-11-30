@@ -26,4 +26,20 @@ return function (Suite $s) {
         $u->submit('/apply.php', ['action' => 'save', 'prefix' => 'นาย', 'monk_stay' => 'Campus', 'monk_consent_name' => 'x', 'monk_stay_note' => 'y']);
         $d = $t->one('SELECT * FROM applications WHERE id=?', [$row['id']]); $t->eq('เปลี่ยนเป็นฆราวาส → ล้างที่พัก/ผู้ปกครอง', ['', '', '', ''], [$d['monk_stay'], $d['monk_stay_note'], $d['monk_consent_name'], $d['monk_consent_phone']]);
     });
+    $s->test('พระภิกษุ: สมณศักดิ์และตำแหน่งทางปกครอง (ไม่บังคับ) · สามเณร/ฆราวาสไม่เก็บ · แสดงหลังบ้านและใบสมัครพิมพ์', function (T $t) {
+        $t->reset(); $a = $t->admin(); $u = $t->registerUser('rk1@example.com'); $monk = $t->docs(['monk' => ['m.pdf', $t->pdf(), 'application/pdf']]);
+        $b = $u->get('/apply.php?lang=th')->body; foreach (['monk_rank', 'monk_duty', 'monk_duty_note'] as $n) $t->has("ฟอร์มมีช่อง $n", $b, 'name="' . $n . '"');
+        $full = ['monk_ordain_date' => '2021-05-01', 'monk_preceptor' => 'พระครูสมาธิ', 'lay_first_name' => 'ก', 'lay_last_name' => 'ข', 'monk_temple_addr' => '9 ต.ในเวียง', 'monk_temple_province' => 'แพร่'];
+        $r = $t->submitApp($u, 1, ['prefix' => 'พระ'] + $full + ['monk_rank' => '', 'monk_duty' => '', 'monk_duty_note' => ''], $monk); $t->redirect('ไม่กรอกสมณศักดิ์/ตำแหน่งก็ส่งได้ (ไม่บังคับ)', $r, 'dashboard.php');
+        $t->exec("UPDATE applications SET status='draft', submitted_at=NULL"); $r = $t->submitApp($u, 1, ['prefix' => 'พระ', 'monk_duty' => 'Chancellor'] + $full, $monk); $t->has('ตำแหน่งที่ไม่มีในรายการถูกปฏิเสธ', $r->text(), 'ตัวเลือกไม่ถูกต้อง');
+        $r = $t->submitApp($u, 1, ['prefix' => 'พระ', 'monk_rank' => str_repeat('ก', 101)] + $full, $monk); $t->ok('สมณศักดิ์ยาวเกินถูกปฏิเสธ', str_contains($r->text(), 'ยาวเกินไป') || str_contains($r->text(), 'Too long'));
+        $r = $t->submitApp($u, 1, ['prefix' => 'พระ', 'monk_rank' => 'พระครูสมุห์', 'monk_duty' => 'Teacher', 'monk_duty_note' => 'สอนบาลีไวยากรณ์'] + $full, $monk); $t->redirect('กรอกครบส่งสำเร็จ', $r, 'dashboard.php');
+        $row = $t->one('SELECT * FROM applications'); $t->eq('เก็บสมณศักดิ์/ตำแหน่ง', ['พระครูสมุห์', 'Teacher', 'สอนบาลีไวยากรณ์'], [$row['monk_rank'], $row['monk_duty'], $row['monk_duty_note']]);
+        $x = $a->get('/admin/view.php?id=' . $row['id'])->text(); foreach (['สมณศักดิ์', 'พระครูสมุห์', 'ครูสอนปริยัติธรรม', 'สอนบาลีไวยากรณ์'] as $m) $t->has("หลังบ้านแสดง $m", $x, $m);
+        $p = $u->get('/print.php?lang=th')->text(); foreach (['สมณศักดิ์', 'พระครูสมุห์', 'ตำแหน่ง/หน้าที่ในวัด'] as $m) $t->has("ใบสมัครพิมพ์: $m", $p, $m);
+        $pe = $u->get('/print.php?lang=en')->text(); foreach (['Ecclesiastical rank', 'Post at the temple', 'Teacher of Dhamma'] as $m) $t->has("ใบสมัครพิมพ์ EN: $m", $pe, $m);
+        // เปลี่ยนเป็นสามเณร → ล้าง
+        $t->exec("UPDATE applications SET status='draft', submitted_at=NULL"); $u->submit('/apply.php', ['action' => 'save', 'ordination' => 'novice', 'monk_rank' => 'x', 'monk_duty' => 'Abbot']);
+        $d = $t->one('SELECT * FROM applications'); $t->eq('เปลี่ยนเป็นสามเณร → ล้างสมณศักดิ์/ตำแหน่ง', ['', '', ''], [$d['monk_rank'], $d['monk_duty'], $d['monk_duty_note']]);
+    });
 };
