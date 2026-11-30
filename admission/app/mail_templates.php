@@ -150,7 +150,7 @@ function mail_status(array $app, string $status, string $note): array
         $label = status_label($status);
         $name = mail_person_name($app);
         [, $fg] = STATUS_COLORS[$status];
-        $accent = ['approved' => '#1E7A46', 'revision' => '#1F5E8C', 'rejected' => '#B3261E', 'pending' => '#C9922B'][$status] ?? '#C9922B';
+        $accent = ['approved' => '#17633A', 'revision' => '#1F5E8C', 'rejected' => '#B3261E', 'pending' => '#C9922B'][$status] ?? '#C9922B';
         $subject = t("แจ้งผลการตรวจสอบใบสมัคร {$app['app_no']}: {$label}", "Application {$app['app_no']} — review result: {$label}");
         $inner = mail_dear($name)
             . mail_p(t('งานรับสมัครนิสิตขอแจ้งผลการพิจารณาใบสมัครของท่าน ดังนี้', 'The Student Admissions Office would like to inform you of the outcome of the review of your application:'))
@@ -227,7 +227,7 @@ function mail_result(array $app, ?string $programName): array
         $name = mail_person_name($app);
         $r = $app['result'];
         $label = result_label($r) . ($r === 'reserve' && $app['result_rank'] ? t(' ลำดับที่ ', ' no. ') . $app['result_rank'] : '');
-        $accent = ['passed' => '#1E7A46', 'reserve' => '#9A6200', 'failed' => '#B3261E'][$r];
+        $accent = ['passed' => '#17633A', 'reserve' => '#9A6200', 'failed' => '#B3261E'][$r];
         $subject = t("ประกาศผลการคัดเลือก ใบสมัคร {$app['app_no']}: {$label}", "Admission result — Application {$app['app_no']}: {$label}");
         $msg = [
             'passed' => t('ขอแสดงความยินดี ท่านผ่านการคัดเลือกเข้าศึกษาต่อ กรุณาติดตามประกาศขั้นตอนการรายงานตัวและลงทะเบียนเรียนจากมหาวิทยาลัยอย่างใกล้ชิด',
@@ -262,7 +262,7 @@ function mail_payment_verified(array $app, array $pay): array
             : t('กรุณาดำเนินการรายงานตัวในระบบให้ครบถ้วนภายในกำหนด', 'Please complete your report-in in the system before the deadline.');
         $inner = mail_dear($name) . mail_p(t('มหาวิทยาลัยฯ ได้ตรวจสอบหลักฐานและยืนยันการรับชำระเงินของท่านเรียบร้อยแล้ว ดังนี้', 'The University has checked your evidence of payment and confirmed receipt of your payment, as follows:'))
             . mail_box([t('เลขที่ใบสมัคร', 'Application No.') => e($app['app_no']), t('รายการ', 'Item') => e($kind), t('จำนวนเงิน', 'Amount') => e(money($pay['amount'])) . t(' บาท', ' THB'),
-                        t('เลขที่หลักฐาน', 'Receipt No.') => e($pay['receipt_no']), t('วันที่ชำระ', 'Date paid') => e(thai_date($pay['paid_at'], true))], '#1E7A46')
+                        t('เลขที่หลักฐาน', 'Receipt No.') => e($pay['receipt_no']), t('วันที่ชำระ', 'Date paid') => e(thai_date($pay['paid_at'], true))], '#17633A')
             . mail_p(e($next));
         $html = mail_layout(t('ยืนยันการรับชำระเงินแล้ว', 'Your payment has been confirmed'), t('ยืนยันการรับชำระเงิน', 'Payment confirmation'), $inner, ['url' => url('dashboard.php'), 'label' => t('ดูสถานะและพิมพ์หลักฐานการชำระเงิน', 'View status and print your receipt')]);
         $text = mail_dear_text($name) . t("\n\nยืนยันการรับชำระ{$kind} จำนวน ", "\n\nWe confirm receipt of your payment ({$kind}) of ") . money($pay['amount']) . t(" บาท\nเลขที่หลักฐาน: {$pay['receipt_no']}\nใบสมัคร: {$app['app_no']}\n\n{$next}\n\nพิมพ์หลักฐาน: ", " THB\nReceipt No.: {$pay['receipt_no']}\nApplication No.: {$app['app_no']}\n\n{$next}\n\nPrint your receipt: ") . url('dashboard.php');
@@ -295,10 +295,10 @@ function mail_reportin_ok(array $app, ?string $programName, ?string $studentNo, 
         $programName = mail_prog_name($programName);
         $name = mail_person_name($app);
         $subject = t("ยืนยันการรายงานตัวนิสิตใหม่ ใบสมัคร {$app['app_no']}", "New student report-in confirmed — Application {$app['app_no']}");
-        $rows = [t('เลขที่ใบสมัคร', 'Application No.') => e($app['app_no']), t('สาขาวิชา', 'Program') => e($programName ?? '-'), t('สถานะ', 'Status') => '<span style="color:#1E7A46">' . e(report_label('verified')) . '</span>'];
+        $rows = [t('เลขที่ใบสมัคร', 'Application No.') => e($app['app_no']), t('สาขาวิชา', 'Program') => e($programName ?? '-'), t('สถานะ', 'Status') => '<span style="color:#17633A">' . e(report_label('verified')) . '</span>'];
         if ($studentNo) $rows[t('รหัสนิสิต', 'Student ID')] = '<span style="font-size:18px;color:#B0006A">' . e($studentNo) . '</span>';
         $inner = mail_dear($name) . mail_p(t('มหาวิทยาลัยฯ ได้ตรวจสอบเอกสารการรายงานตัวของท่านเรียบร้อยแล้ว ขอต้อนรับเข้าสู่ครอบครัว มจร.วิทยาเขตแพร่', 'The University has checked your report-in documents. Welcome to the MCU Phrae Campus family!'))
-            . mail_box($rows, '#1E7A46');
+            . mail_box($rows, '#17633A');
         if ($note) $inner .= '<div style="margin:0 0 14px;padding:14px 16px;background:#FFF8E6;border:1px solid #F0D9A0;border-radius:8px;font-size:15px"><b>' . t('แจ้งเพิ่มเติม:', 'Additional information:') . '</b> ' . nl2br(e($note)) . '</div>';
         $inner .= mail_p(t('กรุณาติดตามประกาศการปฐมนิเทศและการลงทะเบียนเรียนจากมหาวิทยาลัย', 'Please follow the University\'s announcements on orientation and course registration.'));
         $html = mail_layout(t('ขอต้อนรับนิสิตใหม่', 'Welcome, new student'), t('รายงานตัวเรียบร้อย', 'Report-in complete'), $inner, ['url' => url('dashboard.php'), 'label' => t('ดูสถานะและพิมพ์แบบรายงานตัว', 'View status and print your report-in form')]);

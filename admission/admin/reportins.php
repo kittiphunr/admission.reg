@@ -50,7 +50,7 @@ require dirname(__DIR__) . '/partials/header.php';
 <div class="max-w-6xl mx-auto px-4 py-8 space-y-5">
   <div class="flex flex-wrap items-center gap-3">
     <h2 class="text-2xl font-bold text-maroon">รายงานตัวนิสิตใหม่</h2>
-    <form method="get" class="ml-auto"><select name="program" class="<?= INPUT_CLS ?> !w-auto" onchange="this.form.submit()"><?php foreach ($programs as $p): ?><option value="<?= $p['id'] ?>" <?= (int)$p['id'] === $pid ? 'selected' : '' ?>><?= e($p['name']) ?></option><?php endforeach; ?></select></form>
+    <form method="get" class="ml-auto"><select name="program" aria-label="เลือกสาขา" class="<?= INPUT_CLS ?> !w-auto" onchange="this.form.submit()"><?php foreach ($programs as $p): ?><option value="<?= $p['id'] ?>" <?= (int)$p['id'] === $pid ? 'selected' : '' ?>><?= e($p['name']) ?></option><?php endforeach; ?></select></form>
   </div>
   <section class="<?= CARD_CLS ?> flex flex-wrap items-center gap-4">
     <div class="text-sm">ช่วงรายงานตัว: <b><?= $prog['report_open'] ? e(thai_date($prog['report_open'])) : 'ยังไม่กำหนด' ?> – <?= $prog['report_close'] ? e(thai_date($prog['report_close'])) : 'ยังไม่กำหนด' ?></b>

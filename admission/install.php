@@ -197,12 +197,12 @@ if ($step === 1) {
     $warn = array_filter($R, fn($r) => !$r['ok'] && !$r['blocker']);
     $body = '<h2 class="text-xl font-bold text-maroon mb-3">ตรวจความพร้อมของโฮสต์</h2><div class="overflow-x-auto"><table class="w-full text-left">';
     foreach ($R as $r) {
-        $icon = $r['ok'] ? '<span class="text-[#1E7A46]">' . icon('check') . '</span>' : ($r['blocker'] ? '<span class="text-red-600">' . icon('x') . '</span>' : '<span class="text-[#9A6200]">' . icon('alert-triangle') . '</span>');
+        $icon = $r['ok'] ? '<span class="text-[#17633A]">' . icon('check') . '</span>' : ($r['blocker'] ? '<span class="text-red-600">' . icon('x') . '</span>' : '<span class="text-[#9A6200]">' . icon('alert-triangle') . '</span>');
         $body .= '<tr class="border-t border-line align-top"><td class="py-2 pr-2 w-8">' . $icon . '</td><td class="py-2 font-semibold">' . ie($r['label']) . '<div class="font-normal text-sm text-muted">' . ie($r['detail']) . '</div></td></tr>';
     }
     $body .= '</table></div>';
     if ($blockers) $body .= '<div class="mt-5 rounded-lg border-l-8 border-red-600 bg-red-50 p-4">พบ ' . count($blockers) . ' รายการที่ต้องแก้ไขก่อน แล้ว <a class="underline text-maroon font-bold" href="install.php?step=1">ตรวจอีกครั้ง</a></div>';
-    else $body .= '<div class="mt-5 rounded-lg border-l-8 border-[#1E7A46] bg-[#DDF0E4] p-4">โฮสต์พร้อมติดตั้ง' . ($warn ? ' (มีคำเตือน ' . count($warn) . ' รายการ ติดตั้งต่อได้)' : '') . '</div>
+    else $body .= '<div class="mt-5 rounded-lg border-l-8 border-[#17633A] bg-[#DDF0E4] p-4">โฮสต์พร้อมติดตั้ง' . ($warn ? ' (มีคำเตือน ' . count($warn) . ' รายการ ติดตั้งต่อได้)' : '') . '</div>
       <p class="mt-5"><a class="' . BTN . '" href="install.php?step=2">ถัดไป: ตั้งค่าฐานข้อมูล ' . icon('arrow-right') . '</a></p>';
     page('ตรวจความพร้อม', $body, 1);
     exit;

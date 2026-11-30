@@ -59,9 +59,9 @@ require dirname(__DIR__) . '/partials/header.php';
 
   <form method="get" class="flex flex-wrap gap-2 items-center">
     <input class="<?= INPUT_CLS ?> !w-64" name="q" value="<?= e($fQ) ?>" placeholder="ค้นหาเลขที่/ชื่อ/อีเมล/โทรศัพท์">
-    <select class="<?= INPUT_CLS ?> !w-auto" name="status"><option value="">ทุกสถานะ</option>
+    <select class="<?= INPUT_CLS ?> !w-auto" name="status" aria-label="สถานะ"><option value="">ทุกสถานะ</option>
       <?php foreach (['pending', 'approved', 'revision', 'rejected'] as $s): ?><option value="<?= $s ?>" <?= $fStatus === $s ? 'selected' : '' ?>><?= e(STATUS_LABELS[$s]) ?></option><?php endforeach; ?></select>
-    <select class="<?= INPUT_CLS ?> !w-auto" name="program"><option value="">ทุกสาขา</option>
+    <select class="<?= INPUT_CLS ?> !w-auto" name="program" aria-label="สาขา"><option value="">ทุกสาขา</option>
       <?php foreach ($programs as $p): ?><option value="<?= $p['id'] ?>" <?= $fProg === (int)$p['id'] ? 'selected' : '' ?>><?= e($p['name']) ?></option><?php endforeach; ?></select>
     <button class="<?= BTN_CLS ?> !py-2.5">ค้นหา</button>
     <a class="<?= BTN2_CLS ?> !py-2.5 ml-auto" href="<?= e(href('admin/check.php')) ?>"><?= icon('search') ?> ตรวจจาก QR / เลขที่ใบสมัคร</a>

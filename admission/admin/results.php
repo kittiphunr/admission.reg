@@ -77,12 +77,12 @@ require dirname(__DIR__) . '/partials/header.php';
 <div class="max-w-6xl mx-auto px-4 py-8 space-y-5">
   <div class="flex flex-wrap items-center gap-3">
     <h2 class="text-2xl font-bold text-maroon">ผลการคัดเลือก</h2>
-    <form method="get" class="ml-auto"><select name="program" class="<?= INPUT_CLS ?> !w-auto" onchange="this.form.submit()"><?php foreach ($programs as $p): ?><option value="<?= $p['id'] ?>" <?= (int)$p['id'] === $pid ? 'selected' : '' ?>><?= e($p['name']) ?></option><?php endforeach; ?></select></form>
+    <form method="get" class="ml-auto"><select name="program" aria-label="เลือกสาขา" class="<?= INPUT_CLS ?> !w-auto" onchange="this.form.submit()"><?php foreach ($programs as $p): ?><option value="<?= $p['id'] ?>" <?= (int)$p['id'] === $pid ? 'selected' : '' ?>><?= e($p['name']) ?></option><?php endforeach; ?></select></form>
   </div>
 
   <section class="<?= CARD_CLS ?> flex flex-wrap items-center gap-4">
     <div><div class="text-sm text-muted">สถานะการประกาศ</div>
-      <?= $pub ? '<span class="inline-block rounded-full bg-[#DDF0E4] text-[#1E7A46] font-bold px-3 py-0.5">ประกาศแล้ว ' . e(thai_date($prog['results_published_at'], true)) . '</span>' : '<span class="inline-block rounded-full bg-[#FFF1CC] text-[#9A6200] font-bold px-3 py-0.5">ยังไม่ประกาศ (ผู้สมัครยังไม่เห็นผล)</span>' ?></div>
+      <?= $pub ? '<span class="inline-block rounded-full bg-[#DDF0E4] text-[#17633A] font-bold px-3 py-0.5">ประกาศแล้ว ' . e(thai_date($prog['results_published_at'], true)) . '</span>' : '<span class="inline-block rounded-full bg-[#FFF1CC] text-[#9A6200] font-bold px-3 py-0.5">ยังไม่ประกาศ (ผู้สมัครยังไม่เห็นผล)</span>' ?></div>
     <div class="text-sm">ผ่าน <b><?= (int)($cnt['passed'] ?? 0) ?></b> · สำรอง <b><?= (int)($cnt['reserve'] ?? 0) ?></b> · ไม่ผ่าน <b><?= (int)($cnt['failed'] ?? 0) ?></b> · ยังไม่บันทึกผล <b><?= (int)($cnt['none'] ?? 0) ?></b></div>
     <div class="ml-auto flex flex-wrap gap-2">
       <?php if (!$pub): ?>
@@ -109,11 +109,11 @@ require dirname(__DIR__) . '/partials/header.php';
             <td class="p-2 font-bold whitespace-nowrap"><?= e($a['app_no']) ?><?= $a['result'] && !$a['result_notified_at'] && $pub ? '<div class="text-xs font-normal text-[#9A6200]">ยังไม่ได้แจ้งอีเมล</div>' : '' ?></td>
             <td class="p-2"><?= e($a['prefix'] . $a['first_name'] . ' ' . $a['last_name']) ?></td>
             <td class="p-2 text-sm"><?= e($a['exam_title'] ?? '—') ?></td>
-            <td class="p-2"><select name="res[<?= $i ?>]" class="<?= INPUT_CLS ?> !py-1.5"><option value="">— ยังไม่ระบุ —</option>
+            <td class="p-2"><select name="res[<?= $i ?>]" aria-label="ผลการคัดเลือก" class="<?= INPUT_CLS ?> !py-1.5"><option value="">— ยังไม่ระบุ —</option>
               <?php foreach (RESULT_LABELS as $k => $l): ?><option value="<?= $k ?>" <?= $a['result'] === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></td>
-            <td class="p-2"><input name="rank[<?= $i ?>]" inputmode="numeric" value="<?= e($a['result_rank']) ?>" class="<?= INPUT_CLS ?> !py-1.5"></td>
-            <td class="p-2"><input name="score[<?= $i ?>]" inputmode="decimal" value="<?= e($a['result_score']) ?>" class="<?= INPUT_CLS ?> !py-1.5"></td>
-            <td class="p-2"><input name="note[<?= $i ?>]" maxlength="250" value="<?= e($a['result_note']) ?>" class="<?= INPUT_CLS ?> !py-1.5"></td>
+            <td class="p-2"><input name="rank[<?= $i ?>]" aria-label="อันดับ" inputmode="numeric" value="<?= e($a['result_rank']) ?>" class="<?= INPUT_CLS ?> !py-1.5"></td>
+            <td class="p-2"><input name="score[<?= $i ?>]" aria-label="คะแนน" inputmode="decimal" value="<?= e($a['result_score']) ?>" class="<?= INPUT_CLS ?> !py-1.5"></td>
+            <td class="p-2"><input name="note[<?= $i ?>]" aria-label="หมายเหตุ" maxlength="250" value="<?= e($a['result_note']) ?>" class="<?= INPUT_CLS ?> !py-1.5"></td>
           </tr>
         <?php endforeach; ?>
         <?php if (!$apps): ?><tr><td colspan="7" class="p-8 text-center text-muted">ยังไม่มีผู้สมัครสาขานี้ที่ผ่านการตรวจเอกสาร</td></tr><?php endif; ?>

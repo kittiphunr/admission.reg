@@ -328,7 +328,7 @@ $isMonkNow = is_monk_prefix($f['prefix']); $isNoviceNow = is_novice_prefix($f['p
             <div><?= $labelOf('monk_consent_phone', 'เบอร์โทรผู้ปกครอง', 'Guardian phone number') ?><?= $text('monk_consent_phone', 'monk_consent_phone', $f['monk_consent_phone'], 'inputmode="tel" maxlength="30"') ?><?= $err('monk_consent_phone') ?></div>
             <div class="sm:col-span-2"><?= $labelOf('guardian', 'หนังสือยินยอมจากผู้ปกครอง', 'Guardian\'s consent letter', false) ?>
               <input class="<?= INPUT_CLS ?> bg-white" type="file" id="guardian" name="guardian" accept="application/pdf,image/jpeg,image/png">
-              <?php if (!empty($app['doc_guardian'])): ?><p class="text-sm text-[#1E7A46] mt-1"><?= icon('check') ?> <?= e(t('แนบแล้ว — ', 'Attached — ')) ?><a class="underline" target="_blank" href="<?= e(href('file.php?a=' . $app['id'] . '&t=guardian')) ?>"><?= e(t('ดูไฟล์', 'view file')) ?></a></p><?php endif; ?><?= $err('guardian') ?></div>
+              <?php if (!empty($app['doc_guardian'])): ?><p class="text-sm text-[#17633A] mt-1"><?= icon('check') ?> <?= e(t('แนบแล้ว — ', 'Attached — ')) ?><a class="underline" target="_blank" href="<?= e(href('file.php?a=' . $app['id'] . '&t=guardian')) ?>"><?= e(t('ดูไฟล์', 'view file')) ?></a></p><?php endif; ?><?= $err('guardian') ?></div>
           </div>
         </div>
         <p class="text-sm font-semibold mt-4"><?= e(t('ข้อมูลเพิ่มเติม (ไม่บังคับ)', 'Additional information (optional)')) ?></p>
@@ -338,7 +338,7 @@ $isMonkNow = is_monk_prefix($f['prefix']); $isNoviceNow = is_novice_prefix($f['p
           <div><?= $labelOf('nikaya', 'นิกาย', 'Nikaya (order)', false) ?><select class="<?= INPUT_CLS ?>" id="nikaya" name="nikaya"><?= option_html('nikaya', $f['nikaya']) ?></select><?= $err('nikaya') ?></div>
           <div class="sm:col-span-3"><?= $labelOf('abbot', 'หนังสือรับรอง/อนุญาตจากเจ้าอาวาสหรือเจ้าคณะ', 'Letter of recommendation / permission from the abbot or Sangha official', false) ?>
             <input class="<?= INPUT_CLS ?> bg-white" type="file" id="abbot" name="abbot" accept="application/pdf,image/jpeg,image/png">
-            <?php if (!empty($app['doc_abbot'])): ?><p class="text-sm text-[#1E7A46] mt-1"><?= icon('check') ?> <?= e(t('แนบแล้ว — ', 'Attached — ')) ?><a class="underline" target="_blank" href="<?= e(href('file.php?a=' . $app['id'] . '&t=abbot')) ?>"><?= e(t('ดูไฟล์', 'view file')) ?></a></p><?php endif; ?><?= $err('abbot') ?></div>
+            <?php if (!empty($app['doc_abbot'])): ?><p class="text-sm text-[#17633A] mt-1"><?= icon('check') ?> <?= e(t('แนบแล้ว — ', 'Attached — ')) ?><a class="underline" target="_blank" href="<?= e(href('file.php?a=' . $app['id'] . '&t=abbot')) ?>"><?= e(t('ดูไฟล์', 'view file')) ?></a></p><?php endif; ?><?= $err('abbot') ?></div>
         </div>
       </div>
 
@@ -517,7 +517,7 @@ $isMonkNow = is_monk_prefix($f['prefix']); $isNoviceNow = is_novice_prefix($f['p
                   <label class="flex items-center gap-2 text-sm mb-2"><input type="checkbox" id="name_changed" name="name_changed" value="1" class="h-5 w-5" style="accent-color:<?= $tone['badge'] ?>" <?= $nameChanged ? 'checked' : '' ?>> <?= e(t('ข้าพเจ้าเคยเปลี่ยนชื่อหรือนามสกุล', 'My first name or surname has changed')) ?></label>
                 <?php endif; ?>
                 <input class="<?= INPUT_CLS ?> bg-white" type="file" id="<?= e($fid) ?>" name="<?= e($key) ?>" accept="<?= e(implode(',', array_keys($d['mimes']))) ?>" aria-label="<?= e(doc_label($d)) ?>">
-                <?php if ($has): ?><p class="text-sm text-[#1E7A46] mt-1"><?= icon('check') ?> <?= e(t('แนบแล้ว — ', 'Attached — ')) ?><a class="underline" target="_blank" href="<?= e(href('file.php?a=' . $app['id'] . '&t=' . $key)) ?>"><?= e(t('ดูไฟล์', 'view file')) ?></a></p><?php endif; ?>
+                <?php if ($has): ?><p class="text-sm text-[#17633A] mt-1"><?= icon('check') ?> <?= e(t('แนบแล้ว — ', 'Attached — ')) ?><a class="underline" target="_blank" href="<?= e(href('file.php?a=' . $app['id'] . '&t=' . $key)) ?>"><?= e(t('ดูไฟล์', 'view file')) ?></a></p><?php endif; ?>
                 <?= $dt === ($fg ? 'foreign' : 'thai') ? $err($key) : '' ?>
               <?php endif; ?>
             </div>

@@ -72,12 +72,12 @@ require dirname(__DIR__) . '/partials/header.php';
   <?php endif; ?>
   <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
     <?php foreach (['pending', 'verified', 'rejected'] as $s): ?><a href="<?= e(href('admin/payments.php?status=' . $s)) ?>" class="<?= CARD_CLS ?> !p-4 block hover:shadow"><b class="text-3xl text-maroon"><?= (int)($cnt[$s] ?? 0) ?></b><div class="text-sm text-muted"><?= e(PAY_LABELS[$s]) ?></div></a><?php endforeach; ?>
-    <?php foreach (PAY_KINDS as $k => $l): ?><div class="<?= CARD_CLS ?> !p-4"><b class="text-2xl text-[#1E7A46]"><?= e(money($sum[$k] ?? 0)) ?></b><div class="text-sm text-muted">รับแล้ว: <?= e($l) ?></div></div><?php endforeach; ?>
+    <?php foreach (PAY_KINDS as $k => $l): ?><div class="<?= CARD_CLS ?> !p-4"><b class="text-2xl text-[#17633A]"><?= e(money($sum[$k] ?? 0)) ?></b><div class="text-sm text-muted">รับแล้ว: <?= e($l) ?></div></div><?php endforeach; ?>
   </div>
 
   <form method="get" class="flex flex-wrap gap-2 items-center">
-    <select name="status" class="<?= INPUT_CLS ?> !w-auto"><option value="all">ทุกสถานะ</option><?php foreach (PAY_LABELS as $k => $l): ?><option value="<?= $k ?>" <?= $fStatus === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select>
-    <select name="kind" class="<?= INPUT_CLS ?> !w-auto"><option value="">ทุกรายการ</option><?php foreach (PAY_KINDS as $k => $l): ?><option value="<?= $k ?>" <?= $fKind === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select>
+    <select name="status" aria-label="สถานะการชำระเงิน" class="<?= INPUT_CLS ?> !w-auto"><option value="all">ทุกสถานะ</option><?php foreach (PAY_LABELS as $k => $l): ?><option value="<?= $k ?>" <?= $fStatus === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select>
+    <select name="kind" aria-label="รายการชำระ" class="<?= INPUT_CLS ?> !w-auto"><option value="">ทุกรายการ</option><?php foreach (PAY_KINDS as $k => $l): ?><option value="<?= $k ?>" <?= $fKind === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select>
     <input name="q" value="<?= e($fQ) ?>" class="<?= INPUT_CLS ?> !w-64" placeholder="ค้นหาเลขที่ใบสมัคร/ชื่อ/เลขหลักฐาน">
     <button class="<?= BTN_CLS ?> !py-2.5">ค้นหา</button>
     <a class="<?= BTN2_CLS ?> !py-2.5 ml-auto" href="<?= e(href('admin/payments.php') . $qs(['export' => 'csv'])) ?>"><?= icon('download') ?> ส่งออก CSV</a>

@@ -1,6 +1,8 @@
 </main>
-<footer class="bg-maroon-dk text-[#E9D9DB] text-sm mt-10 py-7">
-  <div class="max-w-6xl mx-auto px-4 space-y-1">
+    </div>
+  </div>
+<footer class="app-foot text-sm mt-4">
+  <div class="space-y-1">
     <?php if (is_en() && empty($isAdminArea)): ?>
     <p><b><?= e(cfg('contact.office_en') ?: cfg('contact.office')) ?></b> <span class="opacity-80">· Mahachulalongkornrajavidyalaya University, Phrae Campus</span></p>
     <?php if ($addr = (cfg('contact.address_en') ?: cfg('contact.address'))): ?><p><?= icon('map-pin') ?> <?= e($addr) ?></p><?php endif; ?>
@@ -22,6 +24,7 @@
     </p>
   </div>
 </footer>
+</div>
 <?php if (empty($isAdminArea)): ?>
 <div id="mascot-host" class="print:hidden" style="position:fixed;right:12px;bottom:10px;z-index:40" hidden></div>
 <script src="<?= e(href('assets/js/mascot.js')) ?>" data-dir="<?= e(href('assets/mascots/')) ?>"></script>
@@ -30,6 +33,7 @@
 <script src="<?= e(href('assets/vendor/animejs/anime.umd.min.js')) ?>" defer></script>
 <script src="<?= e(href('assets/js/motion.js')) ?>" defer></script>
 <script src="<?= e(href('assets/js/a11y.js')) ?>" defer></script>
+<script src="<?= e(href('assets/js/shell.js')) ?>" defer></script>
 <script>
 (function(){
   var NAVY='#B0006A';

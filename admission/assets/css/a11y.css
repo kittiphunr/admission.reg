@@ -38,3 +38,4 @@ html[data-contrast="light"] #a11y-panel button[aria-pressed="true"]{background:#
 }
 @media (forced-colors:active){html[data-contrast] body *{background-image:none!important}}
 @media print{#a11y-panel,#a11y-btn,.a11y-skip{display:none!important}}
+#a11y-panel .a11y-sel{min-height:44px;width:100%;border:2px solid #B0006A;border-radius:.5rem;background:#fff;color:#2A2024;padding:.3rem .5rem}

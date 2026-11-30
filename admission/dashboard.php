@@ -41,7 +41,7 @@ if ($status !== 'rejected') foreach ($steps as [$k]) if (empty($doneMap[$k])) { 
 <div class="max-w-4xl mx-auto px-4 py-8 space-y-6">
   <div>
     <h2 class="text-2xl font-bold text-maroon"><?= e(t('สถานะการสมัครของฉัน', 'My application status')) ?></h2>
-    <p class="text-muted"><?= e(t('สวัสดี คุณ', 'Hello, ')) ?><?= e($user['full_name']) ?> · <?= e($user['email']) ?> <span class="text-[#1E7A46]"><?= icon('check') ?> <?= e(t('ยืนยันอีเมลแล้ว', 'E-mail verified')) ?></span></p>
+    <p class="text-muted"><?= e(t('สวัสดี คุณ', 'Hello, ')) ?><?= e($user['full_name']) ?> · <?= e($user['email']) ?> <span class="text-[#17633A]"><?= icon('check') ?> <?= e(t('ยืนยันอีเมลแล้ว', 'E-mail verified')) ?></span></p>
   </div>
 
   <?php if (!$app || $status === 'draft'): ?>
@@ -68,7 +68,7 @@ if ($status !== 'rejected') foreach ($steps as [$k]) if (empty($doneMap[$k])) { 
         <?php foreach ($steps as $i => [$k, $label]):
             $done = !empty($doneMap[$k]); $cur = $k === $curKey;
             $bad = $status === 'rejected' && $k === 'pending'; $fix = $status === 'revision' && $k === 'draft'; ?>
-          <li class="rounded-xl py-3 px-2 font-semibold <?= $bad ? 'bg-[#F9DEDC] text-[#B3261E]' : ($fix ? 'bg-[#E1EDF8] text-[#1F5E8C]' : ($done ? 'bg-[#DDF0E4] text-[#1E7A46]' : ($cur ? 'bg-maroon text-white' : 'bg-[#F1E4EB] text-muted'))) ?>">
+          <li class="rounded-xl py-3 px-2 font-semibold <?= $bad ? 'bg-[#F9DEDC] text-[#B3261E]' : ($fix ? 'bg-[#E1EDF8] text-[#1F5E8C]' : ($done ? 'bg-[#DDF0E4] text-[#17633A]' : ($cur ? 'bg-maroon text-white' : 'bg-[#F1E4EB] text-muted'))) ?>">
             <?= $done ? icon('check') . ' ' : ($bad ? icon('x') . ' ' : ($i + 1) . '. ') ?><?= e($bad ? t('ไม่ผ่านคุณสมบัติ', 'Not eligible') : ($fix ? t('ต้องแก้ไขเอกสาร', 'Revision required') : $label)) ?>
           </li>
         <?php endforeach; ?>

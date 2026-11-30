@@ -6,7 +6,7 @@ $open = cycle_open();
 $pageTitle = t('หน้าหลัก', 'Home');
 require __DIR__ . '/partials/header.php';
 ?>
-<section class="bg-gradient-to-br from-maroon to-maroon-dk text-white relative overflow-hidden">
+<section class="bg-gradient-to-br from-maroon to-maroon-dk text-white relative overflow-hidden rounded-[2rem]">
   <div class="absolute -right-20 -top-20 w-[360px] h-[360px] rounded-full border-[48px] border-saffron/15"></div>
   <div class="max-w-6xl mx-auto px-4 py-12 pb-16 relative">
     <span class="inline-block bg-saffron text-ink font-bold rounded-full px-4 py-0.5 text-sm"><?= e($open ? t('เปิดรับสมัครแล้ว', 'Applications are open') : t('ยังไม่อยู่ในช่วงรับสมัคร', 'Applications are not open at the moment')) ?></span>
@@ -47,9 +47,9 @@ $head = fn($icon, $color, $title, $sub) => '<div class="flex items-center gap-3 
   <div data-anim class="<?= CARD_CLS ?>" id="international">
     <?= $head(icon('user'), '#4C8C5A', t('ผู้สมัครต่างชาติ', 'International applicants'), t('รับสมัครนักศึกษาทุกสัญชาติ สมัครออนไลน์ผ่านระบบเดียวกันและกรอกแบบฟอร์มภาษาอังกฤษได้', 'Applicants of all nationalities are welcome. Apply online through the same system and complete the English application form.')) ?>
     <div class="grid md:grid-cols-3 gap-3 text-sm text-[#3a3036]">
-      <div class="rounded-xl border p-3" style="background:#F5FAF6;border-color:#D3E6D8"><b class="block text-[#4C8C5A]"><?= e(t('สัญชาติที่รับสมัคร', 'Accepted nationalities')) ?></b><?= e(t('ทุกสัญชาติ', 'All nationalities')) ?></div>
-      <div class="rounded-xl border p-3" style="background:#F5FAF6;border-color:#D3E6D8"><b class="block text-[#4C8C5A]"><?= e(t('เอกสารสำคัญ', 'Key documents')) ?></b><?= e(t('หนังสือเดินทาง (อายุคงเหลืออย่างน้อย ๖ เดือน) วุฒิการศึกษาและหลักฐานการเงิน', 'A passport valid for at least 6 more months, your previous education certificates and proof of finances')) ?></div>
-      <div class="rounded-xl border p-3" style="background:#F5FAF6;border-color:#D3E6D8"><b class="block text-[#4C8C5A]"><?= e(t('วีซ่า', 'Visa')) ?></b><?= e(t('วีซ่านักเรียน (Non-Immigrant ED) จะดำเนินการหลังได้รับการตอบรับเข้าศึกษา', 'The Non-Immigrant ED (education) visa is arranged after you have been admitted.')) ?></div>
+      <div class="rounded-xl border p-3" style="background:#F5FAF6;border-color:#D3E6D8"><b class="block text-[#2F6B3F]"><?= e(t('สัญชาติที่รับสมัคร', 'Accepted nationalities')) ?></b><?= e(t('ทุกสัญชาติ', 'All nationalities')) ?></div>
+      <div class="rounded-xl border p-3" style="background:#F5FAF6;border-color:#D3E6D8"><b class="block text-[#2F6B3F]"><?= e(t('เอกสารสำคัญ', 'Key documents')) ?></b><?= e(t('หนังสือเดินทาง (อายุคงเหลืออย่างน้อย ๖ เดือน) วุฒิการศึกษาและหลักฐานการเงิน', 'A passport valid for at least 6 more months, your previous education certificates and proof of finances')) ?></div>
+      <div class="rounded-xl border p-3" style="background:#F5FAF6;border-color:#D3E6D8"><b class="block text-[#2F6B3F]"><?= e(t('วีซ่า', 'Visa')) ?></b><?= e(t('วีซ่านักเรียน (Non-Immigrant ED) จะดำเนินการหลังได้รับการตอบรับเข้าศึกษา', 'The Non-Immigrant ED (education) visa is arranged after you have been admitted.')) ?></div>
     </div>
     <p class="mt-3 text-sm"><?= e(t('สอบถามเพิ่มเติม: ', 'Questions? Contact ')) ?><a class="underline text-maroon font-semibold" href="mailto:<?= e(cfg('contact.email')) ?>"><?= e(cfg('contact.email')) ?></a>
       <?php if (!$u): ?> · <a class="underline text-maroon font-semibold" href="<?= e(href('register.php')) ?>"><?= e(t('สมัครสมาชิกเพื่อเริ่มสมัครเรียน', 'Register to start your application')) ?> <?= icon('arrow-right') ?></a><?php endif; ?></p>

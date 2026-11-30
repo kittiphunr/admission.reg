@@ -1,12 +1,14 @@
 /* แผงช่วยการมองเห็น: ขนาดอักษร · ความคมชัดสูง · ระยะบรรทัด · ขีดเส้นใต้ลิงก์ · ปิดการเคลื่อนไหว
  * ค่าเก็บใน localStorage ของผู้ใช้เท่านั้น (ไม่ส่งไปเซิร์ฟเวอร์) */
 (function(){
-  var KEY='adm-a11y',STEPS=[16,19,22,26,30],h=document.documentElement,st={fs:16,contrast:'',space:0,links:0,nomotion:0};
+  var KEY='adm-a11y',STEPS=[16,19,22,26,30],h=document.documentElement,st={fs:16,contrast:'',space:0,links:0,nomotion:0,palette:''};
   try{var j=JSON.parse(localStorage.getItem(KEY)||'{}')||{};for(var k in st)if(j[k]!==undefined)st[k]=j[k];var o=localStorage.getItem('adm-fs');if(o&&!j.fs)st.fs=+o||16;}catch(e){}
   var btn=document.getElementById('a11y-btn'),panel=document.getElementById('a11y-panel');if(!btn||!panel)return;
   function save(){try{localStorage.setItem(KEY,JSON.stringify(st));localStorage.removeItem('adm-fs')}catch(e){}}
   function apply(){
     h.style.setProperty('--fs',st.fs+'px');
+    if(st.palette)h.setAttribute('data-palette',st.palette);else h.removeAttribute('data-palette');
+    var ps=panel.querySelector('[data-palette]');if(ps)ps.value=st.palette||'';
     if(st.contrast)h.setAttribute('data-contrast',st.contrast);else h.removeAttribute('data-contrast');
     h.classList.toggle('a11y-space',!!st.space);h.classList.toggle('a11y-links',!!st.links);h.classList.toggle('a11y-nomotion',!!st.nomotion);
     [].forEach.call(panel.querySelectorAll('[data-contrast]'),function(b){b.setAttribute('aria-pressed',String((b.dataset.contrast||'')===st.contrast))});
@@ -26,11 +28,11 @@
     var b=e.target.closest('button');if(!b)return;
     if(b.dataset.size==='up'){step(1)}else if(b.dataset.size==='down'){step(-1)}else if(b.dataset.size==='reset'){st.fs=16}
     else if(b.hasAttribute('data-contrast')){st.contrast=b.dataset.contrast||''}
-    else if(b.hasAttribute('data-reset')){st={fs:16,contrast:'',space:0,links:0,nomotion:0}}
+    else if(b.hasAttribute('data-reset')){st={fs:16,contrast:'',space:0,links:0,nomotion:0,palette:''}}
     else if(b.hasAttribute('data-close')){close();return}
     else return;
     save();apply();say(b.getAttribute('data-say')||'');
   });
-  panel.addEventListener('change',function(e){var i=e.target;if(i.dataset&&i.dataset.opt){st[i.dataset.opt]=i.checked?1:0;save();apply()}});
+  panel.addEventListener('change',function(e){var i=e.target;if(i.hasAttribute&&i.hasAttribute('data-palette')){st.palette=i.value;save();apply();return}if(i.dataset&&i.dataset.opt){st[i.dataset.opt]=i.checked?1:0;save();apply()}});
   apply();
 })();

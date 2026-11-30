@@ -182,18 +182,18 @@ $kpi = fn($label, $val, $sub = '', $color = 'text-maroon') => '<div class="' . C
 
   <div class="grid grid-cols-2 md:grid-cols-4 gap-3 card-break">
     <?= $kpi('ใบสมัครที่ส่งแล้ว', number_format($T['submitted']), $scope) ?>
-    <?= $kpi('ผ่านการตรวจเอกสาร', number_format($T['approved']), $pct($T['approved'], $T['submitted']) . '% ของที่ส่ง', 'text-[#1E7A46]') ?>
+    <?= $kpi('ผ่านการตรวจเอกสาร', number_format($T['approved']), $pct($T['approved'], $T['submitted']) . '% ของที่ส่ง', 'text-[#17633A]') ?>
     <?= $kpi('ผ่านการคัดเลือก', number_format($T['passed']), 'สำรอง ' . $T['reserve'] . ' · ไม่ผ่าน ' . $T['failed']) ?>
-    <?= $kpi('รายงานตัวเรียบร้อย', number_format($T['reported']), $seatsTotal ? $pct($T['reported'], $seatsTotal) . '% ของจำนวนรับ ' . $seatsTotal : 'สละสิทธิ์ ' . $T['waived'], 'text-[#1E7A46]') ?>
+    <?= $kpi('รายงานตัวเรียบร้อย', number_format($T['reported']), $seatsTotal ? $pct($T['reported'], $seatsTotal) . '% ของจำนวนรับ ' . $seatsTotal : 'สละสิทธิ์ ' . $T['waived'], 'text-[#17633A]') ?>
     <?= $kpi('บัญชีที่ลงทะเบียน', number_format((int)$U['total']), 'ยืนยันอีเมล ' . $pct($U['verified'], $U['total']) . '%') ?>
-    <?= $kpi('รายรับที่ยืนยันแล้ว (บาท)', money($revenue), 'รอตรวจ ' . money($mx['application']['pending'][1] + $mx['enrollment']['pending'][1]) . ' บาท', 'text-[#1E7A46]') ?>
+    <?= $kpi('รายรับที่ยืนยันแล้ว (บาท)', money($revenue), 'รอตรวจ ' . money($mx['application']['pending'][1] + $mx['enrollment']['pending'][1]) . ' บาท', 'text-[#17633A]') ?>
     <?= $kpi('เวลาตรวจเอกสารเฉลี่ย', $fmtDur($avgReview), 'นับจากส่งใบสมัครถึงการตรวจครั้งแรก') ?>
     <?= $kpi('เวลายืนยันสลิปเฉลี่ย', $fmtDur($avgPay), 'อีเมลส่ง 7 วันล่าสุด ' . (int)$mail['ok'] . ' ฉบับ' . ((int)$mail['bad'] ? ' (ล้มเหลว ' . (int)$mail['bad'] . ')' : '')) ?>
   </div>
 
   <div class="grid md:grid-cols-3 gap-3 card-break">
     <?php foreach ($backlog as $label => [$n, $h]): ?>
-      <div class="<?= CARD_CLS ?> !p-4 flex items-center gap-3"><div class="text-3xl font-extrabold <?= $n ? 'text-[#9A6200]' : 'text-[#1E7A46]' ?>"><?= $n ?></div><div><div class="font-semibold">งานค้าง: <?= e($label) ?></div><div class="text-xs text-muted"><?= $n ? e($fmtAge($h)) : 'ไม่มีงานค้าง' ?></div></div></div>
+      <div class="<?= CARD_CLS ?> !p-4 flex items-center gap-3"><div class="text-3xl font-extrabold <?= $n ? 'text-[#9A6200]' : 'text-[#17633A]' ?>"><?= $n ?></div><div><div class="font-semibold">งานค้าง: <?= e($label) ?></div><div class="text-xs text-muted"><?= $n ? e($fmtAge($h)) : 'ไม่มีงานค้าง' ?></div></div></div>
     <?php endforeach; ?>
   </div>
 
@@ -240,7 +240,7 @@ $kpi = fn($label, $val, $sub = '', $color = 'text-maroon') => '<div class="' . C
 <script>
 (function(){
   var D=<?= json_encode($chart, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
-  var PINK='#B0006A',GOLD='#C99D21',BLUE='#1F5E8C',GREEN='#1E7A46',RED='#B3261E',GRAY='#8a7f82',PALE='#E7B5CF';
+  var PINK='#B0006A',GOLD='#C99D21',BLUE='#1F5E8C',GREEN='#17633A',RED='#B3261E',GRAY='#8a7f82',PALE='#E7B5CF';
   Chart.defaults.font.family='Sarabun, system-ui, sans-serif';Chart.defaults.font.size=13;Chart.defaults.color='#2A2024';
   // แสดงตัวเลขบนแท่งกราฟ
   var valueLabels={id:'valueLabels',afterDatasetsDraw:function(c){var ctx=c.ctx;ctx.save();ctx.font='600 12px Sarabun, sans-serif';ctx.fillStyle='#2A2024';
